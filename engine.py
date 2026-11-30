@@ -1837,6 +1837,83 @@ class Ftp:
                     pass
 
 
+def _open_stor(f, part, offset):
+    """Abre la conexión de datos para escribir 'part' desde 'offset' (REST+STOR, o APPE si no hay REST)."""
+    if offset:
+        try:
+            conn = f.transfercmd("STOR " + part, rest=offset)
+        except ftplib.error_perm:
+            conn = f.transfercmd("APPE " + part)
+    else:
+        conn = f.transfercmd("STOR " + part)
+    try:
+        conn.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * MiB)
+    except Exception:
+        pass
+    return conn
+
+
+class _SendWatch:
+    """Vigila la velocidad de envío a la consola. Por Wi-Fi, una conexión larga con la PS5 a veces se va
+    frenando (de 50 MB/s a 8 y vuelta, sin parar) y al pausar y reanudar vuelve a ir rápida: es la
+    conexión, no la red. Aquí solo se mide el tiempo que se pasa enviando (si lo que frena es la
+    descarga, no cuenta) y, si lleva un rato muy por debajo de lo mejor que ha ido, se pide abrir otra.
+    Si abrirla de nuevo no sirve, se deja de hacer."""
+    WINDOW = 6.0        # segundos de envío que se miran cada vez
+    MIN_AGE = 15.0      # una conexión recién abierta no se juzga hasta pasado este tiempo
+    GAP = 30.0          # tiempo mínimo entre dos cambios de conexión
+    DROP = 0.45         # "muy por debajo": menos del 45 % de lo mejor
+    MIN_BEST = 12e6     # por debajo de 12 MB/s de máximo no merece la pena
+
+    def __init__(self, log, cfg):
+        self.log = log or (lambda m: None)
+        self.on = bool(cfg.get("send_refresh", True))
+        self.best = 0.0
+        self.useless = 0
+        self.count = 0
+        self.last_switch = 0.0
+        self.before = 0.0
+        self._new()
+
+    def _new(self):
+        self.opened = time.monotonic()
+        self.win_b = 0
+        self.win_t = 0.0
+        self.conn_best = 0.0
+
+    def reopened(self):
+        self.last_switch = time.monotonic()
+        self._new()
+
+    def sent(self, n, secs, limited):
+        """Devuelve True si conviene abrir otra conexión ahora."""
+        self.win_b += n
+        self.win_t += secs
+        if self.win_t < self.WINDOW:
+            return False
+        rate = self.win_b / max(1e-6, self.win_t)
+        self.win_b, self.win_t = 0, 0.0
+        now = time.monotonic()
+        if self.before and now - self.last_switch > self.MIN_AGE:
+            # ¿sirvió el último cambio? si la conexión nueva no va mejor, se cuenta como inútil
+            if rate < self.before * 1.3:
+                self.useless += 1
+            else:
+                self.useless = 0
+            self.before = 0.0
+        self.conn_best = max(self.conn_best, rate)
+        self.best = max(self.best, rate)
+        if (not self.on or limited or self.useless >= 3 or self.best < self.MIN_BEST
+                or now - self.opened < self.MIN_AGE or now - self.last_switch < self.GAP
+                or rate >= self.DROP * self.best):
+            return False
+        self.count += 1
+        self.before = rate
+        self.log("📶 El envío a la consola se ha frenado (%.1f MB/s, antes %.1f MB/s): abro otra conexión "
+                 "y sigo desde donde iba (cambio %d)" % (rate / 1e6, self.best / 1e6, self.count))
+        return True
+
+
 def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=True):
     """Envia un flujo a remote_final. Escribe en .ps5part y renombra al final.
 
@@ -1870,21 +1947,11 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
                 if offset:
                     log("Continuando desde %.1f MB" % (offset / MiB))
                 progress(offset)
-                conn = None
-                if offset:
-                    try:
-                        conn = f.transfercmd("STOR " + part, rest=offset)
-                    except ftplib.error_perm:
-                        conn = f.transfercmd("APPE " + part)
-                else:
-                    conn = f.transfercmd("STOR " + part)
                 sent = offset
-                try:
-                    conn.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * MiB)
-                except Exception:
-                    pass
                 rate_fn = cfg.get("_limit_bps") or (lambda: 0)
-                with conn:
+                watch = _SendWatch(log, cfg)
+                conn = _open_stor(f, part, offset)
+                try:
                     for data in make_iter(offset):
                         mv = memoryview(data)
                         for k in range(0, len(mv), MiB):
@@ -1892,9 +1959,31 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
                             LIMITER.take(len(piece), rate_fn())
                             if cancel.is_set():
                                 raise Cancelled()
+                            t0 = time.monotonic()
                             conn.sendall(piece)
                             sent += len(piece)
                             progress(sent)
+                            if watch.sent(len(piece), time.monotonic() - t0, bool(rate_fn())):
+                                # la conexión con la consola se ha ido frenando: se cierra limpia y se
+                                # abre otra desde donde iba (lo mismo que pausar y reanudar, sin perder
+                                # lo que ya estaba descargado)
+                                conn.close()
+                                conn = None
+                                f.voidresp()
+                                have = Ftp.size(f, part)
+                                if have != sent:
+                                    raise PipeError("la consola tiene %s bytes y se habían enviado %s"
+                                                    % (have, sent))
+                                conn = _open_stor(f, part, sent)
+                                watch.reopened()
+                    conn.close()
+                    conn = None
+                finally:
+                    if conn is not None:
+                        try:
+                            conn.close()
+                        except Exception:
+                            pass
                 f.voidresp()
                 attempt = 0
             got = Ftp.size(f, part)

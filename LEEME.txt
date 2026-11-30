@@ -336,8 +336,10 @@ tal como viene (un comprimido se descomprime; si ya es una imagen .ffpkg,
   - Imagen .exfat o .ffpfs: también las monta ShadowMountPlus.
   - Imagen comprimida .ffpfsc: ocupa un 30-60 % menos, pero la consola la lee
     más despacio (150-250 MB/s) y algunos títulos pueden dar tirones.
-  - Paquete .fpkg: se instala como una app de la tienda. Solo firmware 11.60
-    o inferior (kstuff, fpkg-enable y ppr-patch). Se deja en /data/pkg.
+  - Paquete .fpkg: se instala como una app de la tienda. Hasta 11.60 con
+    kstuff, fpkg-enable y ppr-patch; de 12.00 a 13.60, con el kstuff nuevo
+    (kstuff-dr 1.15, en pruebas) o sin instalar con Kraken Mount. Se deja en
+    /data/pkg.
     Para .fpkg y .ffpfsc puedes elegir la compresión (rápida, equilibrada,
     mínimo tamaño o sin comprimir).
   - LZ4 (carpeta o dentro de una .ffpkg): solo títulos AMPR. Experimental: con
@@ -420,6 +422,18 @@ Desinstalar. Tus ajustes se conservan por si vuelves a instalarlo.
   aria2: sudo apt install aria2. En Linux no hay "Enviar a" ni el aviso
   del cortafuegos de Windows.
 
+
+NOVEDADES 3.0.1
+- Envíos a la consola por Wi-Fi que se iban frenando: con algunas redes,
+  una conexión larga con la PS5 baja poco a poco (de 50 MB/s a 8, y así
+  sin parar) y al pausar y reanudar vuelve a ir rápida. Ahora PS5 Directo
+  lo detecta solo: mide solo el tiempo que pasa enviando (si lo que frena es
+  la descarga no cuenta) y, si lleva un rato muy por debajo de lo mejor que
+  ha ido, cierra esa conexión limpia y abre otra desde donde iba, sin
+  perder lo que ya estaba descargado ni volver a empezar la descarga.
+  Comprueba en la consola que no falta ni sobra nada antes de seguir y, si
+  cambiar de conexión no ayuda, deja de hacerlo. Lo verás en el registro
+  con 📶. Se puede apagar en Ajustes › Envíos.
 
 NOVEDADES 3.0
 - Biblioteca: lo que instaló la consola (desde un .pkg) ya se puede

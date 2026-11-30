@@ -340,8 +340,10 @@ is sent untouched). You can also pick:
   - .exfat or .ffpfs image: ShadowMountPlus mounts them too.
   - Compressed .ffpfsc image: 30-60% smaller, but read more slowly
     (150-250 MB/s); some titles may stutter.
-  - .fpkg package: installs like a store app. Firmware 11.60 or lower only
-    (kstuff, fpkg-enable and ppr-patch). Left in /data/pkg. For .fpkg and
+  - .fpkg package: installs like a store app. Up to 11.60 with kstuff,
+    fpkg-enable and ppr-patch; from 12.00 to 13.60 with the new kstuff
+    (kstuff-dr 1.15, testing) or without installing via Kraken Mount. Left
+    in /data/pkg. For .fpkg and
     .ffpfsc you can pick the compression.
   - LZ4 (folder or inside an .ffpkg): AMPR titles only. Experimental: some
     titles crash when saving. Non-AMPR content is sent as a folder or plain
@@ -400,6 +402,17 @@ settings are kept in case you install it again.
 
 WHAT'S NEW
 ----------
+3.0.1 - Sending to the console over Wi-Fi no longer keeps slowing down.
+    On some networks a long connection to the PS5 drops bit by bit (from
+    50 MB/s to 8 and back, over and over) and pausing and resuming makes it
+    fast again. PS5 Directo now spots it by itself: it only measures the
+    time spent sending (a slow download doesn't count) and, when it has
+    been far below its best for a while, it closes that connection cleanly
+    and opens a new one where it was, without losing what was already
+    downloaded or restarting the download. It checks on the console that
+    nothing is missing or repeated first, and stops trying if switching
+    doesn't help. Look for 📶 in the log. It can be turned off in
+    Settings › Transfers.
 3.0 - Library: what the console installed (from a .pkg) can now be
     uninstalled from here, in ⋯ › "Uninstall…". The console's own
     uninstaller does it, like "Delete" in its menu, through zftpd 1.7.0 or

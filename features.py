@@ -1173,7 +1173,8 @@ CATALOG = [
      "needs": "Sigue siendo una versión de pruebas. Se reparte en el Discord de su autor (no en GitHub), así que PS5 Directo "
               "no lo baja solo: comprueba su SHA256 (6c3758c2cc84e3aa7e3c41952371fd04e641647d46d03f8d4bea2ab77c16ecf5 para "
               "la test3-stable). No es un jailbreak: sigue haciendo falta el tuyo. Si antes usabas Kraken Mount o TITAN "
-              "CORE, desactívalos y vuelve a instalar esos títulos.",
+              "CORE, desactívalos y vuelve a instalar esos títulos. El 27 de noviembre salió la test4, para probar arreglos "
+              "en 12.xx (cuelgues en 12.40 y 12.70): en 13.60 la test3-stable sigue siendo la más estable.",
      "guide": ["Haz el jailbreak y para el autocargador.",
                "Orden de carga: primero el recolector de registros del kernel (si lo usas), luego kstuff y luego "
                "ShadowMountPlus. Deja unos 5 segundos antes y después de kstuff: cuanto menos esté haciendo la consola, "

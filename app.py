@@ -59,7 +59,7 @@ import pldsafe as PS  # noqa: E402
 import nanodns as ND  # noqa: E402
 import netdoctor as ND2  # noqa: E402
 
-VERSION = "3.0"
+VERSION = "3.0.1"
 # Repositorio de GitHub donde se publican las versiones (usuario/nombre). Si lo rellenas,
 # todas las copias buscan actualizaciones ahi sin tener que configurar nada.
 DEFAULT_REPO = "jstrdev/ps5directo"
@@ -130,6 +130,7 @@ DEFAULTS = {
     "pc_format": "folder",    # en el PC: folder, ffpkg, ffpfsc, lz4, lz4ffpkg, zstd, zstdffpkg (con PS5 Dump Forge)
     "forge_path": "",         # ruta de ps5-dump-forge.exe (vacio = descargarlo solo)
     "keep_awake": True,       # que el PC no se suspenda mientras hay envios
+    "send_refresh": True,     # si el envio a la consola se frena (Wi-Fi), abrir otra conexion y seguir
     "welcome_seen": False,    # la ventana de bienvenida ya se ha visto
     "pc_collection": [],      # carpetas del PC o del NAS con contenido para la consola (pestana Biblioteca > Tu PC)
     "pc_library_dir": "",     # donde llega lo que bajas de la consola desde la Biblioteca (vacio = Descargas/PS5 Directo/Biblioteca)
