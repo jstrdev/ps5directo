@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Repositorio limpio (si lleva basura, no se publica nada)
+        run: python3 tools/comprobar_repo.py
+
       - name: Version de app.py
         id: v
         run: echo "ver=$(grep -m1 -oP '^VERSION = "\K[^"]+' app.py)" >> "$GITHUB_OUTPUT"

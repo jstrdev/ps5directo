@@ -586,7 +586,18 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    output_path = args.csv or Path(f"speedprobe-{stamp}-{uuid4().hex}.csv")
+    if args.csv:
+        output_path = args.csv
+    else:
+        # Por defecto, fuera de la carpeta del programa (Documentos/PS5Directo-pruebas),
+        # para que los resultados nunca acaben mezclados con el repositorio.
+        carpeta = Path.home() / "Documents" / "PS5Directo-pruebas"
+        try:
+            carpeta.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            carpeta = Path.home()
+        output_path = carpeta / f"speedprobe-{stamp}-{uuid4().hex}.csv"
+        print("Los resultados se guardan en: %s" % output_path)
     tcp_info = WindowsTcpInfo() if sys.platform == "win32" else None
     if tcp_info is None:
         print("SIO_TCP_INFO se consulta en Windows. Las columnas TCP quedarán vacías.")

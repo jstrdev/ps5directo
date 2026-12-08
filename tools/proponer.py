@@ -16,6 +16,7 @@ import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAT = os.path.join(HERE, "catalogo.json")
 MAX_PER_RUN = 2
+MAX_OPEN = 5   # si ya hay tantas propuestas del robot sin aceptar ni cerrar, no abre más hasta que se vacíen
 
 
 def run(*a, check=True):
@@ -71,8 +72,14 @@ def main(path):
     run("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
     start = run("git", "rev-parse", "--abbrev-ref", "HEAD")
     made = 0
+    abiertas = run("gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "headRefName", "--jq",
+                   '[.[] | select(.headRefName | startswith("propuesta/"))] | length', check=False)
+    abiertas = int(abiertas) if abiertas.isdigit() else 0
+    if abiertas >= MAX_OPEN:
+        print("Ya hay %d propuestas abiertas (tope %d): no se abre ninguna nueva hasta que se acepten o cierren" % (abiertas, MAX_OPEN))
+        return
     for p in sorted(props, key=lambda p: -float(p.get("score") or 0)):
-        if made >= MAX_PER_RUN:
+        if made >= MAX_PER_RUN or abiertas + made >= MAX_OPEN:
             break
         c = p["card"]
         if c["repo"].lower() in repos:

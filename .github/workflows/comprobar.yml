@@ -1,0 +1,16 @@
+# En cada subida (y en cada PR) comprueba que no se ha colado basura: CSV de pruebas, zips, logs, caches...
+name: Comprobar repositorio
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  limpio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/comprobar_repo.py
