@@ -417,6 +417,8 @@ class _KeepAlive:
         self.conn = None
         self.key = None
         self.used = False
+        self.best_rate = 0.0
+        self.slow_ranges = 0
         self.off = False
 
     @staticmethod
@@ -469,6 +471,21 @@ class _KeepAlive:
             raise urllib.error.HTTPError(url, r.status, r.reason, hdrs, None)
         return r
 
+    def range_degraded(self, count, elapsed):
+        """Detecta una caída sostenida en esta sesión, aunque todas las demás caigan a la vez."""
+        if count < MiB or not self.used:
+            return False
+        rate = count / max(.001, elapsed)
+        if self.best_rate and rate < .45 * self.best_rate:
+            self.slow_ranges += 1
+        else:
+            self.best_rate = max(rate, self.best_rate)
+            self.slow_ranges = 0
+        if self.slow_ranges < 2:
+            return False
+        self.close()
+        return True
+
     def close(self):
         if self.conn is not None:
             try:
@@ -478,6 +495,8 @@ class _KeepAlive:
         self.conn = None
         self.key = None
         self.used = False
+        self.best_rate = 0.0
+        self.slow_ranges = 0
 
 
 def resolve_url(url):
@@ -612,7 +631,8 @@ class SlowConn(PipeError):
     """Una conexión que va mucho más lenta que las demás: se deja y el trozo se pide por otra."""
 
 
-def _fetch_range(url, a, b, cancel, meter, tries=6, on_trouble=None, ka=None, slow=None):
+def _fetch_range(url, a, b, cancel, meter, tries=6, on_trouble=None, ka=None, slow=None, on_reopen=None, wait_turn=None,
+                 accepted=None):
     want = b - a + 1
     step = 256 * 1024 if slow else MiB
     last = None
@@ -629,7 +649,9 @@ def _fetch_range(url, a, b, cancel, meter, tries=6, on_trouble=None, ka=None, sl
             try:
                 if r.status != 206:
                     raise PipeError("el servidor no respeto el rango pedido")
-                t_start = time.time()
+                if accepted is not None:
+                    accepted(1)
+                t_start = time.monotonic()
                 while len(got) < want:
                     if cancel.is_set():
                         raise Cancelled()
@@ -638,22 +660,29 @@ def _fetch_range(url, a, b, cancel, meter, tries=6, on_trouble=None, ka=None, sl
                         break
                     got += piece
                     meter(len(piece))
-                    if slow is not None and slow(len(got), time.time() - t_start):
+                    if slow is not None and slow(len(got), time.monotonic() - t_start):
                         raise SlowConn("conexión lenta")
             except BaseException:
                 if reused:
                     ka.close()
                 raise
             finally:
+                if accepted is not None and r.status == 206:
+                    accepted(-1)
                 if not reused:
                     r.close()
             if len(got) == want:
-                if reused and r.will_close:
-                    ka.close()        # el servidor no deja reutilizarla
+                if reused:
+                    if r.will_close:
+                        ka.close()
+                    elif on_reopen is not None and ka.range_degraded(want, time.monotonic() - t_start):
+                        on_reopen()
                 return bytes(got)
             if reused:
                 ka.close()
             last = "respuesta corta (%d de %d bytes)" % (len(got), want)
+            if on_trouble:
+                on_trouble("corte")
         except (Cancelled, PipeError):
             raise
         except urllib.error.HTTPError as e:
@@ -662,6 +691,11 @@ def _fetch_range(url, a, b, cancel, meter, tries=6, on_trouble=None, ka=None, sl
                 on_trouble(last)
             if e.code in (429, 503):
                 time.sleep(_retry_after(e) or (10 if e.code == 429 else 3))
+                if wait_turn is not None:
+                    # el servidor no admite tantas conexiones: esta deja su hueco y espera turno
+                    # (si siguiera reintentando, el servidor seguiría diciendo que no a todas)
+                    wait_turn()
+                    continue
         except Exception as e:
             last = str(e)
             if on_trouble:
@@ -673,7 +707,7 @@ def _fetch_range(url, a, b, cancel, meter, tries=6, on_trouble=None, ka=None, sl
 # Alojamientos que pueden limitar o castigar muchas conexiones a la vez (cuentas gratis,
 # enlaces de un solo uso, debrid). Con ellos se empieza con pocas conexiones y se van
 # sumando de una en una mientras el servidor lo aguante (como un gestor de descargas);
-# al primer rechazo se vuelve atrás y ese es el techo. Sin copias de rescate.
+# el rechazo baja el techo temporalmente. El envío por rangos tiene copias de rescate.
 LIMITED_HOSTS = ("akirabox.", "datanodes.to", "vikingfile.com", "fileditch", "1fichier.com",
                  "rapidgator.net", "ddownload.com", "katfile.com", "nitroflare.com",
                  "torbox", "tb-cdn", "real-debrid", "rdb.gg", "alldebrid", "debrid-link",
@@ -686,6 +720,510 @@ DEBRID_HOSTS = ("torbox", "tb-cdn", "real-debrid", "rdb.gg", "alldebrid", "debri
 def host_conn_cap(url):
     host = urllib.parse.urlparse(url).netloc.lower()
     return LIMITED_CAP if any(h in host for h in LIMITED_HOSTS) else None
+
+
+# ---------------------------------------------------------------------------
+# Modo diagnóstico de velocidad: graba, segundo a segundo, la descarga, el envío a la consola, el ping a la PS5, la
+# señal Wi-Fi y el estado TCP de la conexión de envío, y al acabar escribe un informe que dice dónde estuvo el freno.
+# Solo se activa con el ajuste «diag_mode». No guarda enlaces, nombres de archivo ni contraseñas: solo el nombre del
+# servidor de descarga y números.
+# ---------------------------------------------------------------------------
+DIAG_DIR = None          # lo pone app.py (carpeta de datos / diagnostico)
+DIAG_VERSION = ""
+_REC_IDLE = 25.0         # segundos sin movimiento para dar por terminada una grabación
+
+REC_COLS = ("t_s", "dl_mb_s", "send_mb_s", "send_busy_pct", "send_wait_pct", "conn_active", "conn_allowed",
+            "conn_ceiling", "ready", "window", "head_ready", "tcp_rtt_ms", "tcp_minrtt_ms", "tcp_cwnd", "tcp_sndwnd",
+            "tcp_inflight", "tcp_retrans_bytes", "tcp_timeouts", "ping_ms", "wifi_signal_pct", "wifi_rx_mbps",
+            "wifi_tx_mbps", "wifi_channel", "cpu_pct", "send_reopens", "http_renewed")
+
+
+def _tcp_info_reader():
+    """Función que lee el estado TCP de un socket (Windows: SIO_TCP_INFO; Linux: TCP_INFO). None si no se puede."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class V0(ctypes.Structure):
+                _fields_ = [("State", ctypes.c_uint32), ("Mss", ctypes.c_uint32), ("ConnectionTimeMs", ctypes.c_uint64),
+                            ("TimestampsEnabled", ctypes.c_ubyte), ("RttUs", ctypes.c_uint32),
+                            ("MinRttUs", ctypes.c_uint32), ("BytesInFlight", ctypes.c_uint32),
+                            ("Cwnd", ctypes.c_uint32), ("SndWnd", ctypes.c_uint32), ("RcvWnd", ctypes.c_uint32),
+                            ("RcvBuf", ctypes.c_uint32), ("BytesOut", ctypes.c_uint64), ("BytesIn", ctypes.c_uint64),
+                            ("BytesReordered", ctypes.c_uint32), ("BytesRetrans", ctypes.c_uint32),
+                            ("FastRetrans", ctypes.c_uint32), ("DupAcksIn", ctypes.c_uint32),
+                            ("TimeoutEpisodes", ctypes.c_uint32), ("SynRetrans", ctypes.c_ubyte)]
+            ioctl = ctypes.WinDLL("Ws2_32").WSAIoctl
+            ioctl.argtypes = [ctypes.c_size_t, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p,
+                              ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32), ctypes.c_void_p, ctypes.c_void_p]
+            ioctl.restype = ctypes.c_int
+
+            def read(sock):
+                ver, info, ret = ctypes.c_uint32(0), V0(), ctypes.c_uint32()
+                rc = ioctl(sock.fileno(), 0xD8000027, ctypes.byref(ver), ctypes.sizeof(ver), ctypes.byref(info),
+                           ctypes.sizeof(info), ctypes.byref(ret), None, None)
+                if rc != 0 or ret.value < ctypes.sizeof(info):
+                    return None
+                return {"tcp_rtt_ms": info.RttUs / 1000.0, "tcp_minrtt_ms": info.MinRttUs / 1000.0,
+                        "tcp_cwnd": info.Cwnd, "tcp_sndwnd": info.SndWnd, "tcp_inflight": info.BytesInFlight,
+                        "tcp_retrans_bytes": info.BytesRetrans, "tcp_timeouts": info.TimeoutEpisodes}
+            return read
+        if sys.platform.startswith("linux"):
+            import struct
+
+            def read(sock):
+                buf = sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 232)
+                if len(buf) < 104:
+                    return None
+                mss = struct.unpack_from("=I", buf, 16)[0]
+                info = {"tcp_rtt_ms": struct.unpack_from("=I", buf, 68)[0] / 1000.0,
+                        "tcp_cwnd": struct.unpack_from("=I", buf, 80)[0] * mss}
+                # Linux expone los bytes retransmitidos en kernels con la estructura ampliada.
+                if len(buf) >= 216:
+                    info["tcp_retrans_bytes"] = struct.unpack_from("=Q", buf, 208)[0]
+                return info
+            return read
+    except Exception:
+        pass
+    return None
+
+
+def _ping_ms(host, timeout=1.0):
+    """Ping a la consola (ICMP). Devuelve ms, o -1 si no contesta, o None si no se puede probar."""
+    try:
+        if os.name == "nt":
+            cmd = ["ping", "-n", "1", "-w", str(int(timeout * 1000)), host]
+            kw = {"creationflags": 0x08000000, "encoding": "oem", "errors": "replace"}
+        else:
+            cmd = ["ping", "-c", "1", "-W", str(max(1, int(timeout))), host]
+            kw = {}
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 2, **kw).stdout
+        m = re.search(r"(?:tiempo|time)\s*([=<])\s*([\d.,]+)\s*ms", out, re.I)
+        if m:
+            return float(m.group(2).replace(",", "."))
+        return -1.0
+    except Exception:
+        return None
+
+
+def _wifi_info():
+    """Señal y velocidad del Wi-Fi del PC (Windows: netsh). Sin nombre de red. {} si no hay Wi-Fi o no se puede."""
+    if os.name != "nt":
+        return {}
+    try:
+        out = subprocess.run(["netsh", "wlan", "show", "interfaces"], capture_output=True, encoding="oem", errors="replace", timeout=4,
+                             creationflags=0x08000000).stdout
+    except Exception:
+        return {}
+    r = {}
+    for line in out.splitlines():
+        k, _, v = line.partition(":")
+        k, v = k.strip().lower(), v.strip()
+        if not v:
+            continue
+        num = re.match(r"[\d.,]+", v)
+        n = float(num.group(0).replace(",", ".")) if num else None
+        if n is None:
+            continue
+        if k.startswith(("señal", "senal", "signal")):
+            r["wifi_signal_pct"] = n
+        elif k.startswith(("velocidad de recep", "receive rate")):
+            r["wifi_rx_mbps"] = n
+        elif k.startswith(("velocidad de transm", "transmit rate")):
+            r["wifi_tx_mbps"] = n
+        elif k.startswith(("canal", "channel")):
+            r["wifi_channel"] = n
+    return r
+
+
+class _Recorder:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.active = False
+        self.cfg = {}
+        self.probes = {}
+        self.counters = {}
+        self.events = []
+        self.pending_marks = {}
+        self.job = None
+        self.meta = {}
+        self.tcp_sock = None
+        self.tcp_read = None
+        self.gauges = {}
+        self.rows = []
+        self.last_move = 0.0
+        self.path = None
+        self.fh = None
+        self.report_path = None
+        self.tick = 1.0
+
+    # --- lo que llaman la descarga y el envío (no hacen nada si el modo está apagado) -------------------------------
+    def arm(self, cfg):
+        if not cfg.get("diag_mode") or not DIAG_DIR:
+            return False
+        job = cfg.get("_diag_job")
+        with self.lock:
+            if self.active:
+                self.last_move = time.monotonic()
+                if job:
+                    self.job = job
+                    self.events.extend(self.pending_marks.pop(job, ()))
+                return True
+            self.active = True
+            self.cfg = dict(cfg)
+            self.counters = {}
+            self.job = job
+            self.events = list(self.pending_marks.pop(job, ()))
+            self.probes = {}
+            self.gauges = {}
+            self.tcp_sock = None
+            self.meta = {"inicio": time.strftime("%Y-%m-%d %H:%M:%S"), "version": DIAG_VERSION,
+                         "sistema": "%s %s" % (sys.platform, os.name), "ps5": bool(cfg.get("ps5_ip"))}
+            if job:
+                self.meta["job"] = job
+            self.rows = []
+            self.last_move = time.monotonic()
+            try:
+                os.makedirs(DIAG_DIR, exist_ok=True)
+                base = os.path.join(DIAG_DIR, "%s-%09d" % (time.strftime("%Y%m%d-%H%M%S"), time.time_ns() % 10**9))
+                self.path, self.report_path = base + ".csv", base + "-informe.txt"
+                self.fh = open(self.path, "w", encoding="utf-8", newline="")
+                self.fh.write(",".join(REC_COLS) + "\n")
+            except OSError:
+                self.fh = None
+        threading.Thread(target=self._run, daemon=True, name="diagnostico").start()
+        return True
+
+    def add(self, key, n):
+        if self.active:
+            with self.lock:
+                self.counters[key] = self.counters.get(key, 0) + n
+                self.last_move = time.monotonic()
+
+    def probe(self, name, fn):
+        """Registra una función que devuelve un dict de valores actuales (una vez por segundo)."""
+        if self.active:
+            with self.lock:
+                self.probes[name] = fn
+
+    def unprobe(self, name):
+        with self.lock:
+            self.probes.pop(name, None)
+
+    def set_meta(self, **kw):
+        if self.active:
+            with self.lock:
+                self.meta.update({k: v for k, v in kw.items() if v not in (None, "")})
+
+    def attach_socket(self, sock):
+        if self.active:
+            with self.lock:
+                self.tcp_sock = sock
+                if self.tcp_read is None:
+                    self.tcp_read = _tcp_info_reader()
+
+    def detach_socket(self, sock):
+        with self.lock:
+            if self.tcp_sock is sock:
+                self.tcp_sock = None
+
+    def mark(self, job, action):
+        item = (time.time(), "MARCA: %s · trabajo %s" % (action, job))
+        with self.lock:
+            if self.active and self.job == job:
+                self.events.append(item)
+            elif action == "Reanudar":
+                # La grabación anterior puede haber cerrado mientras el trabajo estaba en pausa.
+                self.pending_marks[job] = [item]
+                if len(self.pending_marks) > 400:
+                    self.pending_marks.pop(next(iter(self.pending_marks)))
+
+    def ftp_reopened(self, job, offset):
+        with self.lock:
+            if self.active and self.job == job and len(self.events) < 400:
+                text = "MARCA: reapertura FTP confirmada · trabajo %s · byte %d" % (job or "sin ID", offset)
+                self.events.append((time.time(), text))
+
+    # --- el hilo que escribe una fila por segundo ----------------------------------------------------------------
+    def _slow_probes(self):
+        host = self.cfg.get("ps5_ip")
+
+        def ping_loop():
+            while self.active:
+                if host:
+                    v = _ping_ms(host)
+                    if v is not None:
+                        self.gauges["ping_ms"] = v
+                time.sleep(1.0)
+
+        def wifi_loop():
+            while self.active:
+                w = _wifi_info()
+                if w:
+                    self.gauges.update(w)
+                time.sleep(4.0)
+        threading.Thread(target=ping_loop, daemon=True).start()
+        threading.Thread(target=wifi_loop, daemon=True).start()
+
+    def _run(self):
+        self._slow_probes()
+        t0 = time.monotonic()
+        last = t0
+        prev = {}
+        cpu0 = time.process_time()
+        while True:
+            time.sleep(self.tick)
+            now = time.monotonic()
+            dt = max(0.05, now - last)
+            last = now
+            with self.lock:
+                c = dict(self.counters)
+                probes = list(self.probes.values())
+                sock, reader = self.tcp_sock, self.tcp_read
+                idle = now - self.last_move
+            row = {"t_s": round(now - t0, 1)}
+            row["dl_mb_s"] = round((c.get("dl", 0) - prev.get("dl", 0)) / dt / 1e6, 2)
+            row["send_mb_s"] = round((c.get("send", 0) - prev.get("send", 0)) / dt / 1e6, 2)
+            row["send_busy_pct"] = round(min(100.0, (c.get("sendall_s", 0) - prev.get("sendall_s", 0)) / dt * 100), 0)
+            row["send_wait_pct"] = round(min(100.0, (c.get("wait_s", 0) - prev.get("wait_s", 0)) / dt * 100), 0)
+            row["send_reopens"] = c.get("reopen", 0)
+            row["http_renewed"] = c.get("renewed", 0)
+            row["cpu_pct"] = round((time.process_time() - cpu0) / dt * 100, 0)
+            cpu0 = time.process_time()
+            prev = c
+            for fn in probes:
+                try:
+                    row.update(fn() or {})
+                except Exception:
+                    pass
+            if sock is not None and reader is not None:
+                try:
+                    row.update(reader(sock) or {})
+                except Exception:
+                    pass
+            row.update({k: v for k, v in self.gauges.items()})
+            self.rows.append(row)
+            if self.fh:
+                try:
+                    self.fh.write(",".join("" if row.get(k) is None else str(row.get(k)) for k in REC_COLS) + "\n")
+                    self.fh.flush()
+                except OSError:
+                    pass
+            if idle > _REC_IDLE or not self.active:
+                break
+        self._finish()
+
+    def _finish(self):
+        with self.lock:
+            self.active = False
+            rows, events, meta = list(self.rows), list(self.events), dict(self.meta)
+            fh, self.fh = self.fh, None
+            path, report_path, cfg = self.path, self.report_path, self.cfg
+        try:
+            if fh:
+                fh.close()
+        except OSError:
+            pass
+        if not rows or (len(rows) < 10 and not events):
+            try:
+                if path:
+                    os.remove(path)
+            except OSError:
+                pass
+            return
+        try:
+            text = diag_report(rows, events, meta, cfg)
+            with open(report_path, "w", encoding="utf-8") as fo:
+                fo.write(text)
+            log = cfg.get("_log")
+            if log:
+                log("🩺 Informe de diagnóstico guardado: " + os.path.basename(report_path))
+        except Exception:
+            pass
+
+
+REC = _Recorder()
+
+
+def _stat(v):
+    v = sorted(x for x in v if x is not None)
+    if not v:
+        return None
+    return {"avg": sum(v) / len(v), "med": v[len(v) // 2], "p10": v[int(len(v) * 0.1)], "min": v[0], "max": v[-1]}
+
+
+def _col(rows, k):
+    return [r[k] for r in rows if isinstance(r.get(k), (int, float))]
+
+
+def _mean(v):
+    return sum(v) / len(v) if v else None
+
+
+def _episodes(rows, key, med, frac=0.5, min_len=8):
+    """Tramos seguidos en los que 'key' estuvo por debajo de frac*mediana durante al menos min_len segundos."""
+    out, start = [], None
+    for i, r in enumerate(rows + [{key: med}]):
+        low = isinstance(r.get(key), (int, float)) and r[key] < med * frac
+        if low and start is None:
+            start = i
+        elif not low and start is not None:
+            if i - start >= min_len:
+                out.append((start, i))
+            start = None
+    return out
+
+
+def diag_report(rows, events, meta, cfg=None):
+    """Informe en texto: resumen, bajadas de velocidad y, en cada una, qué estaba pasando y dónde parece estar el freno."""
+    L = []
+    dur = rows[-1]["t_s"]
+    L.append("INFORME DE DIAGNÓSTICO DE VELOCIDAD — PS5 Directo %s" % (meta.get("version") or ""))
+    L.append("Inicio: %s · duración: %d min %d s · sistema: %s" % (meta.get("inicio", "?"), dur // 60, dur % 60,
+                                                                   meta.get("sistema", "?")))
+    if meta.get("job"):
+        L.append("Trabajo al inicio: %s" % meta["job"])
+    if meta.get("limited"):
+        L.append("Ese servidor limita las conexiones (empieza con pocas y sube).")
+    L.append("")
+    send, dl = _col(rows, "send_mb_s"), _col(rows, "dl_mb_s")
+    ss, ds = _stat([x for x in send]), _stat([x for x in dl])
+    L.append("RESUMEN")
+    if ss:
+        L.append("  Envío a la consola: media %.1f MB/s · mediana %.1f · el 10%% peor %.1f · mínimo %.1f · máximo %.1f"
+                 % (ss["avg"], ss["med"], ss["p10"], ss["min"], ss["max"]))
+    if ds and ds["max"] > 0:
+        L.append("  Descarga:           media %.1f MB/s · mediana %.1f · el 10%% peor %.1f · mínimo %.1f · máximo %.1f"
+                 % (ds["avg"], ds["med"], ds["p10"], ds["min"], ds["max"]))
+    key = "send_mb_s" if ss and ss["max"] > 0 else "dl_mb_s"
+    base = _stat(_col(rows, key))
+    verdicts = []
+    if base:
+        # la referencia es lo bueno que fue (percentil alto), no la mediana: si casi todo el rato va lento, también cuenta
+        vals = _col(rows, key)
+        win = 5
+        good = max((sum(vals[i:i + win]) / win for i in range(0, max(1, len(vals) - win + 1))), default=0)
+        slow_s = sum(1 for v in vals if v < good * 0.5)
+        L.append("  Mejor velocidad mantenida (5 s seguidos): %.1f MB/s" % good)
+        L.append("  Tiempo por debajo de la mitad de esa velocidad: %d s de %d s (%.0f%%)"
+                 % (slow_s, len(vals), 100.0 * slow_s / max(1, len(vals))))
+        eps = _episodes(rows, key, good, 0.5, 8)
+        if good < 15 and len(rows) >= 20:
+            # nunca pasó de ahí: no hay «bajadas», el límite es constante. Se analiza toda la grabación como un tramo
+            eps = [(0, len(rows))]
+            L.append("  La velocidad nunca pasó de %.0f MB/s: no hay bajadas, el límite es constante. Se analiza toda la grabación." % good)
+        L.append("")
+        L.append("BAJADAS DE VELOCIDAD (%d)" % len(eps))
+        if not eps:
+            L.append("  No hubo ninguna bajada clara. Si el problema te sale a ti pero aquí no, repite con un envío más largo.")
+        ok_rows = [r for i, r in enumerate(rows) if not any(a <= i < b for a, b in eps)]
+        for n, (a, b) in enumerate(eps[:12], 1):
+            seg = rows[a:b]
+            L.append("  %d) del segundo %d al %d (%d s) · envío %.1f MB/s (antes %.1f)" % (
+                n, seg[0]["t_s"], seg[-1]["t_s"], len(seg), _mean(_col(seg, "send_mb_s")) or 0,
+                _mean(_col(ok_rows, "send_mb_s")) or 0))
+
+            def cmp(label, k, fmt="%.0f", unit=""):
+                x, y = _mean(_col(seg, k)), _mean(_col(ok_rows, k))
+                if x is not None:
+                    L.append("       %-34s durante la bajada %s%s · el resto del tiempo %s%s" % (
+                        label, fmt % x, unit, (fmt % y) if y is not None else "?", unit))
+            cmp("Ping a la PS5 (ms)", "ping_ms", "%.0f")
+            cmp("RTT de la conexión de envío (ms)", "tcp_rtt_ms", "%.0f")
+            cmp("Señal Wi-Fi (%)", "wifi_signal_pct", "%.0f")
+            cmp("Velocidad Wi-Fi de envío (Mbps)", "wifi_tx_mbps", "%.0f")
+            cmp("Tiempo dentro de sendall (%)", "send_busy_pct", "%.0f")
+            cmp("Tiempo esperando a la descarga (%)", "send_wait_pct", "%.0f")
+            cmp("Descarga (MB/s)", "dl_mb_s", "%.1f")
+            cmp("Conexiones de descarga en uso", "conn_active", "%.1f")
+            cmp("Conexiones permitidas", "conn_allowed", "%.1f")
+            cmp("Trozos listos esperando", "ready", "%.1f")
+            cmp("CPU del programa (% de un núcleo)", "cpu_pct", "%.0f")
+            verdicts.append(_verdict(seg, ok_rows))
+            L.append("       → " + verdicts[-1][0])
+        if len(eps) > 12:
+            L.append("  … y %d bajadas más." % (len(eps) - 12))
+        L.append("")
+        L.append("CONCLUSIÓN AUTOMÁTICA (indicios, no certeza)")
+        if verdicts:
+            from collections import Counter
+            top = Counter(v[1] for v in verdicts).most_common()
+            for k, n in top:
+                L.append("  · %s (en %d de %d bajadas)" % (_VERDICT_TXT[k], n, len(verdicts)))
+        else:
+            L.append("  · Sin bajadas que analizar.")
+    L.append("")
+    L.append("QUÉ PASÓ (marcas del diagnóstico)")
+    for t, txt in sorted(events):
+        L.append("  %s %s" % (time.strftime("%H:%M:%S", time.localtime(t)), txt))
+    L.append("")
+    L.append("Datos segundo a segundo: archivo .csv con el mismo nombre. Pásame los dos archivos (este informe y el .csv).")
+    return "\n".join(L) + "\n"
+
+
+_VERDICT_TXT = {
+    "download": "El freno está en la DESCARGA: el envío esperaba al siguiente trozo (servidor del enlace lento o conexiones atascadas).",
+    "limit": "El servidor del enlace LIMITA las conexiones: la app llegó a pocas conexiones y por eso no pasa de ahí.",
+    "bufferbloat": "El freno está en la RED al enviar a la consola: el ping a la PS5 se disparó durante las bajadas (cola llena en el Wi-Fi/router).",
+    "wifi": "El freno está en el WI-FI: la señal o la velocidad del enlace Wi-Fi del PC bajó durante las bajadas.",
+    "loss": "Hay PÉRDIDAS TCP apreciables durante el tramo lento. Pueden contribuir a la caída.",
+    "window": "El envío opera cerca de la ventana anunciada por la PS5. Para localizar la espera entre la red Wi-Fi y la consola hace falta una comparación por cable.",
+    "console": "El freno parece estar en la CONSOLA: el envío iba lento sin que subiera el ping, ni bajara el Wi-Fi, ni hubiera pérdidas (disco o FTP de la PS5).",
+    "pc": "El freno parece estar en el PC: la CPU del programa iba al límite durante las bajadas.",
+    "unknown": "Sin datos suficientes para decir dónde está el freno (falta ping, Wi-Fi o TCP).",
+}
+
+
+def _verdict(seg, ok):
+    def m(rows, k):
+        return _mean(_col(rows, k))
+    wait, busy = m(seg, "send_wait_pct"), m(seg, "send_busy_pct")
+    allowed, ceil = m(seg, "conn_allowed"), m(seg, "conn_ceiling")
+    if wait is not None and wait > 50 and (busy or 0) < 40:
+        if allowed is not None and ceil is not None and ceil <= 3:
+            return ("el envío esperaba a la descarga y el servidor solo deja %.0f conexiones" % ceil, "limit")
+        return ("el envío esperaba %.0f%% del tiempo a que llegara el siguiente trozo de la descarga" % wait, "download")
+    if busy is not None and busy > 60:
+        p1, p0 = m(seg, "ping_ms"), m(ok, "ping_ms")
+        r1, r0 = m(seg, "tcp_rtt_ms"), m(ok, "tcp_rtt_ms")
+        if p1 is not None and p0 is not None and p1 > max(3 * p0, p0 + 25):
+            return ("enviaba sin parar y el ping a la PS5 pasó de %.0f a %.0f ms" % (p0, p1), "bufferbloat")
+        if r1 is not None and r0 is not None and r1 > max(3 * r0, r0 + 25):
+            return ("enviaba sin parar y el RTT de la conexión pasó de %.0f a %.0f ms" % (r0, r1), "bufferbloat")
+        s1, s0 = m(seg, "wifi_signal_pct"), m(ok, "wifi_signal_pct")
+        w1, w0 = m(seg, "wifi_tx_mbps"), m(ok, "wifi_tx_mbps")
+        if (s1 is not None and s0 is not None and s1 < s0 - 15) or (w1 is not None and w0 is not None and w1 < w0 * 0.6):
+            return ("enviaba sin parar y el Wi-Fi empeoró (señal %s → %s %%)" % (
+                "%.0f" % s0 if s0 is not None else "?", "%.0f" % s1 if s1 is not None else "?"), "wifi")
+        retrans = sent_bytes = 0
+        for prev, cur in zip(seg, seg[1:]):
+            old, new = prev.get("tcp_retrans_bytes"), cur.get("tcp_retrans_bytes")
+            rate = cur.get("send_mb_s")
+            if old is None or new is None or new < old or rate is None:
+                continue
+            if prev.get("send_reopens") != cur.get("send_reopens"):
+                continue
+            retrans += new - old
+            sent_bytes += rate * 1e6 * max(0, cur["t_s"] - prev["t_s"])
+        # Umbral orientativo por volumen durante el tramo. Un timeout aislado no explica media hora.
+        if sent_bytes > 0 and retrans >= 0.01 * sent_bytes:
+            return ("bytes retransmitidos equivalentes al %.1f%% del volumen enviado" %
+                    (100 * retrans / sent_bytes), "loss")
+        windows = [r for r in seg if (r.get("tcp_sndwnd") or 0) > 0
+                   and (r.get("tcp_inflight") or 0) > 0 and r.get("tcp_cwnd") is not None]
+        full = sum(r["tcp_inflight"] >= 0.9 * r["tcp_sndwnd"] and r["tcp_cwnd"] >= r["tcp_sndwnd"]
+                   for r in windows)
+        if len(windows) >= max(5, len(seg) / 2) and full >= 0.8 * len(windows):
+            return ("los bytes en vuelo alcanzaron el 90%% de la ventana anunciada en %.0f%% de las "
+                    "muestras TCP activas (con ventana de congestión suficiente en esos casos)" % (100 * full / len(windows)),
+                    "window")
+        if m(seg, "cpu_pct") is not None and m(seg, "cpu_pct") > 90:
+            return ("la CPU del programa iba al límite", "pc")
+        if p1 is None and r1 is None:
+            return ("enviaba sin parar pero faltan datos de ping/TCP para saber por qué", "unknown")
+        return ("enviaba sin parar y no cambió el ping, ni el Wi-Fi, ni hubo pérdidas", "console")
+    return ("no queda claro: ni esperaba a la descarga ni enviaba sin parar", "unknown")
+
 
 
 class _Diag:
@@ -710,6 +1248,7 @@ class _Diag:
         def m(n):
             with self.lock:
                 self.bytes += n
+            REC.add("dl", n)
             meter(n)
         return m
 
@@ -753,10 +1292,17 @@ class _Diag:
                 parts.append("escribiendo en disco %.0f%% del tiempo" % min(100, self.write_t / dt * 100))
             parts.append("CPU del programa %.0f%% de un núcleo" % ((cpu - self.cpu) / dt * 100))
             if extra.get("ready") is not None:
-                r, w = extra["ready"]
-                parts.append("trozos listos esperando %d de %d" % (r, w) +
-                             (" → el freno es el envío a la consola" if r >= 0.8 * w else
-                              " → el freno es la descarga" if r <= 1 else ""))
+                r, w = extra["ready"][:2]
+                head = extra["ready"][2] if len(extra["ready"]) > 2 else None
+                if head is False and r:
+                    why = " → el siguiente trozo aún no ha llegado (una conexión lenta retiene a las demás)"
+                elif r >= 0.8 * w and head is not False:
+                    why = " → el freno es el envío a la consola"
+                elif r <= 1:
+                    why = " → el freno es la descarga"
+                else:
+                    why = ""
+                parts.append("trozos listos esperando %d de %d" % (r, w) + why)
             self.bytes = self.chunks = 0
             self.chunk_t = self.write_t = 0.0
             self.kinds = {}
@@ -792,6 +1338,8 @@ def segmented_to_file(url, path, size, cfg, cancel, meter, progress=None, log=No
     log = log or (lambda m: None)
     diag = _Diag(log)
     meter = diag.wrap(meter)
+    if REC.arm(cfg):
+        REC.set_meta(limited=bool(host_conn_cap(url)))
     MIN = 2 * MiB                       # tramo mínimo que merece la pena partir
     base = max(1, int(cfg.get("streams", 8)))
     cap = 2                    # se empieza con 2 y se va sumando, sin avalancha inicial de peticiones
@@ -1009,6 +1557,7 @@ def segmented_to_file(url, path, size, cfg, cancel, meter, progress=None, log=No
         progress(st["done"])
     fh_out = open(path, "r+b")
     diag.start(lambda: {"conns": (st["allowed"], st["active"], st["ceiling"], workers)})
+    REC.probe("dl", lambda: {"conn_active": st["active"], "conn_allowed": st["allowed"], "conn_ceiling": st["ceiling"]})
     threads = [threading.Thread(target=worker, args=(k,), daemon=True) for k in range(workers)]
     try:
         for t in threads:
@@ -1018,6 +1567,7 @@ def segmented_to_file(url, path, size, cfg, cancel, meter, progress=None, log=No
                 t.join(0.5)
     finally:
         diag.stop.set()
+        REC.unprobe("dl")
         with cond:
             save(force=True)
         with flock:
@@ -1069,6 +1619,11 @@ LIMITER = _Limiter()
 RAMP_MAX = 16      # hasta cuántas conexiones se sube con los alojamientos que van sumando
 
 
+_RANGE_RAMP_RECOVERY = 20
+_RANGE_CEILING_RECOVERY = 90
+_RANGE_FIXED_RECOVERY = 120
+
+
 def _ranged(url, start, end, cfg, cancel, meter):
     chunk = max(1, int(cfg.get("chunk_mb", 8))) * MiB
     workers = max(1, int(cfg.get("streams", 8)))
@@ -1076,6 +1631,8 @@ def _ranged(url, start, end, cfg, cancel, meter):
     diag = _Diag(cfg.get("_log"))
     meter = diag.wrap(meter)
     cap = host_conn_cap(url)
+    if REC.arm(cfg):
+        REC.set_meta(limited=bool(cap))
     chunk = max(chunk, 8 * MiB)      # menos peticiones: los servidores castigan muchas peticiones seguidas (429)
     if cap:
         # como un gestor de descargas: se va subiendo (hasta 16) mientras el servidor lo aguante
@@ -1091,22 +1648,35 @@ def _ranged(url, start, end, cfg, cancel, meter):
     total = int(math.ceil((end - start) / float(chunk)))
     results = {}
     cond = threading.Condition()
-    state = {"next_task": 0, "needed": 0, "error": None, "stop": False,
+    state = {"next_task": 0, "next_start": 0, "needed": 0, "error": None, "stop": False,
              "allowed": cap if ramp else workers, "active": 0, "trouble_t": 0.0,
-             "ceiling": workers, "ramp_t": time.time()}
+             "ceiling": workers, "ramp_t": time.time(), "last_error": 0.0}
 
     def trouble(kind):
         """El servidor da problemas (403, 429, 503, cortes): usar una conexion menos."""
         diag.kind(kind)
         with cond:
             now = time.time()
-            if "429" in kind or "503" in kind:
-                state["pause_until"] = max(state.get("pause_until", 0), now + 8)   # todos esperan un poco
+            state["last_error"] = now
+            too_many = "429" in kind or "503" in kind
+            # cuántas conexiones a la vez ha aceptado el servidor hace poco: un 429 no baja de ahí
+            proven = state.get("proven", 0) if now - state.get("proven_t", 0) < 60 else 0
+            full = state["active"] >= state["allowed"]
+            if too_many:
+                # con todas las conexiones en uso, el 429 es por «demasiadas a la vez»: quitando una se arregla y
+                # basta una pausa corta. Si llega con conexiones libres, es «vas muy deprisa»: todos esperan más.
+                # (si ya aceptó esas mismas conexiones a la vez hace poco, es un rechazo pasajero: pausa corta)
+                short = full or (proven and state["allowed"] <= proven)
+                state["pause_until"] = max(state.get("pause_until", 0), now + (2 if short else 8))
                 state["calm_t"] = now
-            if state["allowed"] > 1 and now - state["trouble_t"] > 10:
+            if state["allowed"] > 1 and (not too_many or state["allowed"] > proven) and (
+                    now - state["trouble_t"] > 10 or (too_many and full)):
+                # un 429/503 con todas las conexiones en uso = una conexión de más: se quita ya, no una cada 10 s
                 state["allowed"] -= 1
                 state["trouble_t"] = now
-                if ramp:      # ya sabemos cuántas aguanta: no volver a pasarse
+                if ramp and kind.startswith("HTTP"):
+                    # el alojamiento ha dicho que no (403/429/503/509): de momento no pasar de aquí.
+                    # Un corte suelto de la red no cuenta: antes eso dejaba el techo bajo para siempre.
                     state["ceiling"] = max(1, state["allowed"])
                 log("El servidor va con problemas (%s): bajo a %d conexiones" % (kind, state["allowed"]))
 
@@ -1124,44 +1694,80 @@ def _ranged(url, start, end, cfg, cancel, meter):
         """(con cond cogido) sumar conexiones: rápido al principio, con calma después, como FDM."""
         now = time.time()
         if ramp:
+            if (state["ceiling"] < workers and state["trouble_t"] and now - state["last_error"] > _RANGE_CEILING_RECOVERY
+                    and now - state["ramp_t"] > _RANGE_CEILING_RECOVERY):
+                state["ceiling"] += 1      # cada minuto y medio sin problemas se vuelve a probar una más
             step = 0.5 if state["allowed"] < 8 else 1.5
             if (state["allowed"] < state["ceiling"] and now - state["ramp_t"] > step
-                    and now - state["trouble_t"] > 20):
+                    and now - state["last_error"] > _RANGE_RAMP_RECOVERY):
                 state["allowed"] += 1
                 state["ramp_t"] = now
                 if state["allowed"] == state["ceiling"]:
                     log("El alojamiento aguanta %d conexiones" % state["allowed"])
                 cond.notify_all()
         elif (state["allowed"] < workers and state["trouble_t"]
-                and now - state["trouble_t"] > 120):
+                and now - max(state["last_error"], state["trouble_t"]) > _RANGE_FIXED_RECOVERY):
             state["allowed"] += 1
             state["trouble_t"] = now
 
     def _worker(ka):
         while True:
             with cond:
-                grow()
-                while ((state["active"] >= state["allowed"] or time.time() < state.get("pause_until", 0))
-                       and not state["stop"] and not cancel.is_set()):
-                    cond.wait(0.5)
-                    grow()
                 i = state["next_task"]
-                if i >= total or state["stop"]:
+                if i >= total or state["stop"] or cancel.is_set():
                     return
                 state["next_task"] += 1
-                while (i >= state["needed"] + window and not state["stop"]
-                       and not cancel.is_set()):
+                while not state["stop"] and not cancel.is_set():
+                    grow()
+                    if (i == state["next_start"] and i < state["needed"] + window and state["active"] < state["allowed"]
+                            and not state.get("waiting") and time.time() >= state.get("pause_until", 0)):
+                        break
                     cond.wait(0.5)
                 if state["stop"] or cancel.is_set():
                     return
+                state["next_start"] += 1
                 started[i] = time.time()
                 state["active"] += 1
+                cond.notify_all()
             try:
                 fetch(i, ka=ka)
             finally:
                 with cond:
                     state["active"] -= 1
                     cond.notify_all()
+
+    def accepted(d):
+        with cond:
+            state["recv"] = state.get("recv", 0) + d
+            if d > 0:
+                now = time.time()
+                if state["recv"] >= state.get("proven", 0) or now - state.get("proven_t", 0) > 60:
+                    state["proven"] = state["recv"]
+                    state["proven_t"] = now
+
+    def wait_turn():
+        """(sin cond) una conexión rechazada por el servidor suelta su hueco y espera a que haya sitio."""
+        with cond:
+            state["active"] -= 1
+            state["waiting"] = state.get("waiting", 0) + 1   # tiene prioridad: su trozo va antes que los nuevos
+            cond.notify_all()
+            try:
+                while not state["stop"] and not cancel.is_set():
+                    grow()
+                    if state["active"] < state["allowed"] and time.time() >= state.get("pause_until", 0):
+                        break
+                    cond.wait(0.5)
+            finally:
+                state["waiting"] -= 1
+            state["active"] += 1
+            if state["stop"] or cancel.is_set():
+                raise Cancelled()
+
+    def reopened():
+        with diag.lock:
+            diag.slow += 1
+        log("Descarga: conexión HTTP renovada tras dos trozos lentos")
+        REC.add("renewed", 1)
 
     def fetch(i, hedge=False, ka=None):
         a = start + i * chunk
@@ -1178,7 +1784,8 @@ def _ranged(url, start, end, cfg, cancel, meter):
             for attempt in range(4):
                 try:
                     data = _fetch_range(url, a, b, cancel, meter, on_trouble=trouble, ka=ka,
-                                        slow=too_slow if attempt < 3 else None)
+                                        slow=too_slow if attempt < 3 else None, on_reopen=reopened,
+                                        wait_turn=None if hedge else wait_turn, accepted=accepted)
                     break
                 except SlowConn:
                     diag.slow += 1
@@ -1208,7 +1815,10 @@ def _ranged(url, start, end, cfg, cancel, meter):
     threads = [threading.Thread(target=worker, daemon=True) for _ in range(min(workers, total))]
     if cfg.get("_log"):
         diag.start(lambda: {"conns": (state["allowed"], state["active"], state.get("ceiling", workers), workers),
-                            "ready": (len(results), window)})
+                            "ready": (len(results), window, state["needed"] in results)})
+    REC.probe("dl", lambda: {"conn_active": state["active"], "conn_allowed": state["allowed"],
+                             "conn_ceiling": state.get("ceiling", workers), "ready": len(results), "window": window,
+                             "head_ready": 1 if state["needed"] in results else 0})
     for t in threads:
         t.start()
     try:
@@ -1230,11 +1840,14 @@ def _ranged(url, start, end, cfg, cancel, meter):
                             threading.Thread(target=fetch, args=(i, True), daemon=True).start()
                     cond.wait(0.5)
                 data = results.pop(i)
+                started.pop(i, None)
+                hedged.discard(i)
                 state["needed"] = i + 1
                 cond.notify_all()
             yield data
     finally:
         diag.stop.set()
+        REC.unprobe("dl")
         with cond:
             state["stop"] = True
             cond.notify_all()
@@ -1778,6 +2391,38 @@ def raw_mode(f):
         return False
 
 
+_FTP_TIMING = os.environ.get("PS5D_TIMING") == "1"
+
+
+class _TimedFTP(ftplib.FTP):
+    active = 0
+    guard = threading.Lock()
+    counted = False
+
+    def connect(self, *args, **kwargs):
+        start = time.perf_counter()
+        try:
+            response = super().connect(*args, **kwargs)
+        except Exception as exc:
+            print("PS5D_TIMING ftp.connect", round((time.perf_counter() - start) * 1000, 2), type(exc).__name__)
+            raise
+        with self.guard:
+            type(self).active += 1
+            self.counted = True
+            active = type(self).active
+        print("PS5D_TIMING ftp.connect", round((time.perf_counter() - start) * 1000, 2), active)
+        return response
+
+    def close(self):
+        try:
+            super().close()
+        finally:
+            with self.guard:
+                if self.counted:
+                    type(self).active -= 1
+                    self.counted = False
+
+
 class Ftp:
     def __init__(self, cfg):
         self.host = clean_host(cfg["ps5_ip"])[0]
@@ -1788,17 +2433,25 @@ class Ftp:
     def connect(self):
         if not self.host:
             raise PipeError("Falta la IP de la PS5: ponla en Ajustes")
-        f = ftplib.FTP()
+        f = _TimedFTP() if _FTP_TIMING else ftplib.FTP()
         f.encoding = "utf-8"
         try:
             f.connect(self.host, self.port, timeout=30)
         except socket.gaierror:
             raise PipeError("La IP de la PS5 no es valida (%s): en Ajustes escribe solo los numeros, "
                             "por ejemplo 192.168.1.50, sin ftp:// ni puerto" % self.host)
-        f.login(self.user, self.pw)
-        f.set_pasv(True)
-        f.voidcmd("TYPE I")
-        raw_mode(f)
+        try:
+            f.login(self.user, self.pw)
+            f.set_pasv(True)
+            f.voidcmd("TYPE I")
+            raw_mode(f)
+        except BaseException:
+            # si falla el inicio de sesión no se deja la conexión abierta (el FTP de la consola tiene pocas)
+            try:
+                f.close()
+            except Exception:
+                pass
+            raise
         try:
             f.sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
         except Exception:
@@ -1851,6 +2504,68 @@ def _open_stor(f, part, offset):
     except Exception:
         pass
     return conn
+
+
+def _size_works(f, path):
+    """¿El servidor contesta a SIZE? (213 = sí, 550 = sí pero el archivo aún no existe; 500/502 = no lo sabe)."""
+    try:
+        f.sendcmd("SIZE " + path)
+        return True
+    except ftplib.error_perm as e:
+        return str(e)[:3] not in ("500", "501", "502", "504")
+    except ftplib.all_errors:
+        return False
+
+
+class _SendStats:
+    """Línea 📤 en el registro cada 15 s: lo que de verdad se envía a la consola (la 📊 mide la descarga).
+    Separa el tiempo dentro de sendall (la red o la consola frenan) del tiempo esperando el siguiente trozo
+    (frena la descarga)."""
+
+    def __init__(self, log, every=15.0):
+        self.log = log or (lambda m: None)
+        self.every = every
+        self.reopens = 0
+        self._reset(time.monotonic())
+
+    def _reset(self, now):
+        self.t = now
+        self.b = 0
+        self.in_send = 0.0
+        self.in_wait = 0.0
+        self.r0 = self.reopens
+
+    def waited(self, secs):
+        REC.add("wait_s", secs)
+        self.in_wait += secs
+        self._maybe()
+
+    def sent(self, n, secs):
+        REC.add("send", n)
+        REC.add("sendall_s", secs)
+        self.b += n
+        self.in_send += secs
+        self._maybe()
+
+    def _maybe(self, force=False):
+        now = time.monotonic()
+        dt = now - self.t
+        if dt < self.every and not force:
+            return
+        if dt > 0.5 and self.b:
+            rate = self.b / dt / 1e6
+            busy = self.in_send / dt * 100
+            wait = self.in_wait / dt * 100
+            why = (" → el freno es la red o la consola" if busy > 70 else
+                   " → el freno es la descarga" if wait > 50 else "")
+            extra = (" · conexiones cambiadas ×%d" % (self.reopens - self.r0)) if self.reopens > self.r0 else ""
+            self.log("📤 %.1f MB/s a la consola · enviando %.0f%% del tiempo · esperando a la descarga %.0f%%%s%s"
+                     % (rate, min(100, busy), min(100, wait), extra, why))
+        self._reset(now)
+
+    def flush(self):
+        if time.monotonic() - self.t > 5:
+            self._maybe(force=True)
 
 
 class _SendWatch:
@@ -1914,7 +2629,24 @@ class _SendWatch:
         return True
 
 
-def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=True):
+class UploadVerificationError(PipeError):
+    """El envío verificado no se puede publicar con seguridad."""
+
+
+def _check_upload_target(f, path):
+    try:
+        size = f.size(path)
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("550 "):
+            return
+        raise UploadVerificationError("No se pudo comprobar el destino con SIZE: %s" % exc) from exc
+    if size is not None:
+        raise UploadVerificationError("Ya existe un archivo en el destino de la PS5: %s" % path)
+    raise UploadVerificationError("La PS5 no devolvió un tamaño válido para el destino.")
+
+
+def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=True, *,
+           verify=None, staging=None):
     """Envia un flujo a remote_final. Escribe en .ps5part y renombra al final.
 
     make_iter(offset) devuelve un iterador de bytes desde 'offset'.
@@ -1922,17 +2654,21 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
     Si se corta la conexion, reconecta y continua desde lo que ya hay en la PS5.
     """
     ftp = Ftp(cfg)
-    part = remote_final + ".ps5part"
+    REC.arm(cfg)
+    part = staging or remote_final + ".ps5part"
     retries = int(cfg.get("retries", 8))
     attempt = 0
     while True:
         if cancel.is_set():
             raise Cancelled()
         f = None
+        offset = sent = 0
         try:
             f = ftp.connect()
             Ftp.mkdirs(f, remote_final.rsplit("/", 1)[0])
-            if total >= 0 and Ftp.size(f, remote_final) == total:
+            if verify is not None:
+                _check_upload_target(f, remote_final)
+            elif total >= 0 and Ftp.size(f, remote_final) == total:
                 log("Ya estaba en la consola: %s" % remote_final)
                 progress(total)
                 return
@@ -1950,23 +2686,32 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
                 sent = offset
                 rate_fn = cfg.get("_limit_bps") or (lambda: 0)
                 watch = _SendWatch(log, cfg)
+                if watch.on and not _size_works(f, part):
+                    watch.on = False      # sin SIZE no se puede comprobar dónde va: no se cambia de conexión
+                stats = _SendStats(log)
                 conn = _open_stor(f, part, offset)
+                REC.attach_socket(conn)
+                switch = False
                 try:
-                    for data in make_iter(offset):
+                    it = iter(make_iter(offset))
+                    while True:
+                        t_wait = time.monotonic()
+                        data = next(it, None)
+                        stats.waited(time.monotonic() - t_wait)
+                        if data is None:
+                            break
                         mv = memoryview(data)
                         for k in range(0, len(mv), MiB):
                             piece = mv[k:k + MiB]
                             LIMITER.take(len(piece), rate_fn())
                             if cancel.is_set():
                                 raise Cancelled()
-                            t0 = time.monotonic()
-                            conn.sendall(piece)
-                            sent += len(piece)
-                            progress(sent)
-                            if watch.sent(len(piece), time.monotonic() - t0, bool(rate_fn())):
-                                # la conexión con la consola se ha ido frenando: se cierra limpia y se
-                                # abre otra desde donde iba (lo mismo que pausar y reanudar, sin perder
-                                # lo que ya estaba descargado)
+                            if switch:
+                                # la conexión con la consola se había ido frenando: se cierra limpia y se
+                                # abre otra desde donde iba (como pausar y reanudar, sin perder lo descargado).
+                                # Se hace aquí, con más datos ya en la mano, para no abrir un STOR vacío al final.
+                                switch = False
+                                conn_old = conn
                                 conn.close()
                                 conn = None
                                 f.voidresp()
@@ -1974,29 +2719,59 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
                                 if have != sent:
                                     raise PipeError("la consola tiene %s bytes y se habían enviado %s"
                                                     % (have, sent))
+                                if cancel.is_set():
+                                    raise Cancelled()
+                                REC.detach_socket(conn_old)
                                 conn = _open_stor(f, part, sent)
+                                REC.attach_socket(conn)
                                 watch.reopened()
+                                stats.reopens += 1
+                                REC.add("reopen", 1)
+                                if cfg.get("diag_mode"):
+                                    REC.ftp_reopened(cfg.get("_diag_job"), sent)
+                            t0 = time.monotonic()
+                            conn.sendall(piece)
+                            dt = time.monotonic() - t0        # solo el envío: sin contar el progreso
+                            sent += len(piece)
+                            progress(sent)
+                            stats.sent(len(piece), dt)
+                            if watch.sent(len(piece), dt, bool(rate_fn())):
+                                switch = True
+                    REC.detach_socket(conn)
                     conn.close()
                     conn = None
                 finally:
                     if conn is not None:
+                        REC.detach_socket(conn)
                         try:
                             conn.close()
                         except Exception:
                             pass
+                    stats.flush()
                 f.voidresp()
-                attempt = 0
+                if total >= 0 and sent < total:
+                    # la descarga se acabó antes de tiempo: no se da por buena ni se reinicia el contador
+                    raise PipeError("la descarga terminó antes de tiempo (%s de %s bytes)" % (sent, total))
             got = Ftp.size(f, part)
-            if total >= 0 and got is not None and got != total:
-                raise PipeError("Tamano en la consola %s distinto del esperado %s" % (got, total))
-            try:
-                f.delete(remote_final)
-            except ftplib.all_errors:
-                pass
+            if verify is not None:
+                if got != total or sent != total:
+                    raise UploadVerificationError("Tamaño del envío incorrecto: PS5 %s, enviados %s, esperados %s bytes."
+                                                  % (got, sent, total))
+                verify(f, part)
+                if cancel.is_set():
+                    raise Cancelled()
+                _check_upload_target(f, remote_final)
+            else:
+                if total >= 0 and got is not None and got != total:
+                    raise PipeError("Tamano en la consola %s distinto del esperado %s" % (got, total))
+                try:
+                    f.delete(remote_final)
+                except ftplib.all_errors:
+                    pass
             f.rename(part, remote_final)
             log("Enviado: %s" % remote_final)
             return
-        except Cancelled:
+        except (Cancelled, UploadVerificationError):
             raise
         except PipeError as e:
             if "no permite continuar" in str(e):
@@ -2007,12 +2782,16 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
                         f.delete(part)
                 except Exception:
                     pass
+            if sent - offset >= 8 * MiB:
+                attempt = 0       # este intento sí avanzó: un corte suelto no gasta los reintentos de todo el envío
             attempt += 1
             if attempt > retries:
                 raise
             log("Problema: %s. Reintento %d/%d" % (e, attempt, retries))
             time.sleep(min(60, 3 * attempt))
         except Exception as e:
+            if sent - offset >= 8 * MiB:
+                attempt = 0
             attempt += 1
             if attempt > retries:
                 raise PipeError("Conexion con la PS5 perdida: %s" % e)

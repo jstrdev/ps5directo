@@ -5,6 +5,7 @@ Arranque:  python app.py   (o doble clic en "Iniciar PS5 Directo.bat")
 
 import ftplib
 import hashlib
+import http.client
 import io
 import json
 import re
@@ -59,7 +60,7 @@ import pldsafe as PS  # noqa: E402
 import nanodns as ND  # noqa: E402
 import netdoctor as ND2  # noqa: E402
 
-VERSION = "3.0.1"
+VERSION = "3.0.2"
 # Repositorio de GitHub donde se publican las versiones (usuario/nombre). Si lo rellenas,
 # todas las copias buscan actualizaciones ahi sin tener que configurar nada.
 DEFAULT_REPO = "jstrdev/ps5directo"
@@ -131,6 +132,7 @@ DEFAULTS = {
     "forge_path": "",         # ruta de ps5-dump-forge.exe (vacio = descargarlo solo)
     "keep_awake": True,       # que el PC no se suspenda mientras hay envios
     "send_refresh": True,     # si el envio a la consola se frena (Wi-Fi), abrir otra conexion y seguir
+    "diag_mode": False,       # modo diagnostico: graba la velocidad segundo a segundo y escribe un informe
     "welcome_seen": False,    # la ventana de bienvenida ya se ha visto
     "pc_collection": [],      # carpetas del PC o del NAS con contenido para la consola (pestana Biblioteca > Tu PC)
     "pc_library_dir": "",     # donde llega lo que bajas de la consola desde la Biblioteca (vacio = Descargas/PS5 Directo/Biblioteca)
@@ -229,12 +231,14 @@ def save_settings():
 COMP_LEVELS = ("fast", "balanced", "smallest", "stored")
 
 
-def new_job(lines, password, dest, title=None, where=None, raw=False, fmt=None, comp=None, pcdir="", keep_steps=""):
+def new_job(lines, password, dest, title=None, where=None, raw=False, fmt=None, comp=None, pcdir="", keep_steps="",
+            direct_pkg=False):
     dest = safe_dest(dest)              # venga de donde venga (móvil, extensión, carpeta vigilada, rutinas...)
     return {
         "pcdir": pcdir or "",
         "keep_steps": keep_steps if keep_steps in ("dl", "extract", "convert") else "",
-        "raw": bool(raw),
+        "raw": bool(raw or direct_pkg),
+        "direct_pkg": bool(direct_pkg),
         "fmt": fmt if fmt in F.FORGE_FORMATS else "",
         "comp": comp if comp in COMP_LEVELS else "",
         "where": where if where in ("ps5", "pc", "keep", "zdl") else "",
@@ -278,7 +282,10 @@ def setj(job, **kw):
 
 def cfg_snapshot():
     with LOCK:
-        return dict(SETTINGS)
+        cfg = dict(SETTINGS)
+    if cfg.get("diag_mode"):
+        cfg["_diag_job"] = getattr(F.CHILD, "job", None)
+    return cfg
 
 
 def human(n):
@@ -345,6 +352,8 @@ def probe_job(job, cancel):
         s = E.make_source(line)
         jlog(job, "Comprobando: %s" % line[:120])
         s.probe()
+        if job.get("direct_pkg") and (not isinstance(s, E.UrlSource) or not s.name.lower().endswith(".pkg") or s.size <= 0):
+            raise E.PipeError("El enlace debe devolver un PKG con un tamaño conocido.")
         if s.kind != "folder" and F.is_checksum_name(s.name):
             # .sfv / .md5 / .sha1: no se envian, sirven para comprobar las partes
             try:
@@ -829,7 +838,9 @@ def raw_job(job, srcs, cancel):
 
     def speed_loop():
         while not stop_speed.wait(1):
-            setj(job, speed=up.rate(), dl_speed=meter.rate())
+            with LOCK:
+                if job.get("verify_bytes") is None:
+                    job.update(speed=up.rate(), dl_speed=meter.rate())
     threading.Thread(target=speed_loop, daemon=True).start()
 
     def prog(v):
@@ -851,14 +862,59 @@ def raw_job(job, srcs, cancel):
                      % (sent, skipped, resumed))
             else:
                 setj(job, phase="Enviando %s" % s.name)
-                E.upload(cfg, target, s.size, lambda off, s=s: s.stream(off, cfg, cancel, meter),
-                         prog, cancel, lambda m: jlog(job, m))
+                if job.get("direct_pkg"):
+                    send_direct_pkg(job, cfg, s, target, cancel, meter, prog)
+                else:
+                    E.upload(cfg, target, s.size, lambda off, s=s: s.stream(off, cfg, cancel, meter),
+                             prog, cancel, lambda m: jlog(job, m))
             state["base"] += max(0, s.size)
             placed.append(target)
     finally:
         stop_speed.set()
-        setj(job, speed=0.0, dl_speed=0.0)
+        setj(job, speed=0.0, dl_speed=0.0, verify_bytes=None)
     return {"mode": "done", "placed": placed, "game": False}
+
+
+def send_direct_pkg(job, cfg, src, target, cancel, meter, progress):
+    staging = posixpath.join(posixpath.dirname(target), ".ps5directo-%s.ps5part" % job["id"])
+    digest = None
+
+    def stream(offset):
+        nonlocal digest
+        digest = hashlib.sha256()
+        setj(job, phase="Enviando %s" % src.name, verify_bytes=None)
+        for block in src.stream(offset, cfg, cancel, meter):
+            digest.update(block)
+            yield block
+
+    def verify(ftp, path):
+        setj(job, phase="Verificando SHA-256 en la PS5", speed=0.0, dl_speed=0.0, verify_bytes=0)
+        received = hashlib.sha256()
+        checked = 0
+
+        def feed(block):
+            nonlocal checked
+            if cancel.is_set():
+                raise E.Cancelled()
+            received.update(block)
+            checked += len(block)
+            setj(job, verify_bytes=checked)
+
+        ftp.retrbinary("RETR " + path, feed, E.MiB)
+        if digest is None or received.digest() != digest.digest():
+            raise E.UploadVerificationError("La copia en la PS5 no coincide con el archivo descargado (SHA-256).")
+        jlog(job, "SHA-256 verificado en la PS5.")
+
+    try:
+        E.upload(cfg, target, src.size, stream, progress, cancel, lambda m: jlog(job, m),
+                 resume=False, verify=verify, staging=staging)
+    except Exception:
+        if digest is not None:
+            try:
+                E.Ftp(cfg).call(lambda ftp: ftp.sendcmd("DELE " + staging))
+            except Exception:
+                jlog(job, "No se pudo retirar el archivo temporal: %s" % staging)
+        raise
 
 
 # ---------------------------------------------------------------------------
@@ -886,7 +942,7 @@ def record_history(job):
                 "dest": job.get("dest") or "",
                 # para "Descargar de nuevo" desde el historial
                 "redo": {"lines": list(job.get("orig_lines") or job.get("lines") or []), "where": job.get("where") or "",
-                         "raw": bool(job.get("raw")), "fmt": job.get("fmt") or "", "comp": job.get("comp") or "",
+                         "raw": bool(job.get("raw")), "direct_pkg": bool(job.get("direct_pkg")), "fmt": job.get("fmt") or "", "comp": job.get("comp") or "",
                          "fmt_set": bool(job.get("fmt_set")), "pcdir": job.get("pcdir") or "", "keep_steps": job.get("keep_steps") or ""},
             })
             _save_json(HISTORY_FILE, hist[-500:])
@@ -2454,7 +2510,7 @@ def fm_api(p, b):
             raise E.PipeError("No sé qué enlaces tenía esa transferencia (es de una versión anterior)")
         nj = new_job(r["lines"], "", h.get("dest") or SETTINGS["dest"], title=h.get("title"), where=r.get("where"),
                      raw=r.get("raw"), fmt=r.get("fmt"), comp=r.get("comp"), pcdir=r.get("pcdir") or "",
-                     keep_steps=r.get("keep_steps") or "")
+                     keep_steps=r.get("keep_steps") or "", direct_pkg=r.get("direct_pkg", False))
         nj["fmt_set"] = r.get("fmt_set", False)
         with WAKE:
             JOBS.append(nj)
@@ -2733,6 +2789,8 @@ FORGE_LOCK = threading.Lock()
 LIB_FILE = os.path.join(DATA_DIR, "library.json")
 LIB_LOCK = threading.Lock()
 COVER_DIR = os.path.join(DATA_DIR, "covers")
+E.DIAG_DIR = os.path.join(DATA_DIR, "diagnostico")
+E.DIAG_VERSION = VERSION
 MEDIA_DIR = os.path.join(DATA_DIR, "media")
 MEDIA_ROOT = "/user/av_contents"
 MEDIA_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
@@ -6291,8 +6349,10 @@ def zftpd_job(job, cancel):
     cfg = cfg_snapshot()
     z = F.Zftpd(cfg["ps5_ip"])
     if not z.alive():
-        raise E.PipeError("zftpd no está en marcha en la consola. Inícialo en Biblioteca › ⭐ Recomendados › zftpd "
-                          "(o en Payloads) y pulsa Reintentar.")
+        raise E.PipeError("zftpd no está en marcha en la consola (o no contesta en el puerto %d desde este equipo). "
+                          "Inícialo en Biblioteca › ⭐ Recomendados › zftpd (o en Payloads) y pulsa Reintentar. "
+                          "Si lo que quieres es mandar el archivo desde aquí a la PS5, vuelve a Nueva transferencia y elige "
+                          "«A la PS5»: esa vía no necesita zftpd." % F.Zftpd.PORT)
     urls = [x for x in job["lines"] if re.match(r"^((https?|ftp)://|magnet:\?)", x, re.I)]
     if not urls:
         raise E.PipeError("La consola solo puede bajar sola enlaces http, https, ftp o magnet (no archivos de tu PC).")
@@ -6997,6 +7057,14 @@ def transfer_worker():
                 save_jobs()
                 continue
             info = transfer_job(job, srcs, cancel)
+            if job.get("direct_pkg"):
+                placed = info["placed"]
+                setj(job, status="hecho", result=placed, phase="Enviado y verificado")
+                record_history(job)
+                notify("ok", "Enviado y verificado", "El PKG está en la carpeta elegida de la PS5.",
+                       {"tab": "Files", "path": job["dest"]})
+                save_jobs()
+                continue
             setj(job, info=info, status="en cola para descomprimir",
                  phase="Enviado. Esperando turno para descomprimir")
             jlog(job, "Envio completo")
@@ -7714,7 +7782,7 @@ def library_start(refresh=False):
 
     def run():
         try:
-            res = library_scan(refresh)
+            res = _timed("library.scan", library_scan, refresh)
             with LOCK:
                 LIB["items"] = res
                 LIB["t"] = res["t"]
@@ -7732,11 +7800,64 @@ def library_start(refresh=False):
 
 
 def cover_png(path=None, tid=None, pic=False):
+    cfg = cfg_snapshot()
+    console = (cfg.get("ps5_ip"), cfg.get("ftp_port"), cfg.get("ftp_user"))
+    return _shared(("cover", console, path, tid, pic), _cover_png, cfg, console, path, tid, pic)
+
+
+_COVER_JOBS = {}
+_COVER_JOBS_LOCK = threading.Lock()
+_COVER_POOL = []
+
+
+def cover_png_wait(path=None, tid=None, pic=False, wait=2.0):
+    """Como cover_png, pero sin dejar la conexión del navegador esperando más de «wait» segundos: si la consola
+    tarda, la portada se sigue leyendo por detrás y devuelve ART_PENDING para que el navegador la pida otra vez."""
+    key = (path, tid, pic)
+    with _COVER_JOBS_LOCK:
+        fut = _COVER_JOBS.get(key)
+        if fut is None:
+            if not _COVER_POOL:
+                from concurrent.futures import ThreadPoolExecutor
+                _COVER_POOL.append(ThreadPoolExecutor(4, thread_name_prefix="portada"))
+
+            def run():
+                try:
+                    return cover_png(path, tid, pic)
+                finally:
+                    with _COVER_JOBS_LOCK:
+                        _COVER_JOBS.pop(key, None)
+            fut = _COVER_JOBS[key] = _COVER_POOL[0].submit(run)
+    try:
+        return fut.result(timeout=wait)
+    except Exception as e:
+        from concurrent.futures import TimeoutError as _FTimeout
+        return ART_PENDING if isinstance(e, _FTimeout) else None
+
+
+_COVER_INDEX_LOCK = threading.Lock()
+_COVER_INDEX = (None, {})
+
+
+def _cover_entry(group, key):
+    global _COVER_INDEX
+    try:
+        stat = os.stat(LIB_FILE)
+    except OSError:
+        return {}
+    version = (LIB_FILE, stat.st_mtime_ns, stat.st_size, stat.st_ino)
+    with _COVER_INDEX_LOCK:
+        if _COVER_INDEX[0] != version:
+            _COVER_INDEX = (version, lib_load())
+        return _COVER_INDEX[1].get(group, {}).get(key) or {}
+
+
+def _cover_png(cfg, console, path=None, tid=None, pic=False):
     """Bytes de la portada (icon0.png) de una aplicacion de la consola, guardada en cache. Con pic, su imagen de
     fondo (pic0.png, la que sale detras en el menu de la PS5)."""
     import hashlib
     if tid:
-        t = lib_load()["titles"].get(tid.upper()) or {}
+        t = _cover_entry("titles", tid.upper())
         fn = t.get("cover")
         if fn:
             fp = os.path.join(COVER_DIR, os.path.basename(fn))
@@ -7747,15 +7868,21 @@ def cover_png(path=None, tid=None, pic=False):
     path = fm_clean(path)
     if not (path.startswith("/data/") or path.startswith("/mnt/") or path.startswith("/user/appmeta/")):
         return None
-    c = lib_load()["entries"].get(path) or {}
-    key = hashlib.sha1(("%s|%s" % (path, c.get("mtime"))).encode("utf-8")).hexdigest()[:20]
+    c = _cover_entry("entries", path)
+    key = hashlib.sha1(("%s|%s" % (path, c.get("mtime"))).encode("utf-8")).hexdigest()[:20]   # la de siempre: no tirar la caché
     fp = os.path.join(COVER_DIR, key + ("_pic0" if pic else "") + ".png")
     if os.path.isfile(fp):
+        if _TIMING: print("PS5D_TIMING cover.cache.hit")
         with open(fp, "rb") as fh:
             return fh.read()
+    if _TIMING: print("PS5D_TIMING cover.cache.miss")
     name = "pic0.png" if pic else "icon0.png"
     icon = path + ("/" + name if path.startswith("/user/appmeta/") else "/sce_sys/" + name)
-    data = E.Ftp(cfg_snapshot()).call(lambda f: F.ftp_read(f, icon, 0, 16 * 1024 * 1024))
+    _timed("cover.slot.wait", _COVER_SLOTS.acquire)
+    try:
+        data = _timed("cover.ftp", E.Ftp(cfg).call, lambda f: F.ftp_read(f, icon, 0, 16 * 1024 * 1024))
+    finally:
+        _COVER_SLOTS.release()
     if not data.startswith(b"\x89PNG"):
         return None
     os.makedirs(COVER_DIR, exist_ok=True)
@@ -10272,10 +10399,6 @@ def rec_installed(f):
 ART_DIR = os.path.join(DATA_DIR, "arte")
 ART_HOSTS = ("raw.githubusercontent.com", "githubusercontent.com", "github.com", "recompstore.com", "codeberg.org",
              "prosperostore.net")
-ART_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "svg": "image/svg+xml",
-             "gif": "image/gif"}
-
-
 def _art_host_ok(u):
     try:
         pu = urllib.parse.urlparse(u)
@@ -10288,70 +10411,292 @@ def _art_host_ok(u):
     return pu.scheme == "https" and (h == extra or any(h == x or h.endswith("." + x) for x in ART_HOSTS))
 
 
-ART_BAD = {}          # servidor -> hasta cuando no se le vuelve a pedir arte (no contesta o esta bloqueado)
 
 
-def art_get(u, quick=False):
-    """Devuelve (bytes, tipo) de una imagen de arte, de la caché o bajándola (máx. 12 MB). Si un servidor no contesta
-    (RecompStore bloqueado durante el fútbol, por ejemplo) se deja de esperar por él 10 minutos, para que Descubrir
-    no se quede con las imágenes cargando a medias."""
+
+# Comparte únicamente el trabajo en curso. Al terminar se libera la clave.
+from concurrent.futures import Future, ThreadPoolExecutor
+from functools import wraps
+
+_TIMING = os.environ.get("PS5D_TIMING") == "1"
+_FLIGHTS = {}
+_FLIGHT_LOCK = threading.Lock()
+_ART_SLOTS = threading.BoundedSemaphore(8)
+_ART_ORIGINS = {}
+_ART_ORIGINS_LOCK = threading.Lock()
+_ART_SKIP_SECONDS = 120
+_COVER_SLOTS = threading.BoundedSemaphore(2)
+
+
+def _timed(label, fn, *args, **kwargs):
+    if not _TIMING:
+        return fn(*args, **kwargs)
+    start = time.perf_counter()
+    status = "ok"
+    try:
+        return fn(*args, **kwargs)
+    except Exception as exc:
+        status = type(exc).__name__
+        raise
+    finally:
+        print("PS5D_TIMING", label, round(1000 * (time.perf_counter() - start), 2), status)
+
+
+def _shared(key, fn, *args):
+    with _FLIGHT_LOCK:
+        future = _FLIGHTS.get(key)
+        owner = future is None
+        if owner:
+            future = _FLIGHTS[key] = Future()
+    if not owner:
+        return _timed("flight.wait", future.result)
+    try:
+        value = fn(*args)
+        future.set_result(value)
+        return value
+    except BaseException as exc:
+        future.set_exception(exc)
+        raise
+    finally:
+        with _FLIGHT_LOCK:
+            del _FLIGHTS[key]
+
+
+def _http_timing(fn):
+    if not _TIMING:
+        return fn
+    @wraps(fn)
+    def wrapped(handler):
+        route = handler.path.partition("?")[0]
+        label = route if route in ("/api/rec/list", "/api/cover", "/api/art", "/api/state") else "http.other"
+        return _timed(label, fn, handler)
+    return wrapped
+
+
+_ART_JOBS = {}                                   # url -> Future de la descarga en curso
+_ART_JOBS_LOCK = threading.Lock()
+_ART_POOL = None
+_ART_WARM_POOL = None
+
+
+def _art_job(u, quick):
+    """Lanza (o reutiliza) la descarga de una imagen en segundo plano y devuelve su Future."""
+    global _ART_POOL, _ART_WARM_POOL
+    with _ART_JOBS_LOCK:
+        job = _ART_JOBS.get(u)
+        if job is not None:
+            fut, was_quick = job
+            # si estaba en la cola de precarga sin empezar y ahora se ve en pantalla, pasa delante
+            if not (was_quick and not quick and fut.cancel()):
+                return fut
+        if _ART_POOL is None:
+            from concurrent.futures import ThreadPoolExecutor
+            _ART_POOL = ThreadPoolExecutor(6, thread_name_prefix="arte")
+            _ART_WARM_POOL = ThreadPoolExecutor(2, thread_name_prefix="arte-pre")
+
+        holder = []
+
+        def run():
+            try:
+                return _art_get(u, quick)
+            finally:
+                with _ART_JOBS_LOCK:
+                    if _ART_JOBS.get(u, (None,))[0] is holder[0]:
+                        _ART_JOBS.pop(u, None)
+        with_pool = _ART_WARM_POOL if quick else _ART_POOL
+        fut = with_pool.submit(run)
+        holder.append(fut)
+        _ART_JOBS[u] = (fut, quick)
+        return fut
+
+
+def _art_cached(u):
+    """(datos, tipo, reciente) de la caché, o None."""
+    try:
+        path = os.path.join(ART_DIR, hashlib.sha1(u.encode("utf-8")).hexdigest())
+        with open(path, "rb") as fh:
+            data = fh.read(12 * 1024 * 1024 + 1)
+        ctype = _art_type(data)
+        if ctype and len(data) <= 12 * 1024 * 1024:
+            return data, ctype, time.time() - os.path.getmtime(path) < 30 * 86400
+    except OSError:
+        pass
+    return None
+
+
+ART_PENDING = "pending"
+
+
+def art_get(u, quick=False, wait=None):
+    """Imagen de arte. Lo que está en caché sale al momento (si es vieja, se renueva por detrás). Si no está, se baja
+    en segundo plano: con wait se espera como mucho esos segundos y, si aún no ha llegado, devuelve ART_PENDING para
+    que el navegador lo vuelva a pedir luego. Así una web lenta o bloqueada nunca deja colgada la ventana (el navegador
+    solo abre 6 conexiones a la vez con PS5 Directo: si se quedan esperando imágenes, se para todo lo demás)."""
     u = (u or "").strip()
+    if not u or len(u) > 600 or not _art_host_ok(u):
+        return None
+    hit = _art_cached(u)
+    if hit:
+        if not hit[2]:
+            _art_job(u, True)                    # vieja: se enseña igual y se renueva por detrás
+        if _TIMING:
+            print("PS5D_TIMING art.cache.hit")
+        return hit[0], hit[1]
+    fut = _art_job(u, quick)
+    if wait is None:
+        try:
+            return fut.result(timeout=60)
+        except Exception:
+            return None
+    try:
+        return fut.result(timeout=wait)
+    except Exception as e:
+        from concurrent.futures import TimeoutError as _FTimeout
+        return ART_PENDING if isinstance(e, _FTimeout) else None
+
+
+_ART_SWEEP_LOCK = threading.Lock()
+_ART_SWEEP = [0.0, 0]
+
+
+def _art_trim(added):
+    # Revisión al arrancar, por hora o cada 32 MiB nuevos. Solo pares de arte generados por la app.
+    with _ART_SWEEP_LOCK:
+        _ART_SWEEP[1] += added
+        now = time.monotonic()
+        if _ART_SWEEP[0] and now - _ART_SWEEP[0] < 3600 and _ART_SWEEP[1] < 32 * E.MiB:
+            return
+        _ART_SWEEP[:] = [now, 0]
+    sizes = []
+    for entry in os.scandir(ART_DIR):
+        if re.fullmatch(r"[0-9a-f]{40}", entry.name) and entry.is_file(follow_symlinks=False):
+            try:
+                st = entry.stat()
+                sizes.append((st.st_mtime, st.st_size, entry.path))
+            except OSError:
+                continue
+    total = sum(size for _, size, _ in sizes)
+    for _, size, path in sorted(sizes):
+        if total <= 256 * E.MiB:
+            break
+        try:
+            os.remove(path)
+            total -= size
+            os.remove(path + ".t")
+        except OSError:
+            continue
+
+
+def _art_type(data):
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR":
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[4:12] in (b"ftypavif", b"ftypavis"):
+        return "image/avif"
+    head = data[:4096].removeprefix(b"\xef\xbb\xbf").lstrip()
+    if re.match(br"(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*(?:<!DOCTYPE\s+svg[^>]*>\s*)?<svg(?:\s|/?>)",
+                head, re.I | re.S):
+        return "image/svg+xml"
+    return None
+
+
+_ART_NOTED = {}
+
+
+def _art_note(origin, exc):
+    """Deja en ps5directo.log por qué no baja el arte de un servidor (una vez cada 10 min por servidor)."""
+    now = time.monotonic()
+    if now - _ART_NOTED.get(origin, -1e9) < 600:
+        return
+    _ART_NOTED[origin] = now
+    what = ("HTTP %s" % exc.code) if isinstance(exc, urllib.error.HTTPError) else (
+        "%s: %s" % (type(exc).__name__, getattr(exc, "reason", exc)))
+    print("Arte de Descubrir: %s no da las imágenes (%s)" % (origin, what))
+
+
+def _art_network(u, quick):
+    origin = urllib.parse.urlsplit(u).hostname
+    req = urllib.request.Request(u, headers={"User-Agent": "PS5Directo/" + VERSION})
+    with _ART_SLOTS:
+        with _ART_ORIGINS_LOCK:
+            if _ART_ORIGINS.get(origin, (0, 0))[1] > time.monotonic():
+                return None
+        try:
+            with _timed("art.open", urllib.request.urlopen, req, timeout=6 if quick else 10) as r:
+                data = _timed("art.read", r.read, 12 * 1024 * 1024 + 1)
+        except Exception as exc:
+            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            _art_note(origin, exc)
+            with _ART_ORIGINS_LOCK:
+                if isinstance(exc, urllib.error.HTTPError):
+                    exc.close()
+                    _ART_ORIGINS.pop(origin, None)
+                elif isinstance(reason, (OSError, http.client.RemoteDisconnected)) or isinstance(exc, urllib.error.URLError):
+                    count, until = _ART_ORIGINS.get(origin, (0, 0))
+                    now = time.monotonic()
+                    if not until or until <= now:
+                        count = (0 if until else count) + 1
+                        _ART_ORIGINS[origin] = (count, now + _ART_SKIP_SECONDS if count >= 3 else 0)
+            raise
+        with _ART_ORIGINS_LOCK:
+            _ART_ORIGINS.pop(origin, None)
+    if len(data) <= 12 * 1024 * 1024:
+        return data
+
+
+def _art_get(u, quick=False):
+    """Lee arte identificado por sus bytes, con límite de tamaño."""
     if not u or len(u) > 600 or not _art_host_ok(u):
         return None
     key = hashlib.sha1(u.encode("utf-8")).hexdigest()
     path = os.path.join(ART_DIR, key)
-    host = (urllib.parse.urlparse(u).hostname or "").lower()
+    cached = None
     try:
-        if os.path.isfile(path) and time.time() - os.path.getmtime(path) < 30 * 86400:
-            with open(path, "rb") as fh:
-                data = fh.read()
-            with open(path + ".t", encoding="utf-8") as fh:
-                return data, fh.read().strip() or "image/png"
-    except Exception:
+        with open(path, "rb") as fh:
+            data = fh.read(12 * 1024 * 1024 + 1)
+        ctype = _art_type(data)
+        if ctype and len(data) <= 12 * 1024 * 1024:
+            cached = data, ctype
+            if time.time() - os.path.getmtime(path) < 30 * 86400:
+                if _TIMING:
+                    print("PS5D_TIMING art.cache.hit")
+                return cached
+    except OSError:
         pass
+    if _TIMING:
+        print("PS5D_TIMING art.cache.miss")
     try:
-        if quick and time.time() < ART_BAD.get(host, 0):    # solo la descarga por detras deja de esperar
-            raise OSError("servidor de arte sin respuesta")
-        req = urllib.request.Request(u, headers={"User-Agent": "PS5Directo/" + VERSION})
-        with urllib.request.urlopen(req, timeout=6 if quick else 10) as r:
-            data = r.read(12 * 1024 * 1024 + 1)
-            ctype = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-        if len(data) > 12 * 1024 * 1024:
-            return None
-        if not ctype.startswith("image/"):
-            ext = u.rsplit("?", 1)[0].rsplit(".", 1)[-1].lower()
-            ctype = ART_TYPES.get(ext, "")
-        if not ctype.startswith("image/"):
-            return None
-        head = data[:200].lstrip()
-        if not (data[:4] in (b"\x89PNG", b"GIF8", b"RIFF") or data[:3] == b"\xff\xd8\xff" or head[:5] in (b"<?xml", b"<svg ")
-                or head[:4] == b"<svg"):
-            return None                              # p. ej. un puntero de Git LFS en vez de la imagen
+        data = _art_network(u, quick)
+    except Exception:
+        return cached
+    ctype = _art_type(data) if data else None
+    if not ctype:
+        if data:
+            _art_note(urllib.parse.urlsplit(u).hostname, ValueError("no es una imagen que se pueda enseñar: %r"
+                                                                    % bytes(data[:12])))
+        return cached
+    try:
         os.makedirs(ART_DIR, exist_ok=True)
         with open(path, "wb") as fh:
             fh.write(data)
         with open(path + ".t", "w", encoding="utf-8") as fh:
             fh.write(ctype)
-        return data, ctype
-    except Exception as e:
-        if isinstance(e, (socket.timeout, TimeoutError, ConnectionError)) or (
-                isinstance(e, urllib.error.URLError) and not isinstance(e, urllib.error.HTTPError)):
-            if quick:
-                ART_BAD[host] = time.time() + 600
-        try:                                         # sin internet: vale la copia vieja
-            with open(path, "rb") as fh:
-                data = fh.read()
-            with open(path + ".t", encoding="utf-8") as fh:
-                return data, fh.read().strip() or "image/png"
-        except Exception:
-            return None
+        _art_trim(len(data))
+    except OSError:
+        pass
+    return data, ctype
 
 
 ART_WARM = {"t": 0.0}
 
 
 def art_warm(obj):
-    """Baja por detras, 8 a la vez, el arte de Descubrir que aun no esta en la cache: la proxima vez sale al momento
+    """Baja por detras, 2 a la vez, el arte de Descubrir que aun no esta en la cache: la proxima vez sale al momento
     y esta vez el navegador no tiene que esperar una por una."""
     if time.time() - ART_WARM["t"] < 600:
         return
@@ -10373,11 +10718,8 @@ def art_warm(obj):
     if not todo:
         return
 
-    def run():
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(8) as ex:
-            list(ex.map(lambda x: art_get(x, quick=True), todo[:300]))
-    threading.Thread(target=run, daemon=True).start()
+    for u in todo[:300]:
+        _art_job(u, True)                        # cola de precarga: 2 a la vez, por detrás
 
 
 def rec_art(c):
@@ -10396,29 +10738,34 @@ def rec_art(c):
 REC_HAVE = {"t": 0.0, "have": set()}     # lo ultimo que se vio instalado en la consola
 
 
-def rec_list():
+def rec_list(preview=False):
     cfg = cfg_snapshot()
     try:
         catalog_remote()
     except Exception as e:
         print("No pude leer catalogo.json: %s" % e)
     try:
-        recomp_fetch()                               # para el arte de los que no traen el suyo
+        # para el arte de los que no traen el suyo. Ya guardado en disco sale al momento (y se renueva por detrás);
+        # solo la primera vez de todas hay que esperar a RecompStore, y eso no se hace en la vista rápida
+        if not preview or RECOMP["items"] or os.path.isfile(RECOMP_FILE):
+            _timed("rec.recomp", recomp_fetch)
     except Exception:
         pass
     # con la consola apagada, conectar al FTP espera hasta 30 s: antes se mira en 1 s si contesta y, si no, se usa lo
     # ultimo que se supo de ella (Descubrir sale al momento)
     have, ok = set(), False
-    if cfg.get("ps5_ip") and _port_open(cfg["ps5_ip"], cfg.get("ftp_port") or 2121, 1.2):
+    console = (cfg.get("ps5_ip"), cfg.get("ftp_port"), cfg.get("ftp_user"))
+    if not preview and cfg.get("ps5_ip") and _timed("rec.port", _port_open, cfg["ps5_ip"], cfg.get("ftp_port") or 2121, 1.2):
         try:
-            have = E.Ftp(cfg).call(rec_installed)
+            have = _timed("rec.installed", E.Ftp(cfg).call, rec_installed)
             ok = True
-            REC_HAVE.update(t=time.time(), have=set(have))
+            REC_HAVE.update(t=time.time(), have=set(have), console=console)
         except Exception:
             pass
-    if not ok and REC_HAVE["t"] and time.time() - REC_HAVE["t"] < 1800:
+    live = ok
+    if not ok and REC_HAVE.get("console") == console and REC_HAVE["t"] and time.time() - REC_HAVE["t"] < 1800:
         have, ok = set(REC_HAVE["have"]), True
-    if ok and time.time() - _CVERS["t"] > 120:
+    if live and time.time() - _CVERS["t"] > 120:
         inst = {c["id"] for c in F.CATALOG if c.get("kind") == "app"
                 and any(t in have for t in [c.get("tid")] + list(c.get("also") or []))}
         try:
@@ -10426,7 +10773,18 @@ def rec_list():
         except Exception as e:
             print("No pude leer las versiones de la consola: %s" % e)
     out = []
-    escena()
+    if not preview:
+        _timed("rec.escena", escena, 4.0)
+    versions = _emu_vers()
+    latest = {}
+    if ok and not preview:
+        repos = {rec_repo(c) for c in F.CATALOG if c.get("kind") == "app"
+                 and any(t in have for t in [c.get("tid")] + list(c.get("also") or []))}
+        if repos:
+            def read_tag(repo):
+                return repo, _shared(("latest", repo), rec_latest, repo)
+            with ThreadPoolExecutor(max_workers=min(3, len(repos))) as pool:
+                latest = dict(_timed("rec.latest.batch", list, pool.map(read_tag, repos)))
     seen = SETTINGS.setdefault("card_seen", {})
     first, now_s, new_seen = not seen, int(time.time()), False
     for c in F.CATALOG:
@@ -10452,8 +10810,9 @@ def rec_list():
             tids = [c["tid"]] + list(c.get("also") or [])
             it["installed"] = any(t in have for t in tids) if ok else None
             it["emu"] = bool(c.get("emu"))
-            it["ver"] = _emu_vers().get(c["id"]) or ""
-            it["latest"] = rec_latest(rec_repo(c)) if it["installed"] else ""
+            it["ver"] = versions.get(c["id"]) or ""
+            it["latest"] = (_latest_cached(rec_repo(c))[1] if preview else
+                            latest.get(rec_repo(c), "")) if it["installed"] else ""
             it["latest_t"] = F.GH_DATES.get(rec_repo(c).lower(), "") if it["latest"] else ""
             it["newer"] = ver_newer(it["latest"], it["ver"], c["id"]) if it["ver"] else bool(it["latest"])
             it["repo"] = rec_repo(c)
@@ -10470,7 +10829,7 @@ def rec_list():
             it["once"] = bool(p and not p.get("port"))
             if c.get("guide"):
                 it["guide"] = c["guide"]
-            it["running"] = _port_open(cfg["ps5_ip"], p["port"], 1.2) if p and p.get("port") else False
+            it["running"] = _port_open(cfg["ps5_ip"], p["port"], 1.2) if not preview and p and p.get("port") else None if preview else False
             it["url"] = "http://%s:%d" % (E.clean_host(cfg.get("ps5_ip") or "")[0], p["port"]) if p and p.get("port") else ""
         elif c["kind"] == "link":
             it["url"] = "https://github.com/%s" % c["repo"]
@@ -10483,7 +10842,7 @@ def rec_list():
             it["url"] = "https://github.com/%s/releases/latest" % c["repo"]
             it["ip"] = E.clean_host(cfg.get("ps5_ip") or "")[0]
         out.append(it)
-    return {"items": out, "console": ok, "tr": CAT["tr"]}
+    return {"items": out, "console": ok, "tr": CAT["tr"], "timing": _TIMING}
 
 
 
@@ -11335,6 +11694,8 @@ def rec_install(cid, update=False):
         raise E.PipeError("No lo conozco")
     repo = rec_repo(c)
     tag, assets = F.github_release(repo)
+    if not tag:
+        return hit[1] if hit else ""
     REC_LATEST[repo] = (time.time(), tag)
     a = F.pick_asset(assets, c["asset"])
     if not a:
@@ -11453,15 +11814,48 @@ def console_vers_mark(cid, tag):
     threading.Thread(target=run, daemon=True).start()
 
 
+_LATEST_FILE = os.path.join(DATA_DIR, "rec-latest.json")
+_LATEST_LOCK = threading.Lock()
+_LATEST_LOADED = False
+_LATEST_RETRY = {}
+
+
+def _latest_cached(repo):
+    global _LATEST_LOADED
+    with _LATEST_LOCK:
+        if not _LATEST_LOADED:
+            _LATEST_LOADED = True
+            try:
+                with open(_LATEST_FILE, encoding="utf-8") as fh:
+                    saved = json.load(fh)
+                for name, value in saved.items():
+                    if (isinstance(value, list) and len(value) == 2
+                            and isinstance(value[0], (int, float)) and isinstance(value[1], str)):
+                        REC_LATEST.setdefault(name, tuple(value))
+            except (OSError, ValueError, AttributeError):
+                pass
+        return REC_LATEST.get(repo, (0, ""))
+
+
 def rec_latest(repo, max_age=6 * 3600):
-    hit = REC_LATEST.get(repo)
-    if hit and time.time() - hit[0] < max_age:
-        return hit[1]
+    stamp, previous = _latest_cached(repo)
+    now = time.time()
+    if now - stamp < max_age or _LATEST_RETRY.get(repo, 0) > now:
+        return previous
     try:
         tag = F.github_release(repo)[0]
     except Exception:
-        return hit[1] if hit else ""
-    REC_LATEST[repo] = (time.time(), tag)
+        tag = ""
+    if not tag:
+        _LATEST_RETRY[repo] = now + 60
+        return previous
+    with _LATEST_LOCK:
+        REC_LATEST[repo] = (time.time(), tag)
+        saved = dict(sorted(REC_LATEST.items(), key=lambda x: x[1][0], reverse=True)[:512])
+        try:
+            _save_json(_LATEST_FILE, saved)
+        except OSError:
+            pass
     return tag
 
 
@@ -12128,7 +12522,7 @@ LAN = {"srv": None, "port": None, "error": ""}
 LAN_HITS = []        # lo ultimo que ha pedido el movil: para saber si llega y si se corta
 LAN_DEVICES = {}     # ip -> {name, first, last, n}: moviles que han entrado con el codigo actual
 LAN_DENY = {"/api/archive/list", "/api/archived/reveal", "/api/emu/put", "/api/shots/send", "/api/cloud/install", "/api/cloud/add", "/api/cloud/manual", "/api/cloud/remove", "/api/trash/delete", "/api/col/reveal", "/api/forge/update", "/api/job/reveal", "/api/bk/restore", "/api/bk/open", "/api/report/open", "/api/col/set", "/api/col/libdir",
-            "/api/col/openlibdir", "/api/lan/firewall", "/api/lan/hits", "/api/update/zip", "/api/update/github", "/api/quit", "/api/pick", "/api/open_ext_folder",
+            "/api/col/openlibdir", "/api/lan/firewall", "/api/lan/hits", "/api/update/zip", "/api/update/github", "/api/quit", "/api/pick", "/api/open_ext_folder", "/api/diag/open",
             "/api/fm/open_local", "/api/lan", "/api/forge/download", "/api/payload/file", "/api/fixperms",
             "/api/ext/openpage", "/api/ext/setup", "/api/ui/focus", "/api/youtube", "/api/bug/list",
             "/api/rp/play", "/api/rp/path"}
@@ -13387,6 +13781,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return {}
 
+    @_http_timing
     def do_GET(self):
         if self.path == "/logo.svg":
             with open(os.path.join(HERE, "web", "logo.svg"), "rb") as f:
@@ -13498,7 +13893,14 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             if not token_ok((q.get("t") or [""])[0]):
                 return self._send(403, {"ok": False})
-            got = art_get((q.get("u") or [""])[0])
+            got = art_get((q.get("u") or [""])[0], wait=1.5)
+            if got == ART_PENDING:
+                self.send_response(503)            # aún bajando: el navegador lo vuelve a pedir en unos segundos
+                self.send_header("Retry-After", "2")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if not got:
                 return self._send(404, {"ok": False})
             data, ctype = got
@@ -13514,9 +13916,17 @@ class Handler(BaseHTTPRequestHandler):
             if not token_ok((q.get("t") or [""])[0]):
                 return self._send(403, {"ok": False})
             try:
-                data = cover_png((q.get("p") or [None])[0], (q.get("tid") or [None])[0], (q.get("k") or [""])[0] == "pic0")
+                data = cover_png_wait((q.get("p") or [None])[0], (q.get("tid") or [None])[0],
+                                      (q.get("k") or [""])[0] == "pic0")
             except Exception:
                 data = None
+            if data == ART_PENDING:
+                self.send_response(503)
+                self.send_header("Retry-After", "2")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if not data:
                 return self._send(404, {"ok": False})
             self.send_response(200)
@@ -13633,6 +14043,8 @@ class Handler(BaseHTTPRequestHandler):
                         job["phase"] = "En pausa (pulsa Reanudar para seguir)"
                     elif job["status"] in ("comprobando", "enviando", "convirtiendo"):
                         job["_pause"] = True
+                        if SETTINGS.get("diag_mode"):
+                            E.REC.mark(jid, "Pausar")
                         CANCELS.setdefault(jid, threading.Event()).set()
                 elif action == "cancel":
                     CANCELS.setdefault(jid, threading.Event()).set()
@@ -13643,6 +14055,8 @@ class Handler(BaseHTTPRequestHandler):
                     CANCELS.setdefault(jid, threading.Event()).clear()
                     job["status"] = "pendiente"
                     job["phase"] = "En cola"
+                    if SETTINGS.get("diag_mode"):
+                        E.REC.mark(jid, "Reanudar")
                     WAKE.notify_all()
                 elif action == "now" and job["status"] in ("pendiente", "pausado"):
                     send_now(job)
@@ -13659,6 +14073,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "pc_mode": bool(b.get("on"))})
         return self._send(404, {"ok": False})
 
+    @_http_timing
     def do_POST(self):
         if self.path in ("/api/ext/status", "/api/ext/send", "/api/ext/job", "/api/ext/pcmode", "/api/ext/capture"):
             if self.lan or not self._from_extension():
@@ -13724,6 +14139,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "name": ext_open_page(str(b.get("id") or ""))})
             except Exception as e:
                 return self._send(200, {"ok": False, "error": str(e)})
+        if p == "/api/diag/open":
+            os.makedirs(E.DIAG_DIR, exist_ok=True)
+            try:
+                F.open_path(E.DIAG_DIR)
+                return self._send(200, {"ok": True, "path": E.DIAG_DIR})
+            except Exception as e:
+                return self._send(200, {"ok": False, "path": E.DIAG_DIR, "error": str(e)})
         if p == "/api/open_ext_folder":
             sync_extension()
             folder = EXT_DIR if os.path.isdir(EXT_DIR) else os.path.join(HERE, "extension")
@@ -13887,6 +14309,12 @@ class Handler(BaseHTTPRequestHandler):
             lines = add_lines(b.get("lines", ""))
             if not lines:
                 return self._send(400, {"ok": False, "error": "Pega al menos un enlace"})
+            direct_pkg = b.get("direct_pkg") is True
+            if direct_pkg:
+                if len(lines) != 1 or not re.match(r"^https?://", lines[0], re.I) or is_torrent(lines[0]):
+                    return self._send(400, {"ok": False, "error": "Pega un solo enlace HTTP o HTTPS directo a un PKG."})
+                if not str(b.get("dest") or "").strip():
+                    return self._send(400, {"ok": False, "error": "Indica la carpeta exacta de destino en la PS5."})
             try:
                 dest = safe_dest(b.get("dest") or SETTINGS["dest"])
             except E.PipeError as e:
@@ -13902,9 +14330,12 @@ class Handler(BaseHTTPRequestHandler):
                 # «Solo a mi PC» con archivos que ya están en el PC: no hay nada que hacer (issue #12)
                 return self._send(400, {"ok": False, "ask": "local_keep",
                                         "error": "Eso ya está en tu PC: «Solo a mi PC» no tiene nada que hacer con ello."})
-            job = new_job(lines, (b.get("password") or "").strip(), dest, where=b.get("where"),
-                          raw=bool(b.get("raw")), fmt=b.get("fmt"), comp=b.get("comp"), pcdir=pcdir,
-                          keep_steps=str(b.get("keep_steps") or ""))
+            if direct_pkg:
+                job = new_job(lines, "", dest, where="ps5", direct_pkg=True)
+            else:
+                job = new_job(lines, (b.get("password") or "").strip(), dest, where=b.get("where"),
+                              raw=bool(b.get("raw")), fmt=b.get("fmt"), comp=b.get("comp"), pcdir=pcdir,
+                              keep_steps=str(b.get("keep_steps") or ""))
             if b.get("title"):
                 job["title"] = str(b["title"])[:200]
             if "fmt" in b:
@@ -13945,6 +14376,8 @@ class Handler(BaseHTTPRequestHandler):
                         job["phase"] = "En pausa (pulsa Reanudar para seguir)"
                     elif job["status"] in ("comprobando", "enviando", "convirtiendo"):
                         job["_pause"] = True
+                        if SETTINGS.get("diag_mode"):
+                            E.REC.mark(job_id, "Pausar")
                         CANCELS.setdefault(job_id, threading.Event()).set()
                 elif action == "cancel":
                     if job.get("held"):
@@ -13987,6 +14420,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(200, {"ok": False, "error": "Ahora mismo no hay nada que pausar en este trabajo"})
                 elif action == "retry":
                     if job["status"] in ("error", "cancelado", "pausado"):
+                        if job["status"] == "pausado" and SETTINGS.get("diag_mode"):
+                            E.REC.mark(job_id, "Reanudar")
                         if b.get("password"):
                             job["password"] = b["password"].strip()
                         CANCELS.setdefault(job_id, threading.Event()).clear()
@@ -14014,6 +14449,7 @@ class Handler(BaseHTTPRequestHandler):
                                      where=job.get("where"), raw=job.get("raw"), fmt=job.get("fmt"),
                                      comp=job.get("comp"), pcdir=job.get("pcdir") or "",
                                      keep_steps=job.get("keep_steps") or "")
+                        nj["direct_pkg"] = job.get("direct_pkg", False)
                         nj["fmt_set"] = job.get("fmt_set", False)
                         nj["title"] = job.get("title") or ""
                         JOBS[JOBS.index(job)] = nj
@@ -15813,14 +16249,42 @@ ESC_URL = os.environ.get("PS5D_ESCENA") or "https://raw.githubusercontent.com/js
 ESC = {"t": 0.0, "d": [], "upd": "", "hot": [], "pop": {}, "rel": {}}
 
 
-def escena():
+def escena(wait=0.0):
+    """Lo de _escena_read, sin esperar a internet: la primera vez se usa el escena.json que trae la app (si lo trae)
+    y el de GitHub se lee por detrás; después, si tiene más de una hora, se renueva también por detrás. Con wait se
+    espera como mucho esos segundos a que llegue (si aún no hay nada que enseñar)."""
+    if time.time() - ESC["t"] < 3600:
+        return ESC["d"]
+    if ESC.get("busy"):
+        if wait and not ESC["d"] and ESC.get("ev"):
+            ESC["ev"].wait(wait)
+        return ESC["d"]
+    if not ESC["t"] and not ESC["d"]:
+        _escena_read(local=True)                 # al momento, del archivo que trae la app
+        ESC["t"] = 0.0
+    ESC["busy"] = True
+    ev = ESC["ev"] = threading.Event()
+
+    def bg():
+        try:
+            _escena_read()
+        finally:
+            ESC["busy"] = False
+            ev.set()
+    threading.Thread(target=bg, daemon=True).start()
+    if wait and not ESC["d"]:
+        ev.wait(wait)
+    return ESC["d"]
+
+
+def _escena_read(local=False):
     """Novedades de la scene que se generan solas: una GitHub Action del repo de PS5 Directo (tools/escena.py) mira
     cada 3 horas las versiones nuevas de todo lo de Descubrir y los proyectos nuevos de PS5 en GitHub y deja la
     lista en escena.json. La app solo la lee (1 petición por hora, sin gastar el límite de GitHub de cada uno)."""
-    if time.time() - ESC["t"] < 3600:
-        return ESC["d"]
     j = None
     try:
+        if local:
+            raise OSError("solo el archivo local")
         req = urllib.request.Request(ESC_URL, headers={"User-Agent": "PS5Directo/" + VERSION})
         with urllib.request.urlopen(req, timeout=10) as r:
             j = json.loads(r.read(2000000).decode("utf-8", "replace"))
@@ -16390,7 +16854,8 @@ def extra_api(h, p, b):
             for t in ths:
                 t.start()
             recomp_fetch(force=bool(b.get("refresh")))
-            end = time.time() + 12
+            # si ya hay algo que enseñar, no se hace esperar a la pestaña: lo nuevo se usa la próxima vez
+            end = time.time() + (1.5 if COVERS.get("d") and FEAT.get("d") and not b.get("refresh") else 12)
             for t in ths:
                 t.join(max(0.0, end - time.time()))
             slow = [t.is_alive() for t in ths]          # la que siga tardando: lo que ya había, y se usa en la próxima
@@ -16697,8 +17162,11 @@ def extra_api(h, p, b):
             mac = F.mac_for_ip(ip) if ip else ""
             return {"ok": True, "ip": ip, "mac": mac, "bcast": ip.rsplit(".", 1)[0] + ".255" if ip else ""}
         if p == "/api/rec/list":
-            r = rec_list()
-            art_warm(r)
+            preview = b.get("preview") is True
+            cfg = cfg_snapshot()
+            r = _shared(("rec", preview, cfg.get("ps5_ip"), cfg.get("ftp_port")), rec_list, preview)
+            if not preview:
+                art_warm(r)
             return dict(ok=True, **r)
         if p == "/api/md/tr":
             to = b.get("to") if b.get("to") in ("es", "en") else "es"

@@ -402,6 +402,50 @@ settings are kept in case you install it again.
 
 WHAT'S NEW
 ----------
+3.0.2 - Sending speed to the console, part two (reviewed in depth): the 3.0.1 connection switch no longer counts
+    the time spent updating the progress bar as "slow sending"; it no
+    longer switches if the console's FTP can't report how much it has; it
+    never opens a new connection at the very end or after Cancel; a
+    download that ends early is no longer accepted, and retries only reset
+    when the previous attempt made progress. Hosts that limit connections:
+    a single network drop no longer keeps the connection count low for
+    good; it tries one more after every minute and a half without trouble.
+    A failed FTP login now closes that connection. Clearer log: a new 📤
+    line every 15 s with the MB/s reaching the console, time spent sending
+    and time waiting for the download; 📊 now says when the next piece is
+    held back by one slow connection. If it still happens, send the log
+    (📊, 📤 and 📶 lines). Downloads from links: if a connection to the
+    server gets slow (two pieces in a row far below its best), a new one is
+    opened by itself, without pausing and resuming ("HTTP connection
+    reopened" in the log), and after a drop the connection count goes back
+    up on its own. Servers that only accept a few connections at once and
+    answer "too many" (429/503): the rejected connection gives up its slot
+    and the count drops right away to what the server accepts, with a short
+    pause instead of stopping everything for 8 seconds. Send as-is (.pkg):
+    paste a direct .pkg link, tick the box and choose the exact folder (e.g.
+    /data/homebrew); it's sent without saving it first, never overwrites
+    existing files and checks the whole file (SHA-256) before accepting it.
+    "The PS5 downloads it itself" now explains that the console does the
+    download with zftpd; to send from the PC or phone, choose "To the PS5".
+    Discover shows up straight away with what it already
+    knows and fills in the rest afterwards. Discover images: a failed one is
+    retried instead of staying blank, good images are no longer discarded
+    when the server reports the wrong type, the same image requested several
+    times is downloaded once, and a server that doesn't answer is skipped
+    for only 2 minutes after 3 failures in a row. Library: console covers
+    are no longer requested several times at once. SPEED DIAGNOSTIC MODE
+    (Settings): if a transfer is slow or drops speed, turn it on and repeat
+    it. It records, second by second, the download, the sending to the
+    console, the ping to the PS5, the Wi-Fi signal, the download connections
+    and the TCP state of the sending connection, and when it ends it writes a
+    report saying when the speed dropped, what was going on and where the
+    bottleneck seems to be (download, server limit, Wi-Fi/network queue,
+    packet loss or the console itself). The button "Open the reports
+    folder" takes you to the files (a .txt and a .csv). It does not store
+    links, file names or passwords. An image that is slow to
+    arrive (from the internet or the console) no longer stalls the window:
+    it keeps downloading in the background and is requested again a few
+    seconds later. Scene news and Discover no longer wait for GitHub.
 3.0.1 - Sending to the console over Wi-Fi no longer keeps slowing down.
     On some networks a long connection to the PS5 drops bit by bit (from
     50 MB/s to 8 and back, over and over) and pausing and resuming makes it

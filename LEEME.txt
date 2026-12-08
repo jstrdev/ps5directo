@@ -423,6 +423,70 @@ Desinstalar. Tus ajustes se conservan por si vuelves a instalarlo.
   del cortafuegos de Windows.
 
 
+NOVEDADES 3.0.2
+- Velocidad de envío a la consola, segunda parte (revisado a fondo):
+  · El cambio de conexión de la 3.0.1 ya no se confunde: antes contaba
+    como "envío lento" el tiempo que tardaba en actualizarse la barra de
+    progreso. Ahora solo cuenta el tiempo que de verdad pasa mandando datos.
+  · Si el FTP de la consola no sabe decir cuánto lleva recibido, ya no
+    cambia de conexión (no podría comprobar que no falta nada).
+  · Nunca abre una conexión nueva al final cuando ya no queda nada por
+    mandar, ni después de pulsar Cancelar.
+  · Si la descarga se corta antes de tiempo, ya no se da el envío por bueno.
+    Los reintentos solo se reinician cuando el intento anterior avanzó.
+  · Descargas de alojamientos que limitan conexiones: un corte suelto de
+    la red ya no deja el número de conexiones bajo para siempre; cada
+    minuto y medio sin problemas vuelve a probar una más.
+  · Si falla el inicio de sesión en el FTP de la consola, se cierra esa
+    conexión en vez de dejarla abierta.
+  · Registro más claro para saber qué frena: nueva línea 📤 cada 15 s con
+    los MB/s que llegan a la consola, cuánto tiempo pasa enviando y cuánto
+    esperando a la descarga. La línea 📊 avisa si el siguiente trozo aún no
+    ha llegado porque una conexión lenta retiene a las demás.
+  · Descargas desde enlaces: si una conexión con el servidor se queda lenta
+    (dos trozos seguidos muy por debajo de lo que iba), se abre otra sola,
+    sin tener que pausar y reanudar. Lo verás en el registro como
+    «conexión HTTP renovada». Y tras un corte, el número de conexiones
+    vuelve a subir solo.
+  · Servidores que solo admiten unas pocas conexiones a la vez y contestan
+    «demasiadas» (429/503): la conexión rechazada deja su hueco en vez de
+    seguir insistiendo y se baja enseguida al número que acepta el servidor,
+    con una pausa corta en vez de parar todas 8 segundos.
+  Si te sigue pasando, copia el registro (líneas 📊, 📤 y 📶) y mándalo.
+- Enviar tal cual (.pkg): en Nueva transferencia, pega un enlace directo a
+  un .pkg, marca la casilla y elige la carpeta exacta (p. ej. /data/homebrew).
+  Se manda sin guardarlo antes, no pisa archivos que ya existan y comprueba
+  el archivo entero (SHA-256) antes de darlo por bueno («Verificando»). Si se
+  interrumpe, empieza de cero.
+- «La PS5 lo baja sola» explica que la descarga la hace la consola con zftpd,
+  a la velocidad de su conexión; para mandar desde el PC o el móvil, elige
+  «A la PS5».
+- Descubrir sale al momento: enseña las tarjetas con lo que ya sabe y
+  completa después lo que viene de internet o de la consola.
+- Imágenes de Descubrir: si una falla, se reintenta en vez de quedarse sin
+  imagen; las imágenes buenas ya no se descartan aunque el servidor diga mal
+  su tipo; la misma imagen pedida varias veces se descarga una sola vez; y un
+  servidor que no contesta solo se salta 2 minutos tras 3 fallos seguidos.
+- Biblioteca: las portadas de la consola ya no se piden varias veces a la
+  vez y no se pisan entre ellas.
+- MODO DIAGNÓSTICO DE VELOCIDAD (Ajustes): si algún envío o descarga va lento
+  o se frena, actívalo y repite el envío. Mientras dura graba, segundo a
+  segundo, la descarga, el envío a la consola, el ping a la PS5, la señal del
+  Wi-Fi, las conexiones de descarga y el estado de la conexión de envío. Al
+  terminar escribe un informe que dice cuándo bajó la velocidad, qué pasaba
+  en ese momento y dónde parece estar el freno (descarga, límite del
+  servidor, Wi-Fi/cola de la red, pérdidas o la propia consola). Con el botón
+  «Abrir la carpeta de los informes» llegas a los archivos (un .txt y un
+  .csv): mándalos para que se pueda ver de dónde viene el problema. No
+  guarda enlaces, nombres de archivo ni contraseñas.
+- Una imagen que tarda en llegar (de internet o de la consola) ya no deja
+  parada la ventana: el navegador solo abre 6 conexiones a la vez con PS5
+  Directo y, si se quedaban esperando imágenes, todo lo demás (pestañas,
+  datos, botones) esperaba también. Ahora la imagen se sigue bajando por
+  detrás y se vuelve a pedir sola unos segundos después.
+- Novedades de la scene y Descubrir ya no esperan a GitHub: enseñan lo que
+  ya tienen y lo nuevo se renueva por detrás.
+
 NOVEDADES 3.0.1
 - Envíos a la consola por Wi-Fi que se iban frenando: con algunas redes,
   una conexión larga con la PS5 baja poco a poco (de 50 MB/s a 8, y así

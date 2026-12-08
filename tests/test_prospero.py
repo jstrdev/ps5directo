@@ -4,10 +4,10 @@ import hashlib, json, os, shutil, subprocess, tempfile, unittest
 os.environ.setdefault("HOME", tempfile.mkdtemp())
 import app as A
 
-D = "/home/claude/e2e/pro"
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "prospero")   # catálogo pequeño firmado con una clave de pruebas
 
 
-@unittest.skipUnless(os.path.isfile(D + "/api/v1/manifest.sig") and shutil.which("openssl"), "sin catálogo de prueba")
+@unittest.skipUnless(os.path.isfile(D + "/api/v1/manifest.sig"), "sin catálogo de prueba")
 class ProsperoTests(unittest.TestCase):
     def setUp(self):
         self.keys = A.PRO_KEYS
@@ -22,7 +22,7 @@ class ProsperoTests(unittest.TestCase):
 
     def test_ok_and_merge(self):
         apps = self.p.fetch()
-        self.assertGreater(len(apps), 200)
+        self.assertGreaterEqual(len(apps), 3)
         items = [{"id": "PPSA99264", "name": "X", "repo": "lucasliet/BattleShip-remix", "soon": False, "when": ""},
                  {"id": "PPSA99264", "name": "Otro", "repo": "", "soon": False, "when": ""}]
         out = A.pro_merge([dict(x) for x in items], apps)
