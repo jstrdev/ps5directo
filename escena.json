@@ -1,7 +1,80 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-17T13:00:17Z",
+ "updated": "2026-12-17T19:45:50Z",
  "items": [
+  {
+   "id": "Cloudiny/totk-ps5-recomp@v0.1.14",
+   "kind": "new",
+   "repo": "Cloudiny/totk-ps5-recomp",
+   "cid": "",
+   "name": "totk-ps5-recomp",
+   "tag": "v0.1.14",
+   "pre": false,
+   "date": "2026-12-17T18:37:32Z",
+   "desc": "Native PlayStation 5 port & all-in-one Linux AppImage builder for Tears of the Kingdom (PPSA99199) — 1440p @ 120Hz, AMD FSR 3.1.5 Frame Gen, 38 PS5 Trophies, DualSense & GameBanana Mod Browser",
+   "notes": "What's New in v0.1.14 - Universal PS5RecompHub Compatibility (Fixes 14): - builder/wsl entry.py now reads PS5 UNIVERSAL WSL MARKER PATH / PS5 UNIVERSAL WSL MARKER dynamically inside dispatch() , passes through already-Linux paths without calling wslpath -u , and delegates directly to the AppImage's bundled CPython 3.13 (preventing Python 3.12 vs. 3.13 C-extension ABI…",
+   "stars": 15,
+   "url": "https://github.com/Cloudiny/totk-ps5-recomp",
+   "score": 2.8
+  },
+  {
+   "id": "thenayr/vivr@vr-v0.2.5",
+   "kind": "new",
+   "repo": "thenayr/vivr",
+   "cid": "",
+   "name": "vivr",
+   "tag": "vr-v0.2.5",
+   "pre": false,
+   "date": "2026-12-17T18:04:44Z",
+   "desc": "VIVR - VR for VI: play the game in PS VR2 on a jailbroken PS5 / PS5 Pro (FW 13.60). Stereo 3D at 90 Hz, head tracking, eye-tracked foveated sharpening, in-game menu, flight stick and G29 wheel support. Experimental.",
+   "notes": "Firmware compatibility only. This release is based directly on v0.2.4. No changes to rendering, controls, or performance settings. VIVR now checks the headset and tracker libraries together at startup. If they don’t match a known pair, you’ll see a notification and the game will stay on the TV. - 13.60 keeps the existing library offsets. The same profile targets 13.00, 13.20…",
+   "stars": 75,
+   "url": "https://github.com/thenayr/vivr",
+   "score": 7.4
+  },
+  {
+   "id": "Press5elect/OGBox@v1.1.4",
+   "kind": "update",
+   "repo": "Press5elect/OGBox",
+   "cid": "ogbox",
+   "name": "OGBox",
+   "tag": "v1.1.4",
+   "pre": false,
+   "date": "2026-12-17T17:36:14Z",
+   "notes": "Added - Sega Chihiro games. OGBox reads Redump's GD-ROM images ( .cue or .gdi , or a CHD made from them) with the game's MAME zip beside them (in the same folder or the folder above). The zip must hold the dump of your own security chip: no key, BIOS or firmware comes with OGBox. A game without its key says so. - The I/O board's controls on the pad: Coin on the touchpad's left…",
+   "url": "https://github.com/Press5elect/OGBox/releases/tag/v1.1.4",
+   "stars": 20,
+   "score": 1.0
+  },
+  {
+   "id": "bornaradusin/PC5@v2.6.2-g29-test2",
+   "kind": "update",
+   "repo": "bornaradusin/PC5",
+   "cid": "pc5",
+   "name": "PC5",
+   "tag": "v2.6.2-g29-test2",
+   "pre": true,
+   "date": "2026-12-17T17:16:24Z",
+   "notes": "A test build for racing wheels ( 506): not a release. - A racing wheel connected before the game starts (a Logitech G29 or G923 PlayStation edition, or another wheel the PS5 supports) is now a Logitech G29 to the game, as a wheel plugged into a PC is. Games that support wheels through DirectInput find it and can bind it in their controls menu. - The steering, accelerator,…",
+   "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.2-g29-test2",
+   "stars": 252,
+   "score": 0.2
+  },
+  {
+   "id": "rimidalv333/longshot-oberon@v4.0.0",
+   "kind": "new",
+   "repo": "rimidalv333/longshot-oberon",
+   "cid": "",
+   "name": "longshot-oberon",
+   "tag": "v4.0.0",
+   "pre": false,
+   "date": "2026-12-17T16:43:48Z",
+   "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimized for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows(WSL) - No copyrighted files included",
+   "notes": "TLDR: Lossless Scaling frame generation, a smoother locked 30, and memory that no longer fills up over long sessions. The frozen Zora's Domain runs at about 30 fps instead of 16, the Ice Cavern no longer flickers, and the debug menu works on the PS5. Added - Lossless Scaling frame generation , now the preferred way to play, from your own Lossless.dll . It was heavily reworked…",
+   "stars": 205,
+   "url": "https://github.com/rimidalv333/longshot-oberon",
+   "score": 10.0
+  },
   {
    "id": "VivaLaVent/ps5-bazzite-deck@v3.5.11",
    "kind": "update",
@@ -41,8 +114,8 @@
    "date": "2026-12-16T20:57:02Z",
    "notes": "- PS5: add support for SELF decryption on firmware 14.23 - Fix file transfers and directory listings in active mode (PORT) - Fix hang when switching from active to passive mode in the same session - Only accept PORT addresses that belong to the connected client (prevents FTP bounce attacks) - Allow append command to create files that do not exist - Fix corrupted uploads…",
    "url": "https://github.com/ps5-payload-dev/ftpsrv/releases/tag/v0.23",
-   "stars": 266,
-   "score": 1.9
+   "stars": 267,
+   "score": 2.1
   },
   {
    "id": "cedsaill3/Launcher5@v2.5.22",
@@ -98,23 +171,9 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 653,
+   "stars": 656,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
-   "score": 11.4
-  },
-  {
-   "id": "bornaradusin/PC5@v2.6.3-test9",
-   "kind": "update",
-   "repo": "bornaradusin/PC5",
-   "cid": "pc5",
-   "name": "PC5",
-   "tag": "v2.6.3-test9",
-   "pre": true,
-   "date": "2026-12-16T02:10:21Z",
-   "notes": "PC5 2.6.3-test9 is the ninth test version of 2.6.3. It fixes Witchfire 's flickering ground, Slay the Spire 2 not starting, Max Payne 3 's frame-rate drop, Dragon Ball Xenoverse 2 's startup crash, and Bully: Scholarship Edition 's video freeze. What's different from 2.6.3-test8: - Witchfire ( 474): fixed flickering black patches on the ground (checked on a PS5 in Island of…",
-   "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.3-test9",
-   "stars": 251,
-   "score": 0.0
+   "score": 12.0
   },
   {
    "id": "abrocoma/PS5-CachyOS@image-2026-12-16",
@@ -169,8 +228,8 @@
    "date": "2026-12-15T18:48:24Z",
    "notes": "- When the version list for \"Other versions\" can't be loaded, the dialog now says why: which step failed, the HTTP status and the curl result, for example \"page, timeout, HTTP 200, curl 28\". It doesn't make the list load more often, but a bug report now shows whether the catalog was slow or changed ( 38). - Every release now carries payloads.json next to the ELF. Adding…",
    "url": "https://github.com/knutwurst/ps5-patchdl/releases/tag/v0.3.17",
-   "stars": 437,
-   "score": 2.6
+   "stars": 439,
+   "score": 3.0
   },
   {
    "id": "HSgod/Prism5@",
@@ -183,9 +242,9 @@
    "date": "2026-12-15T17:27:17Z",
    "desc": "Swap game upscalers (FSR 3.1 / FSR4 / PSSR) and add open frame generation on jailbroken PS5 [.elf] WIP",
    "notes": "",
-   "stars": 51,
+   "stars": 53,
    "url": "https://github.com/HSgod/Prism5",
-   "score": 4.04
+   "score": 4.12
   },
   {
    "id": "geodox/ps5-discord-ng@1.0.2",
@@ -227,24 +286,9 @@
    "date": "2026-12-14T21:34:30Z",
    "desc": "It only does everything on your PS5 home screen. Create Folders; Custom Fonts, Themes, Music, Avatars, Tile Icons, Still & Live Wallpapers; Rearrange, Rename & Hide any Tile and much more...",
    "notes": "MERRY CHRISTMAS EVERYBODY!!! For the best experience download the latest HomeScreenManager.elf , start it with your Payload Manager, add it to the Autoloader and access the menu from a PC or Phone in the same network as your Playstation 5 under \"http://Your.PS5.IP.Here:9797\" - HSM could only be tested on a PS5 Pro running FW 13.60 - Downloads & Updates from within Payload…",
-   "stars": 21,
+   "stars": 22,
    "url": "https://github.com/lazyboy6791/PS5HomeScreenManager",
-   "score": 5.04
-  },
-  {
-   "id": "Cloudiny/totk-ps5-recomp@v0.1.13",
-   "kind": "new",
-   "repo": "Cloudiny/totk-ps5-recomp",
-   "cid": "",
-   "name": "totk-ps5-recomp",
-   "tag": "v0.1.13",
-   "pre": false,
-   "date": "2026-12-14T16:54:02Z",
-   "desc": "Native PlayStation 5 port & all-in-one Linux AppImage builder for Tears of the Kingdom (PPSA99199) — 1440p @ 120Hz, AMD FSR 3.1.5 Frame Gen, 38 PS5 Trophies, DualSense & GameBanana Mod Browser",
-   "notes": "The Legend of Zelda: Tears of the Kingdom — Native PS5 Static Recompilation (v0.1.13) How to Run / Cómo Ejecutar - Windows 10 / 11 (Universal Hub): Download and launch PS5RecompHub ( Cloudiny/ps5-recomp-windows ) — one shared offline WSL2 + ps5-kit-v1 hub for all Cloudiny PS5 ports. Select PPSA99199 — The Legend of Zelda: Tears of the Kingdom and click Launch → (automatically…",
-   "stars": 15,
-   "url": "https://github.com/Cloudiny/totk-ps5-recomp",
-   "score": 2.8
+   "score": 5.28
   },
   {
    "id": "quer3q/kraken-mount@v0.5.1",
@@ -261,21 +305,6 @@
    "score": 1.8
   },
   {
-   "id": "rimidalv333/longshot-oberon@v3.3.0-bugfix",
-   "kind": "new",
-   "repo": "rimidalv333/longshot-oberon",
-   "cid": "",
-   "name": "longshot-oberon",
-   "tag": "v3.3.0-bugfix",
-   "pre": false,
-   "date": "2026-12-14T14:49:07Z",
-   "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimized for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows(WSL) - No copyrighted files included",
-   "notes": "Build-script bugfix for 3.3.0: fixes stale prompts/ when reusing an older work/ folder, makes work/ reusable across release folders for fast upgrades, and automates Apple Silicon macOS build steps. No changes to the PS5 runtime or eboot.bin . Updating: unzip longshot-oberon-3.3.0-bugfix.zip (steps for Linux/WSL, Windows and macOS are in HOW TO BUILD.md). To skip a full…",
-   "stars": 205,
-   "url": "https://github.com/rimidalv333/longshot-oberon",
-   "score": 10.0
-  },
-  {
    "id": "elmonomalvad0/PortWorld-PS5@v1.0",
    "kind": "new",
    "repo": "elmonomalvad0/PortWorld-PS5",
@@ -286,9 +315,9 @@
    "date": "2026-12-13T21:54:38Z",
    "desc": "Port World: an PS5 port of a static recompilation, aiming at 1:1 quality at 60 fps",
    "notes": "Port World 1.0 — the Port World compiler, a PS5 app that builds the game on the console from your own copy of the game (version 1.9.0, as a single .nup file). - Install PortWorld-Compiler-1.0.pkg , open it, give it your .nup , press Build (about 21–27 minutes), then Install . - Works from the controller or from a web browser on your computer or phone. - 1:1 with the original:…",
-   "stars": 191,
+   "stars": 192,
    "url": "https://github.com/elmonomalvad0/PortWorld-PS5",
-   "score": 8.0
+   "score": 8.2
   },
   {
    "id": "aarvsn/PS5Droid@v1.0.8",
@@ -349,20 +378,6 @@
    "score": 1.6
   },
   {
-   "id": "Press5elect/OGBox@v1.1.3",
-   "kind": "update",
-   "repo": "Press5elect/OGBox",
-   "cid": "ogbox",
-   "name": "OGBox",
-   "tag": "v1.1.3",
-   "pre": false,
-   "date": "2026-12-12T08:25:08Z",
-   "notes": "Added - Texture upscaling 6x (Settings Graphics Textures Texture upscaling). It keeps every upscaled texture uncompressed and uses up to 2 GB of the GPU's memory. It works with every filter but Built-in, which makes 4x. - Two trained texture upscaling filters: - Real-ESRGAN , now the default filter: a network that redraws colour and detail, and is trained to undo blur and…",
-   "url": "https://github.com/Press5elect/OGBox/releases/tag/v1.1.3",
-   "stars": 20,
-   "score": 1.0
-  },
-  {
    "id": "X-F1REBALL-X/HearBridge-PS5@v1.5.0",
    "kind": "update",
    "repo": "X-F1REBALL-X/HearBridge-PS5",
@@ -401,8 +416,8 @@
    "date": "2026-12-10T18:25:08Z",
    "notes": "Keep the games you own playable: Alembic dumps an installed or disc game while it runs and turns it straight into an image, a folder or a package. 0.8.4 makes pairing engines work again: since 0.8.0, Settings → Other engines called every engine \"Older Alembic\", even one of the same version, and offered no Pair button. Fixes in 0.8.4 - Pairing engines works again (issue 11).…",
    "url": "https://github.com/fthdgn-gh/Alembic/releases/tag/v0.8.4",
-   "stars": 96,
-   "score": 1.0
+   "stars": 98,
+   "score": 1.4
   },
   {
    "id": "Edigax/PS5-LiteJB@v1.0.3",
@@ -415,9 +430,9 @@
    "date": "2026-12-10T14:34:18Z",
    "desc": "100% Offline PS5 homescreen WebKit autoloader (3.00–13.60) with Wobkot Relapse, Poops fallback & Payload Manager",
    "notes": "PS5-LiteJB v1.0.3 Speed & Responsiveness - Virtually instantaneous launch: Eliminated the post-jailbreak pause when staging payloads, making the transition from exploit completion to your payload chain or Payload Manager feel near-instant. Credit to rdmrocha for the launch method used here, from their ps5-webkit-autoloader implementation. Sorry for missing the attribution…",
-   "stars": 256,
+   "stars": 257,
    "url": "https://github.com/Edigax/PS5-LiteJB",
-   "score": 10.6
+   "score": 10.8
   },
   {
    "id": "Marice/ps5-exporter@v0.3.2",
@@ -464,21 +479,6 @@
    "score": 5.64
   },
   {
-   "id": "thenayr/vivr@vr-v0.2.4",
-   "kind": "new",
-   "repo": "thenayr/vivr",
-   "cid": "",
-   "name": "vivr",
-   "tag": "vr-v0.2.4",
-   "pre": false,
-   "date": "2026-12-08T18:20:46Z",
-   "desc": "VIVR - VR for VI: play the game in PS VR2 on a jailbroken PS5 / PS5 Pro (FW 13.60). Stereo 3D at 90 Hz, head tracking, eye-tracked foveated sharpening, in-game menu, flight stick and G29 wheel support. Experimental.",
-   "notes": "Fixed - VR on consoles that don't use 13.60's native recipe: the game no longer closes while frame generation starts ( 3). v0.2.3 fixed this crash ( last step marker: '7' ) on a base PS5 only; a PS5 Pro on 13.40 hit the same one. Frame generation reserved its GPU memory pool after the game took its own, leaving nothing for the headset. At every VR launch on any firmware or…",
-   "stars": 75,
-   "url": "https://github.com/thenayr/vivr",
-   "score": 7.4
-  },
-  {
    "id": "illusionyy/ps-patch-system@48007192576",
    "kind": "update",
    "repo": "illusionyy/ps-patch-system",
@@ -489,8 +489,8 @@
    "date": "2026-12-08T07:05:21Z",
    "notes": "What's Changed patch-web: keep UTF-8 bytes in HTML escaper (fixes non-ASCII patch names) by @CBOfeng in https://github.com/illusionyy/ps-patch-system/pull/39 Fix PS5 ShellCore hooks across firmware versions (1.xx-2.xx, 7.xx) by @drakmor in https://github.com/illusionyy/ps-patch-system/pull/43 patch-server: event log, socket retry, shorter shellcore wait by @mario-ttide in…",
    "url": "https://github.com/illusionyy/ps-patch-system/releases/tag/48007192576",
-   "stars": 528,
-   "score": 6.2
+   "stars": 530,
+   "score": 6.6
   },
   {
    "id": "gasb07/NeoEnabler@v0.8.0",
@@ -503,8 +503,8 @@
    "date": "2026-12-08T05:39:14Z",
    "notes": "- Experimental 8GB Mode for firmware 13.00 contributed by arthurprogramming - Experimental 8GB Mode for firmware 12.02 contributed by boykopovar - Implemented a cache to speed up patch sync drastically. Cache will be created after running this version for the first time.",
    "url": "https://github.com/gasb07/NeoEnabler/releases/tag/v0.8.0",
-   "stars": 284,
-   "score": 2.5
+   "stars": 285,
+   "score": 2.7
   },
   {
    "id": "Herbrax/Chiral-FTP@v1.3",
@@ -545,9 +545,9 @@
    "date": "2026-12-06T18:15:24Z",
    "desc": "VI patches for PS5",
    "notes": "Patches Gore - Explosion dismemberment: explosions used to only sometimes take off an arm or a leg and most of the time the body just flies away whole. Now every explosion near a person blows arms, legs and heads off : rockets, grenades, cars blowing up. - Works on the living and on dead bodies , and together with Gore dead bodies . No criminal profile - Always Professional:…",
-   "stars": 1380,
+   "stars": 1383,
    "url": "https://github.com/ZiZc3/VI-Patch",
-   "score": 14.6
+   "score": 15.2
   },
   {
    "id": "MisterTemaki/snes9xPS5@v2.12",
@@ -588,9 +588,9 @@
    "date": "2026-12-04T22:43:11Z",
    "desc": "Frame generation for PS5 games on a jailbroken PS5 or PS5 Pro: 30 → 60 and 40 → 120 fps, with an in-game menu",
    "notes": "v0.9 — one file for every console, PSSR kept on the Pro, live resolution, exact UI masks The biggest update so far: one file for PS5 and PS5 Pro, the Pro keeps PSSR, the render resolution changes while you play, the HUD comes from the game's own UI layer, and a long list of fixes from the V0.9 TEST builds. Asset Console What it does --- auto-mvfg120.elf PS5 and PS5 Pro…",
-   "stars": 808,
+   "stars": 810,
    "url": "https://github.com/Swordpdf/ps5-mvfg",
-   "score": 14.2
+   "score": 14.6
   },
   {
    "id": "heydemoura/PS5_Longshot@v0.2.1",
@@ -617,9 +617,9 @@
    "date": "2026-12-03T21:30:38Z",
    "desc": "Run Linux on PS5: loader, kernel patches and image builder. 13.60 Pro (Viola) and 9.60 Oberon support.",
    "notes": "13.60 Pro / 9.60 Oberon Loader covering every firmware from 8.00 to 13.60, on the base console and the PS5 Pro, plus a bootable Ubuntu 26.04 image built for the Pro. Firmware text 7.00 7.01 7.20 7.40 7.60 7.61 8.00 8.20 8.40 8.60 9.00 9.20 9.40 9.60 11.60 13.00 13.20 13.60 13.60 on the Pro and 9.60 on Oberon are the additions in this build. 13.60 Pro The Pro's DDR5 is exposed…",
-   "stars": 6,
+   "stars": 7,
    "url": "https://github.com/soniciso1/ps5-linux",
-   "score": 4.24
+   "score": 4.48
   },
   {
    "id": "diyforfun/ps5-cn-home@v0.3.0",
@@ -747,7 +747,7 @@
    "date": "2026-11-29T13:48:48Z",
    "notes": "PS5SX2 2.62 (build vk-285-355) - Performance improvements: up to 10% faster in our tests. - NFS shares list their games again (broken in 2.60 and 2.61), and a game on a share can get a home screen tile. - Up to 86 home screen game tiles (was 10). Restart the console once after updating, so the new disc helper (171r) runs. - New settings: Shelf at 120 Hz (settings for all…",
    "url": "https://github.com/Swordpdf/PS5SX2/releases/tag/vk-285-355",
-   "stars": 1747,
+   "stars": 1746,
    "score": 1.0
   },
   {
@@ -1023,8 +1023,8 @@
    "date": "2026-11-14T20:27:59Z",
    "notes": "Orbit Play 0.8.1 (Beta) Orbit Play is a free, open-source Remote Play app for jailbroken PS5s on Mac, Windows and Linux. Stream without a PSN sign-in, including from offline PS5 accounts that have never been linked to PSN. Account setup, the account ID, the Remote Play PIN, pairing and streaming all happen in one desktop app, so there's no base64 account-ID conversion, PIN…",
    "url": "https://github.com/saawant12/orbit-play-ps5/releases/tag/v0.8.1",
-   "stars": 75,
-   "score": 1.2
+   "stars": 76,
+   "score": 1.4
   },
   {
    "id": "gasb07/ps4mount@v0.8.0",
@@ -1037,7 +1037,7 @@
    "date": "2026-11-13T21:24:31Z",
    "notes": "What's new Your pkgs stay where you put them - PS4Mount no longer moves anything on your drive. Games, updates and add-ons are used from the folder they are in, in any folder of the drive, with any file name. - Each drive is read once when it is connected, and each pkg is read only once. Games are grouped with their own updates and add-ons on their own. - Libraries organized…",
    "url": "https://github.com/gasb07/ps4mount/releases/tag/v0.8.0",
-   "stars": 266,
+   "stars": 265,
    "score": 2.5
   },
   {
@@ -1121,8 +1121,8 @@
    "date": "2026-11-09T08:20:23Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-43728af2e639fecb8a7af1cd68c29820a40de973",
-   "stars": 3563,
-   "score": 5.0
+   "stars": 3568,
+   "score": 5.8
   },
   {
    "id": "drakmor/ShadowMountPlus@1.7beta12",
@@ -1135,8 +1135,8 @@
    "date": "2026-11-08T20:02:14Z",
    "notes": "- Introduced configuration format v2, with separate config.ini and profiles.ini, automatic migration, and runtime reloads. - Improved mount and launch recovery, including safer cleanup of sandbox layers and handling for M.2 storage. - Made library scans more resilient to inaccessible folders and source changes. - Improved metadata and filename handling for PS4 trophies, sce…",
    "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta12",
-   "stars": 1756,
-   "score": 2.2
+   "stars": 1760,
+   "score": 3.0
   },
   {
    "id": "notmaj0r/CheatRunner@v0.18.1",
@@ -1215,7 +1215,7 @@
    ],
    [
     "2026-12-17",
-    251
+    252
    ]
   ],
   "fthdgn-gh/alembic": [
@@ -1249,7 +1249,7 @@
    ],
    [
     "2026-12-17",
-    96
+    98
    ]
   ],
   "bps2414/lineup": [
@@ -1521,7 +1521,7 @@
    ],
    [
     "2026-12-17",
-    3563
+    3568
    ]
   ],
   "aarvsn/ps5droid": [
@@ -1623,7 +1623,7 @@
    ],
    [
     "2026-12-17",
-    266
+    267
    ]
   ],
   "drakmor/shadowmountplus": [
@@ -1657,7 +1657,7 @@
    ],
    [
     "2026-12-17",
-    1756
+    1760
    ]
   ],
   "x1nons/prefbar": [
@@ -1793,7 +1793,7 @@
    ],
    [
     "2026-12-17",
-    1747
+    1746
    ]
   ],
   "gasb07/ps4mount": [
@@ -1827,7 +1827,7 @@
    ],
    [
     "2026-12-17",
-    266
+    265
    ]
   ],
   "holdmysocks/ps5-tailscale": [
@@ -2031,7 +2031,7 @@
    ],
    [
     "2026-12-17",
-    284
+    285
    ]
   ],
   "knutwurst/ps5-patchdl": [
@@ -2065,7 +2065,7 @@
    ],
    [
     "2026-12-17",
-    437
+    439
    ]
   ],
   "saawant12/orbit-play-ps5": [
@@ -2099,7 +2099,7 @@
    ],
    [
     "2026-12-17",
-    75
+    76
    ]
   ],
   "kvaps/prosperoweb": [
@@ -3765,7 +3765,7 @@
    ],
    [
     "2026-12-17",
-    191
+    192
    ]
   ],
   "cloudiny/dkb-ps5-recomp": [
@@ -3833,7 +3833,7 @@
    ],
    [
     "2026-12-17",
-    653
+    656
    ]
   ],
   "diyforfun/sono-ps5": [
@@ -4055,7 +4055,7 @@
    ],
    [
     "2026-12-17",
-    808
+    810
    ]
   ],
   "ramalhoboss/browserps5": [
@@ -4197,7 +4197,7 @@
    ],
    [
     "2026-12-17",
-    1380
+    1383
    ]
   ],
   "b4ckd0orl/davinci-core": [
@@ -4257,7 +4257,7 @@
    ],
    [
     "2026-12-17",
-    6
+    7
    ]
   ],
   "edigax/ps5-litejb": [
@@ -4291,7 +4291,7 @@
    ],
    [
     "2026-12-17",
-    256
+    257
    ]
   ],
   "illusionyy/ps-patch-system": [
@@ -4325,7 +4325,7 @@
    ],
    [
     "2026-12-17",
-    528
+    530
    ]
   ],
   "grzegorz2047/trinityxsx": [
@@ -4517,13 +4517,13 @@
    ],
    [
     "2026-12-17",
-    21
+    22
    ]
   ],
   "hsgod/prism5": [
    [
     "2026-12-17",
-    51
+    53
    ]
   ]
  },
@@ -4633,8 +4633,8 @@
    "2026-11-10T18:46:58Z"
   ],
   "bornaradusin/pc5": [
-   "v2.6.3-test9",
-   "2026-12-16T02:10:21Z"
+   "v2.6.2-g29-test2",
+   "2026-12-17T17:16:24Z"
   ],
   "bornaradusin/prosperoradio": [
    "01.000.010",
@@ -5585,8 +5585,8 @@
    "2026-12-15T20:34:28Z"
   ],
   "press5elect/ogbox": [
-   "v1.1.3",
-   "2026-12-12T08:25:08Z"
+   "v1.1.4",
+   "2026-12-17T17:36:14Z"
   ],
   "press5elect/psflycast": [
    "v1.4.5",
