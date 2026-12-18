@@ -1,7 +1,78 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-18T09:33:18Z",
+ "updated": "2026-12-18T17:44:28Z",
  "items": [
+  {
+   "id": "ItsBlurf/BFpilot@v0.5.0-beta.2",
+   "kind": "update",
+   "repo": "ItsBlurf/BFpilot",
+   "cid": "",
+   "name": "BFpilot",
+   "tag": "v0.5.0-beta.2",
+   "pre": true,
+   "date": "2026-12-18T17:06:53Z",
+   "notes": "Pre-release · Tested on PS5 firmware 11.6 · Changes since Beta 1 Beta 2 finds NTFS drives automatically and lets you start a multipart RAR extraction by selecting a later part. It also improves package queues, translations and the Files sidebar. Download bfpilot.elf from Assets below. It’s the only file you need. Finish active jobs and exit the previous version before…",
+   "url": "https://github.com/ItsBlurf/BFpilot/releases/tag/v0.5.0-beta.2",
+   "stars": 74,
+   "score": -1.0
+  },
+  {
+   "id": "VivaLaVent/ps5-bazzite-deck@v3.5.13",
+   "kind": "update",
+   "repo": "VivaLaVent/ps5-bazzite-deck",
+   "cid": "bazzite",
+   "name": "Bazzite Deck (Steam como en la Steam Deck)",
+   "tag": "v3.5.13",
+   "pre": true,
+   "date": "2026-12-18T15:28:00Z",
+   "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new Pre-release on top of v3.5.12, the stable release: - The kernel's PS5 patches rebuilt on one foundation (Delta, 212). Grouped by part of the console, with…",
+   "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.13",
+   "stars": 684,
+   "score": 0.2
+  },
+  {
+   "id": "geodox/ps5-discord-ng@1.0.3",
+   "kind": "new",
+   "repo": "geodox/ps5-discord-ng",
+   "cid": "",
+   "name": "ps5-discord-ng",
+   "tag": "1.0.3",
+   "pre": false,
+   "date": "2026-12-18T13:43:36Z",
+   "desc": "Native Discord enabler for Jailbroken PS5s",
+   "notes": "What's New in 1.0.3 ( 26.12.18 ) New Features & Fixes - Include Discord voice chat in PS5 video clips ( 32): Added an Include voice chat in video clips toggle (off by default) in both the web panel ( http:// :8099/ ) and the native PS5 Discord Voice Chat menu ( Voice in Clips: Off/On ). When enabled, clears SCE AUDIO OUT PARAM ATTR RESTRICTED on Discord's voice playback port…",
+   "stars": 124,
+   "url": "https://github.com/geodox/ps5-discord-ng",
+   "score": 9.76
+  },
+  {
+   "id": "cobanov/PS5LM@v0.12.0",
+   "kind": "update",
+   "repo": "cobanov/PS5LM",
+   "cid": "ps5lm",
+   "name": "PS5LM",
+   "tag": "v0.12.0",
+   "pre": false,
+   "date": "2026-12-18T13:03:53Z",
+   "notes": "PS5LM 0.12.0 adds USB keyboard, mouse and HDMI-CEC remote input on the console. It also expands Fleet support, changes how the app budgets memory, and reuses matching system and tool prompts across conversations. Validation — The release build passed cross-compilation, static package checks and build attestation verification. Installation, upgrades and model inference on a…",
+   "url": "https://github.com/cobanov/PS5LM/releases/tag/v0.12.0",
+   "stars": 933,
+   "score": 3.1
+  },
+  {
+   "id": "aarvsn/PS5Droid@v1.0.9",
+   "kind": "update",
+   "repo": "aarvsn/PS5Droid",
+   "cid": "ps5droid",
+   "name": "PS5Droid",
+   "tag": "v1.0.9",
+   "pre": false,
+   "date": "2026-12-18T11:54:02Z",
+   "notes": "What's Changed Fix macOS host builds and 16 KiB page handling, and add macOS CI by @3z4k in https://github.com/aarvsn/PS5Droid/pull/9 Interpret a single Android Activity from an APK in the host CLI by @3z4k in https://github.com/aarvsn/PS5Droid/pull/10 Run interactive Android Activities on the host and optionally bundle one in the PS5 launcher by @3z4k in…",
+   "url": "https://github.com/aarvsn/PS5Droid/releases/tag/v1.0.9",
+   "stars": 96,
+   "score": 1.0
+  },
   {
    "id": "Cloudiny/dkb-ps5-recomp@v0.5.0",
    "kind": "new",
@@ -114,37 +185,9 @@
    "date": "2026-12-17T16:43:48Z",
    "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimized for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows(WSL) - No copyrighted files included",
    "notes": "TLDR: Lossless Scaling frame generation, a smoother locked 30, and memory that no longer fills up over long sessions. The frozen Zora's Domain runs at about 30 fps instead of 16, the Ice Cavern no longer flickers, and the debug menu works on the PS5. Added - Lossless Scaling frame generation , now the preferred way to play, from your own Lossless.dll . It was heavily reworked…",
-   "stars": 206,
+   "stars": 209,
    "url": "https://github.com/rimidalv333/longshot-oberon",
-   "score": 10.2
-  },
-  {
-   "id": "VivaLaVent/ps5-bazzite-deck@v3.5.11",
-   "kind": "update",
-   "repo": "VivaLaVent/ps5-bazzite-deck",
-   "cid": "bazzite",
-   "name": "Bazzite Deck (Steam como en la Steam Deck)",
-   "tag": "v3.5.11",
-   "pre": true,
-   "date": "2026-12-17T10:59:07Z",
-   "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new Pre-release on top of v3.5.10: everything in v3.5.10, plus: - USB power management (Delta, 200): idle USB devices behind the APU's two USB controllers…",
-   "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.11",
-   "stars": 684,
-   "score": 0.2
-  },
-  {
-   "id": "ItsBlurf/BFpilot@v0.5.0-beta.1",
-   "kind": "update",
-   "repo": "ItsBlurf/BFpilot",
-   "cid": "",
-   "name": "BFpilot",
-   "tag": "v0.5.0-beta.1",
-   "pre": true,
-   "date": "2026-12-16T22:59:04Z",
-   "notes": "Pre-release · Tested on PS5 firmware 11.6 · Stable version 0.4.4 BFpilot opens straight into Files . A fresh installation shows just Files and Settings . Existing users keep their saved choices. First launch - Four optional features. Packages, Payloads, Storage and Temperature and fan start off. Turn them on individually in Settings → Features . L2/R2 moves between visible…",
-   "url": "https://github.com/ItsBlurf/BFpilot/releases/tag/v0.5.0-beta.1",
-   "stars": 74,
-   "score": 0.5
+   "score": 10.8
   },
   {
    "id": "ps5-payload-dev/ftpsrv@v0.23",
@@ -186,8 +229,8 @@
    "date": "2026-12-16T09:29:40Z",
    "notes": "What's new New overlay layouts: Added Grid for aligned metric columns and PC for a performance-card layout with a large FPS reading, color-coded values, and an accent edge. Classic layout changes: Reworked how CPU readings are displayed. Each reading now has its own label instead of sharing one label across grouped values. For example, CPU 2300MHz 18% 43C becomes CPU 2300MHz ,…",
    "url": "https://github.com/X1NONs/PrefBar/releases/tag/v0.4.0",
-   "stars": 188,
-   "score": 2.7
+   "stars": 187,
+   "score": 2.5
   },
   {
    "id": "Press5elect/PSFlycast@v1.4.5",
@@ -214,9 +257,9 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 656,
+   "stars": 657,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
-   "score": 10.0
+   "score": 10.2
   },
   {
    "id": "abrocoma/PS5-CachyOS@image-2026-12-16",
@@ -271,8 +314,8 @@
    "date": "2026-12-15T18:48:24Z",
    "notes": "- When the version list for \"Other versions\" can't be loaded, the dialog now says why: which step failed, the HTTP status and the curl result, for example \"page, timeout, HTTP 200, curl 28\". It doesn't make the list load more often, but a bug report now shows whether the catalog was slow or changed ( 38). - Every release now carries payloads.json next to the ELF. Adding…",
    "url": "https://github.com/knutwurst/ps5-patchdl/releases/tag/v0.3.17",
-   "stars": 443,
-   "score": 1.8
+   "stars": 445,
+   "score": 2.2
   },
   {
    "id": "HSgod/Prism5@",
@@ -283,26 +326,11 @@
    "tag": "",
    "pre": false,
    "date": "2026-12-15T17:27:17Z",
-   "desc": "Swap game upscalers (FSR 3.1 / FSR4 / PSSR) and add open frame generation on jailbroken PS5 [.elf] WIP",
+   "desc": "Swap upscalers (FSR 3.1.6 / PSSR / BYO FSR 4 & DLSS K / Custom ML) and add 4K HDR x2/x3 FG on jailbroken PS5 [.elf]",
    "notes": "",
    "stars": 57,
    "url": "https://github.com/HSgod/Prism5",
    "score": 5.08
-  },
-  {
-   "id": "geodox/ps5-discord-ng@1.0.2",
-   "kind": "new",
-   "repo": "geodox/ps5-discord-ng",
-   "cid": "",
-   "name": "ps5-discord-ng",
-   "tag": "1.0.2",
-   "pre": false,
-   "date": "2026-12-15T15:50:52Z",
-   "desc": "Native Discord enabler for Jailbroken PS5s",
-   "notes": "What's New in 1.0.2 ( 26.12.15 ) Fixes & Improvements - Fixed Discord Gateway error 0x817b1251 on large accounts ( 28): SceDiscordDaemon now gets an 8 MiB WebSocket receive buffer (up from the stock limit) across all 14 supported firmware profiles ( 11.00 – 13.60 ), preventing READY payload overflows for accounts in 150–200+ servers. - Automatic PS5 UI reload on fresh launch:…",
-   "stars": 121,
-   "url": "https://github.com/geodox/ps5-discord-ng",
-   "score": 9.04
   },
   {
    "id": "lazyboy6791/PS5HomeScreenManager@v2.4",
@@ -347,20 +375,6 @@
    "stars": 192,
    "url": "https://github.com/elmonomalvad0/PortWorld-PS5",
    "score": 8.0
-  },
-  {
-   "id": "aarvsn/PS5Droid@v1.0.8",
-   "kind": "update",
-   "repo": "aarvsn/PS5Droid",
-   "cid": "ps5droid",
-   "name": "PS5Droid",
-   "tag": "v1.0.8",
-   "pre": false,
-   "date": "2026-12-13T11:08:31Z",
-   "notes": "What's Changed PS5Droid v1.0.8: runtime infrastructure and compatibility expansion by @aarvsn in https://github.com/aarvsn/PS5Droid/pull/8 Full Changelog : https://github.com/aarvsn/PS5Droid/compare/v1.0.7...v1.0.8",
-   "url": "https://github.com/aarvsn/PS5Droid/releases/tag/v1.0.8",
-   "stars": 96,
-   "score": 1.0
   },
   {
    "id": "kh-mitya/ghostcontrol-8bitdo@v0.7",
@@ -417,8 +431,8 @@
    "date": "2026-12-12T05:05:25Z",
    "notes": "- 3D Audio over USB: captures the Tempest 3D Audio stream from uaudio0 when a USB headset or USB audio sink is selected - Falls back to Stereo when the USB device is unplugged and switches back to 3D Audio (USB) when it is plugged in again - Live Status shows the audio source: 3D Audio (USB) or Stereo - ESP32-S2 support for the USB audio sink, alongside ESP32-S3 - Web flasher…",
    "url": "https://github.com/X-F1REBALL-X/HearBridge-PS5/releases/tag/v1.5.0",
-   "stars": 314,
-   "score": 2.5
+   "stars": 316,
+   "score": 2.9
   },
   {
    "id": "MisterTemaki/fbneo-ps5@v2.5",
@@ -504,8 +518,8 @@
    "date": "2026-12-08T07:05:21Z",
    "notes": "What's Changed patch-web: keep UTF-8 bytes in HTML escaper (fixes non-ASCII patch names) by @CBOfeng in https://github.com/illusionyy/ps-patch-system/pull/39 Fix PS5 ShellCore hooks across firmware versions (1.xx-2.xx, 7.xx) by @drakmor in https://github.com/illusionyy/ps-patch-system/pull/43 patch-server: event log, socket retry, shorter shellcore wait by @mario-ttide in…",
    "url": "https://github.com/illusionyy/ps-patch-system/releases/tag/48007192576",
-   "stars": 532,
-   "score": 6.4
+   "stars": 534,
+   "score": 6.8
   },
   {
    "id": "gasb07/NeoEnabler@v0.8.0",
@@ -518,7 +532,7 @@
    "date": "2026-12-08T05:39:14Z",
    "notes": "- Experimental 8GB Mode for firmware 13.00 contributed by arthurprogramming - Experimental 8GB Mode for firmware 12.02 contributed by boykopovar - Implemented a cache to speed up patch sync drastically. Cache will be created after running this version for the first time.",
    "url": "https://github.com/gasb07/NeoEnabler/releases/tag/v0.8.0",
-   "stars": 285,
+   "stars": 284,
    "score": 2.5
   },
   {
@@ -603,7 +617,7 @@
    "date": "2026-12-04T22:43:11Z",
    "desc": "Frame generation for PS5 games on a jailbroken PS5 or PS5 Pro: 30 → 60 and 40 → 120 fps, with an in-game menu",
    "notes": "v0.9 — one file for every console, PSSR kept on the Pro, live resolution, exact UI masks The biggest update so far: one file for PS5 and PS5 Pro, the Pro keeps PSSR, the render resolution changes while you play, the HUD comes from the game's own UI layer, and a long list of fixes from the V0.9 TEST builds. Asset Console What it does --- auto-mvfg120.elf PS5 and PS5 Pro…",
-   "stars": 808,
+   "stars": 809,
    "url": "https://github.com/Swordpdf/ps5-mvfg",
    "score": 13.0
   },
@@ -776,9 +790,9 @@
    "date": "2026-11-28T18:00:14Z",
    "desc": "Play Xbox Series X S and DRM-free PC/GOG games on PlayStation 5 — all-in-one game library with on-console GOG installer, DualSense controls, Touchpad menu, FPS HUD, Frame Generation, and Web Companion.",
    "notes": "Highlights - Semi-transparent in-game toast notifications (Vulkan + GDI) [console] - Non-blocking 560x54 dark-glass notification pills in the top-right corner with smooth fade-in / fade-out and color-coded accent stripes ( mint , amber , coral ). - Universal PS5 Vulkan overlay in win32u.prx (Wine patch 0992 ) covering DX9/10/11 (DXVK), DX12 (vkd3d-proton), Xbox Series (XCL),…",
-   "stars": 5,
+   "stars": 6,
    "url": "https://github.com/grzegorz2047/TrinityXSX",
-   "score": 4.2
+   "score": 4.44
   },
   {
    "id": "mihawk-99/PS5_MihawkOS@v10.0.0-alpha-10",
@@ -1121,8 +1135,8 @@
    "date": "2026-11-09T08:20:23Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-43728af2e639fecb8a7af1cd68c29820a40de973",
-   "stars": 3573,
-   "score": 6.0
+   "stars": 3575,
+   "score": 6.4
   },
   {
    "id": "drakmor/ShadowMountPlus@1.7beta12",
@@ -1137,20 +1151,6 @@
    "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta12",
    "stars": 1761,
    "score": 1.2
-  },
-  {
-   "id": "notmaj0r/CheatRunner@v0.18.1",
-   "kind": "update",
-   "repo": "notmaj0r/CheatRunner",
-   "cid": "cheatrunner",
-   "name": "CheatRunner",
-   "tag": "v0.18.1",
-   "pre": false,
-   "date": "2026-11-03T20:12:18Z",
-   "notes": "CheatRunner v0.18.1 See the full changelog here: Changelog ⚠️ Before updating to a new CheatRunner version, please follow these steps: Updating CheatRunner Special Thanks: 💖 Supporters — those who supported the project through Ko-Fi, Buy Me a Coffee, or PIX. • Vinas • Someone • Bruno Sanglard • AirKingBR • Marcus • Jeffs • cavalcanti27 • Maffioh • PCYGOR • Lucas Clinio Maraia…",
-   "url": "https://github.com/notmaj0r/CheatRunner/releases/tag/v0.18.1",
-   "stars": 349,
-   "score": 1.0
   }
  ],
  "hot": [
@@ -1521,7 +1521,7 @@
    ],
    [
     "2026-12-18",
-    3573
+    3575
    ]
   ],
   "aarvsn/ps5droid": [
@@ -1691,7 +1691,7 @@
    ],
    [
     "2026-12-18",
-    188
+    187
    ]
   ],
   "mihawk-99/ps5_mihawkos": [
@@ -2031,7 +2031,7 @@
    ],
    [
     "2026-12-18",
-    285
+    284
    ]
   ],
   "knutwurst/ps5-patchdl": [
@@ -2065,7 +2065,7 @@
    ],
    [
     "2026-12-18",
-    443
+    445
    ]
   ],
   "saawant12/orbit-play-ps5": [
@@ -2915,7 +2915,7 @@
    ],
    [
     "2026-12-18",
-    314
+    316
    ]
   ],
   "sub0x00001/octet": [
@@ -3187,7 +3187,7 @@
    ],
    [
     "2026-12-18",
-    206
+    209
    ]
   ],
   "darkatek7/prosperosunshine": [
@@ -3464,10 +3464,6 @@
   ],
   "cobanov/ps5lm": [
    [
-    "2026-12-10",
-    911
-   ],
-   [
     "2026-12-11",
     918
    ],
@@ -3494,6 +3490,10 @@
    [
     "2026-12-17",
     930
+   ],
+   [
+    "2026-12-18",
+    933
    ]
   ],
   "alamshafil/metaspero": [
@@ -3731,7 +3731,7 @@
    ],
    [
     "2026-12-18",
-    656
+    657
    ]
   ],
   "diyforfun/sono-ps5": [
@@ -3935,7 +3935,7 @@
    ],
    [
     "2026-12-18",
-    808
+    809
    ]
   ],
   "ramalhoboss/browserps5": [
@@ -4195,7 +4195,7 @@
    ],
    [
     "2026-12-18",
-    532
+    534
    ]
   ],
   "grzegorz2047/trinityxsx": [
@@ -4229,7 +4229,7 @@
    ],
    [
     "2026-12-18",
-    5
+    6
    ]
   ],
   "geodox/ps5-discord-ng": [
@@ -4263,7 +4263,7 @@
    ],
    [
     "2026-12-18",
-    121
+    124
    ]
   ],
   "thenayr/vivr": [
@@ -4427,8 +4427,8 @@
    "2026-11-09T20:20:32Z"
   ],
   "aarvsn/ps5droid": [
-   "v1.0.8",
-   "2026-12-13T11:08:31Z"
+   "v1.0.9",
+   "2026-12-18T11:54:02Z"
   ],
   "abasow/onix-hub": [
    "v18",
@@ -4635,8 +4635,8 @@
    "2026-11-25T14:25:40Z"
   ],
   "cobanov/ps5lm": [
-   "v0.11.0",
-   "2026-11-02T15:40:14Z"
+   "v0.12.0",
+   "2026-12-18T13:03:53Z"
   ],
   "codemasterv/marvel_vs_capcom_2_ps5": [
    "v1.2",
@@ -5055,8 +5055,8 @@
    "2026-11-03T22:26:18Z"
   ],
   "itsblurf/bfpilot": [
-   "v0.5.0-beta.1",
-   "2026-12-16T22:59:04Z"
+   "v0.5.0-beta.2",
+   "2026-12-18T17:06:53Z"
   ],
   "itsplk/ps5-pkg-manager": [
    "v1.5.1",
@@ -5783,8 +5783,8 @@
    "2026-11-28T15:02:21Z"
   ],
   "vivalavent/ps5-bazzite-deck": [
-   "v3.5.11",
-   "2026-12-17T10:59:07Z"
+   "v3.5.13",
+   "2026-12-18T15:28:00Z"
   ],
   "vivalavent/ps5mc": [
    "1.2",
