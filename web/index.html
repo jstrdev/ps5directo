@@ -960,9 +960,9 @@ header{background:rgba(14,17,22,.97)}.card{background:rgb(22,27,34)}}
 .lanhits table{width:100%;border-collapse:collapse;margin-top:6px}.lanhits td{padding:3px 6px 3px 0;color:var(--muted)}
 .lanhits td.num{text-align:right;white-space:nowrap}.lanhits .err{color:#f87171}.lanhits .okline{color:#7ee2a0;margin-top:4px}
 #dlgSetup{width:min(600px,94vw)}
-#suBody{padding:6px 22px 8px;max-height:68vh;overflow:auto;font-size:15px}
-#suBody p{margin:10px 0}
-#suBody ol{padding-left:22px;line-height:1.6}#suBody li{margin:6px 0}
+#suBody,#suDlgBody{padding:6px 22px 8px;max-height:68vh;overflow:auto;font-size:15px}
+#suBody p,#suDlgBody p{margin:10px 0}
+#suBody ol,#suDlgBody ol{padding-left:22px;line-height:1.6}#suBody li,#suDlgBody li{margin:6px 0}
 .su-foot{display:flex;gap:8px;align-items:center;padding:12px 18px 16px;border-top:1px solid var(--line)}
 .su-big{font-size:18px;padding:12px 14px;font-family:Consolas,"Cascadia Mono",monospace}
 .su-row{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:var(--panel)}
@@ -1947,7 +1947,7 @@ header .bell,header .hfeat,#btnMore,#btnUpdH{width:40px}
 
 <dialog id="dlgSetup">
   <div class="head"><h2 id="suTitle">Primeros pasos</h2><div class="spacer"></div><span class="hint" id="suStep"></span></div>
-  <div class="body" id="suBody"></div>
+  <div class="body" id="suDlgBody"></div>
   <div class="su-foot"><button class="small" id="suSkip">Saltar</button><div class="spacer"></div><button id="suBack">Atrás</button><button class="primary" id="suNext">Siguiente</button></div>
 </dialog>
 <dialog id="dlgCmp">
@@ -7795,7 +7795,7 @@ $('mrGo').onclick=mrPropose;
 const su={i:0,ok:{ftp:null,bf:null}};
 const SU_STEPS=['hola','ip','con','fw','fin'];
 function suShow(i){
-  su.i=Math.max(0,Math.min(SU_STEPS.length-1,i)); const k=SU_STEPS[su.i], b=$('suBody'), st=state.settings||{};
+  su.i=Math.max(0,Math.min(SU_STEPS.length-1,i)); const k=SU_STEPS[su.i], b=$('suDlgBody'), st=state.settings||{};
   $('suStep').textContent=tr('Paso {0} de {1}').replace('{0}',su.i+1).replace('{1}',SU_STEPS.length);
   $('suBack').hidden=su.i===0; $('suNext').textContent=tr(k==='fin'?'Empezar a usarlo':(k==='hola'?'Empezar':'Siguiente'));
   if(k==='hola'){ $('suTitle').textContent=tr('Bienvenido a PS5 Directo');
@@ -7816,8 +7816,8 @@ function suShow(i){
   if(k==='con'){ $('suTitle').textContent=tr('Comprobar la conexión');
     b.innerHTML=`<p>${esc(tr('Miro si la PS5 tiene cargado lo que hace falta. Si algo sale en rojo, pulsa Cargar y lo mando yo.'))}</p><div id="suCon">${loadingHTML('Comprobando…')}<p hidden></p></div>
       <p class="hint">${esc(tr('«Cargar» lo hace a través de Payload Manager: ábrelo en la consola (es la aplicación «Payload Manager» del menú de inicio) y pulsa Volver a comprobar. Si no está instalado ftpsrv o BFpilot, se instala solo. También vale etaHEN u otro cargador que acepte la red (puerto 9021).'))}</p>
-      <div class="actions"><button class="small" id="suRe">Volver a comprobar</button></div>`;
-    $('suRe').onclick=suCheck; suCheck();
+      <div class="actions"><button class="small" id="suReChk">Volver a comprobar</button></div>`;
+    $('suReChk').onclick=suCheck; suCheck();
   }
   if(k==='fw'){ $('suTitle').textContent=tr('Tu firmware (opcional)');
     b.innerHTML=`<p>${esc(tr('Si me dices el firmware de tu PS5, te aviso cuando algo que envías no vaya a arrancar en ella.'))}</p>
