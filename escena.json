@@ -1,7 +1,37 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-18T21:58:24Z",
+ "updated": "2026-12-19T05:08:21Z",
  "items": [
+  {
+   "id": "Cloudiny/totk-ps5-recomp@v0.1.15",
+   "kind": "new",
+   "repo": "Cloudiny/totk-ps5-recomp",
+   "cid": "",
+   "name": "totk-ps5-recomp",
+   "tag": "v0.1.15",
+   "pre": false,
+   "date": "2026-12-19T04:50:43Z",
+   "desc": "Native PlayStation 5 port & all-in-one Linux AppImage builder for Tears of the Kingdom (PPSA99199) — 1440p @ 120Hz, AMD FSR 3.1.5 Frame Gen, 38 PS5 Trophies, DualSense & GameBanana Mod Browser",
+   "notes": "Upgrade Type: Fast Update Only (Send eboot.bin) if you already have a working v0.1.14 PS5 install — no need to re-pack RomFS or re-translate shaders. (First-time installs: run Build PS5 in PS5RecompHub .) What's New in v0.1.15 - Low-RAM Build Optimization (Golden Rule §12c): - Runs gc.collect() after recomp/gen.py + hot-chunk scoring, then dynamically caps parallel clang jobs…",
+   "stars": 18,
+   "url": "https://github.com/Cloudiny/totk-ps5-recomp",
+   "score": 3.12
+  },
+  {
+   "id": "Cloudiny/dkb-ps5-recomp@v0.5.2",
+   "kind": "new",
+   "repo": "Cloudiny/dkb-ps5-recomp",
+   "cid": "",
+   "name": "dkb-ps5-recomp",
+   "tag": "v0.5.2",
+   "pre": false,
+   "date": "2026-12-19T04:50:03Z",
+   "desc": "Native PlayStation 5 (Fat/Slim) static recompilation port of Donkey Kong Bananza",
+   "notes": "What's New in v0.5.2 - Low-RAM Parallel Build Optimization (Rule 12c): - Recomputes parallel clang / ninja worker counts from live MemAvailable after the separate Python codegen subprocess exits ( 768 MiB budget + 1024 MiB headroom), letting 16 GB Windows/WSL2 PCs use all available CPU cores without OOM or swap thrashing. - Schedules the largest lifted C chunks first in…",
+   "stars": 17,
+   "url": "https://github.com/Cloudiny/dkb-ps5-recomp",
+   "score": 2.88
+  },
   {
    "id": "geodox/ps5-discord-ng@1.0.4",
    "kind": "new",
@@ -13,9 +43,9 @@
    "date": "2026-12-18T18:06:45Z",
    "desc": "Native Discord enabler for Jailbroken PS5s",
    "notes": "What's New in 1.0.4 (26.12.18b) New Features & Fixes - Coordinated SceShellUI restarts (ps5-shellui-coord): Autoloaded payloads now coalesce into a single debounced SceShellUI reload with a 1-second warning toast, serialized PT ATTACH locking across cooperating payloads, and intentional-kill tracking so peer reloads never trip crash-loop guards. - Startup update check: Checks…",
-   "stars": 125,
+   "stars": 126,
    "url": "https://github.com/geodox/ps5-discord-ng",
-   "score": 10.0
+   "score": 9.24
   },
   {
    "id": "ItsBlurf/BFpilot@v0.5.0-beta.2",
@@ -42,8 +72,8 @@
    "date": "2026-12-18T15:28:00Z",
    "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new Pre-release on top of v3.5.12, the stable release: - The kernel's PS5 patches rebuilt on one foundation (Delta, 212). Grouped by part of the console, with…",
    "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.13",
-   "stars": 684,
-   "score": 0.2
+   "stars": 686,
+   "score": 0.4
   },
   {
    "id": "cobanov/PS5LM@v0.12.0",
@@ -57,7 +87,7 @@
    "notes": "PS5LM 0.12.0 adds USB keyboard, mouse and HDMI-CEC remote input on the console. It also expands Fleet support, changes how the app budgets memory, and reuses matching system and tool prompts across conversations. Validation — The release build passed cross-compilation, static package checks and build attestation verification. Installation, upgrades and model inference on a…",
    "url": "https://github.com/cobanov/PS5LM/releases/tag/v0.12.0",
    "stars": 933,
-   "score": 3.1
+   "score": 2.5
   },
   {
    "id": "aarvsn/PS5Droid@v1.0.9",
@@ -74,21 +104,6 @@
    "score": 1.0
   },
   {
-   "id": "Cloudiny/dkb-ps5-recomp@v0.5.0",
-   "kind": "new",
-   "repo": "Cloudiny/dkb-ps5-recomp",
-   "cid": "",
-   "name": "dkb-ps5-recomp",
-   "tag": "v0.5.0",
-   "pre": false,
-   "date": "2026-12-18T06:54:22Z",
-   "desc": "Native PlayStation 5 (Fat/Slim) static recompilation port of Donkey Kong Bananza",
-   "notes": "Update Type: Send eboot.bin (Fast Update) for existing v0.4.x PS5 installs ( shader-cache.pack / xlate id = f1ed00a965b0b03aaa2203f527a6fc8e4c1592e0ba18928bb19d10d93bcece4f and romfs.bin remain 100% compatible — push dkb.ini or click Restore PS5 Defaults in the in-game menu to apply the new defaults). New Installs (Windows 10/11 & Linux): Launch via PS5RecompHub — this port…",
-   "stars": 16,
-   "url": "https://github.com/Cloudiny/dkb-ps5-recomp",
-   "score": 2.64
-  },
-  {
    "id": "fthdgn-gh/Alembic@v0.8.5",
    "kind": "update",
    "repo": "fthdgn-gh/Alembic",
@@ -100,7 +115,7 @@
    "notes": "Keep the games you own playable: Alembic dumps an installed or disc game while it runs and turns it straight into an image, a folder or a package. 0.8.5 merges a game's update into the game, and installs PS5 update packages as they are. New in 0.8.5 - Experimental: Convert → Options → Game update merges a game's update (its dump folder, image or package) into the game, so you…",
    "url": "https://github.com/fthdgn-gh/Alembic/releases/tag/v0.8.5",
    "stars": 100,
-   "score": 1.4
+   "score": 1.0
   },
   {
    "id": "thenayr/vivr@vr-v0.2.6-beta.1",
@@ -115,7 +130,7 @@
    "notes": "Test build for issue 9. If you don’t see this problem, stay on stable v0.2.5. When the HUD appears, the game can overwrite the motion data used for frame generation. This beta detects damaged samples and repeats the current real frame with matching stereo depth until the data is clean again. Motion may look less smooth during that fallback. The cause at 720p is still…",
    "stars": 76,
    "url": "https://github.com/thenayr/vivr",
-   "score": 6.24
+   "score": 6.04
   },
   {
    "id": "Darkatek7/ProsperoSunshine@v1.0.0-rc.3",
@@ -128,7 +143,7 @@
    "date": "2026-12-17T20:51:05Z",
    "notes": "Pre-release. The stable download stays 0.9.4. Try this one if you want the changes below and can report back. Data on an M.2 or USB drive ( 89) - In the app, Settings → Data location moves the host's identity, pairings and settings to the M.2 SSD or USB extended storage, and back. This data can survive a console reset there. After a reset, you can take over the folder again,…",
    "url": "https://github.com/Darkatek7/ProsperoSunshine/releases/tag/v1.0.0-rc.3",
-   "stars": 126,
+   "stars": 127,
    "score": 0.2
   },
   {
@@ -142,23 +157,8 @@
    "date": "2026-12-17T20:08:53Z",
    "notes": "PC5 2.6.3-test10 is the tenth test version of 2.6.3. It adds Share game results , which feeds the compatibility list automatically, and a switch to hide the Compatibility tab. It also has youss's fixes for Phantom Blade Zero , Attack on Titan 3 and games that make system calls directly, and programs now run as administrator. What's different from 2.6.3-test9: - Share game…",
    "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.3-test10",
-   "stars": 253,
+   "stars": 254,
    "score": 0.2
-  },
-  {
-   "id": "Cloudiny/totk-ps5-recomp@v0.1.14",
-   "kind": "new",
-   "repo": "Cloudiny/totk-ps5-recomp",
-   "cid": "",
-   "name": "totk-ps5-recomp",
-   "tag": "v0.1.14",
-   "pre": false,
-   "date": "2026-12-17T18:37:32Z",
-   "desc": "Native PlayStation 5 port & all-in-one Linux AppImage builder for Tears of the Kingdom (PPSA99199) — 1440p @ 120Hz, AMD FSR 3.1.5 Frame Gen, 38 PS5 Trophies, DualSense & GameBanana Mod Browser",
-   "notes": "What's New in v0.1.14 - Universal PS5RecompHub Compatibility (Fixes 14): - builder/wsl entry.py now reads PS5 UNIVERSAL WSL MARKER PATH / PS5 UNIVERSAL WSL MARKER dynamically inside dispatch() , passes through already-Linux paths without calling wslpath -u , and delegates directly to the AppImage's bundled CPython 3.13 (preventing Python 3.12 vs. 3.13 C-extension ABI…",
-   "stars": 16,
-   "url": "https://github.com/Cloudiny/totk-ps5-recomp",
-   "score": 2.84
   },
   {
    "id": "Press5elect/OGBox@v1.1.4",
@@ -185,7 +185,7 @@
    "date": "2026-12-17T16:43:48Z",
    "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimized for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows(WSL) - No copyrighted files included",
    "notes": "TLDR: Lossless Scaling frame generation, a smoother locked 30, and memory that no longer fills up over long sessions. The frozen Zora's Domain runs at about 30 fps instead of 16, the Ice Cavern no longer flickers, and the debug menu works on the PS5. Added - Lossless Scaling frame generation , now the preferred way to play, from your own Lossless.dll . It was heavily reworked…",
-   "stars": 209,
+   "stars": 213,
    "url": "https://github.com/rimidalv333/longshot-oberon",
    "score": 10.8
   },
@@ -200,8 +200,8 @@
    "date": "2026-12-16T20:57:02Z",
    "notes": "- PS5: add support for SELF decryption on firmware 14.23 - Fix file transfers and directory listings in active mode (PORT) - Fix hang when switching from active to passive mode in the same session - Only accept PORT addresses that belong to the connected client (prevents FTP bounce attacks) - Allow append command to create files that do not exist - Fix corrupted uploads…",
    "url": "https://github.com/ps5-payload-dev/ftpsrv/releases/tag/v0.23",
-   "stars": 269,
-   "score": 1.9
+   "stars": 270,
+   "score": 1.7
   },
   {
    "id": "cedsaill3/Launcher5@v2.5.22",
@@ -257,7 +257,7 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 658,
+   "stars": 660,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
    "score": 10.4
   },
@@ -315,7 +315,7 @@
    "notes": "- When the version list for \"Other versions\" can't be loaded, the dialog now says why: which step failed, the HTTP status and the curl result, for example \"page, timeout, HTTP 200, curl 28\". It doesn't make the list load more often, but a bug report now shows whether the catalog was slow or changed ( 38). - Every release now carries payloads.json next to the ELF. Adding…",
    "url": "https://github.com/knutwurst/ps5-patchdl/releases/tag/v0.3.17",
    "stars": 447,
-   "score": 2.6
+   "score": 1.0
   },
   {
    "id": "HSgod/Prism5@",
@@ -328,9 +328,9 @@
    "date": "2026-12-15T17:27:17Z",
    "desc": "Swap upscalers (FSR 3.1.6 / PSSR / BYO FSR 4 & DLSS K / Custom ML) and add 4K HDR x2/x3 FG on jailbroken PS5 [.elf]",
    "notes": "",
-   "stars": 58,
+   "stars": 73,
    "url": "https://github.com/HSgod/Prism5",
-   "score": 5.32
+   "score": 7.92
   },
   {
    "id": "lazyboy6791/PS5HomeScreenManager@v2.4",
@@ -358,8 +358,8 @@
    "date": "2026-12-14T15:24:34Z",
    "notes": "PS4 fixes - mounted PS4 .pkg on the M.2 drive ( /mnt/ext1 ) launches instead of failing with 0x80b2150f . - Below firmware 6.00, mounted PS4 pkg no longer call InstallAll, which made the system flag its app database as corrupted on 4.50 and 5.50. - PS4 games installed on extended storage show their name and icon, read from their own app.pkg when the console has no metadata for…",
    "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.5.1",
-   "stars": 773,
-   "score": 2.0
+   "stars": 774,
+   "score": 1.2
   },
   {
    "id": "elmonomalvad0/PortWorld-PS5@v1.0",
@@ -417,7 +417,7 @@
    "date": "2026-12-12T12:48:06Z",
    "notes": "New - Restore metadata from a file ( 88, 100). Workbench's Restore metadata has a field for the metadata link or file: a version XML, a manifest or a sc.pkg , as a URL or a file on this device. - Default output folder ( 106). Settings can set the folder Build writes to. - The PS5 payload's process is named ps5-dump-forge.elf instead of payload.elf . Fixes - Games with many…",
    "url": "https://github.com/quer3q/ps5-dump-forge/releases/tag/v0.6.4",
-   "stars": 702,
+   "stars": 704,
    "score": 1.4
   },
   {
@@ -431,8 +431,8 @@
    "date": "2026-12-12T05:05:25Z",
    "notes": "- 3D Audio over USB: captures the Tempest 3D Audio stream from uaudio0 when a USB headset or USB audio sink is selected - Falls back to Stereo when the USB device is unplugged and switches back to 3D Audio (USB) when it is plugged in again - Live Status shows the audio source: 3D Audio (USB) or Stereo - ESP32-S2 support for the USB audio sink, alongside ESP32-S3 - Web flasher…",
    "url": "https://github.com/X-F1REBALL-X/HearBridge-PS5/releases/tag/v1.5.0",
-   "stars": 318,
-   "score": 3.3
+   "stars": 319,
+   "score": 2.7
   },
   {
    "id": "MisterTemaki/fbneo-ps5@v2.5",
@@ -461,7 +461,7 @@
    "notes": "PS5-LiteJB v1.0.3 Speed & Responsiveness - Virtually instantaneous launch: Eliminated the post-jailbreak pause when staging payloads, making the transition from exploit completion to your payload chain or Payload Manager feel near-instant. Credit to rdmrocha for the launch method used here, from their ps5-webkit-autoloader implementation. Sorry for missing the attribution…",
    "stars": 260,
    "url": "https://github.com/Edigax/PS5-LiteJB",
-   "score": 10.6
+   "score": 10.0
   },
   {
    "id": "Marice/ps5-exporter@v0.3.2",
@@ -518,8 +518,8 @@
    "date": "2026-12-08T07:05:21Z",
    "notes": "What's Changed patch-web: keep UTF-8 bytes in HTML escaper (fixes non-ASCII patch names) by @CBOfeng in https://github.com/illusionyy/ps-patch-system/pull/39 Fix PS5 ShellCore hooks across firmware versions (1.xx-2.xx, 7.xx) by @drakmor in https://github.com/illusionyy/ps-patch-system/pull/43 patch-server: event log, socket retry, shorter shellcore wait by @mario-ttide in…",
    "url": "https://github.com/illusionyy/ps-patch-system/releases/tag/48007192576",
-   "stars": 534,
-   "score": 6.8
+   "stars": 536,
+   "score": 6.4
   },
   {
    "id": "gasb07/NeoEnabler@v0.8.0",
@@ -547,7 +547,7 @@
    "notes": "Chiral-FTP 1.3 [](https://github.com/Herbrax/chiral-ftp/releases/tag/v1.3) [](https://github.com/Herbrax/chiral-ftp/stargazers) Chiral-FTP now runs on the Nintendo Switch 2 , as homebrew from hbmenu under kaiHEN. That makes seven platforms: Windows, Mac, Linux, Android, Nintendo Switch, Nintendo Switch 2 and PS5. New: Nintendo Switch 2 - The whole app, as on the Switch: the…",
    "url": "https://github.com/Herbrax/Chiral-FTP/releases/tag/v1.3",
    "stars": 22,
-   "score": 2.7
+   "score": 2.5
   },
   {
    "id": "MisterTemaki/genplusgxPS5@v2.4.0",
@@ -574,9 +574,9 @@
    "date": "2026-12-06T18:15:24Z",
    "desc": "VI patches for PS5",
    "notes": "Patches Gore - Explosion dismemberment: explosions used to only sometimes take off an arm or a leg and most of the time the body just flies away whole. Now every explosion near a person blows arms, legs and heads off : rockets, grenades, cars blowing up. - Works on the living and on dead bodies , and together with Gore dead bodies . No criminal profile - Always Professional:…",
-   "stars": 1386,
+   "stars": 1388,
    "url": "https://github.com/ZiZc3/VI-Patch",
-   "score": 13.6
+   "score": 13.4
   },
   {
    "id": "MisterTemaki/snes9xPS5@v2.12",
@@ -646,9 +646,9 @@
    "date": "2026-12-03T21:30:38Z",
    "desc": "Run Linux on PS5: loader, kernel patches and image builder. 13.60 Pro (Viola) and 9.60 Oberon support.",
    "notes": "13.60 Pro / 9.60 Oberon Loader covering every firmware from 8.00 to 13.60, on the base console and the PS5 Pro, plus a bootable Ubuntu 26.04 image built for the Pro. Firmware text 7.00 7.01 7.20 7.40 7.60 7.61 8.00 8.20 8.40 8.60 9.00 9.20 9.40 9.60 11.60 13.00 13.20 13.60 13.60 on the Pro and 9.60 on Oberon are the additions in this build. 13.60 Pro The Pro's DDR5 is exposed…",
-   "stars": 7,
+   "stars": 8,
    "url": "https://github.com/soniciso1/ps5-linux",
-   "score": 4.28
+   "score": 4.52
   },
   {
    "id": "diyforfun/ps5-cn-home@v0.3.0",
@@ -691,7 +691,7 @@
    "notes": "After updating, check your autoload settings. If a payload manager or autoloader starts Tailscale with the console, make sure it starts the new version, or the old one comes back after a restart. The easy way: keep that copy under a fixed name such as tailscale.elf and save the new release over it, or name its path under Payload file to keep up to date in the settings so the…",
    "url": "https://github.com/holdmysocks/ps5-tailscale/releases/tag/v0.7.6",
    "stars": 98,
-   "score": 1.2
+   "score": 1.0
   },
   {
    "id": "jamesst20/ps5-y2jb-installer@v1.4.1",
@@ -705,7 +705,7 @@
    "notes": "Full Changelog : https://github.com/jamesst20/ps5-y2jb-installer/compare/v1.4.0...v1.4.1 Changed - The fake-sign-in payload ( np-fake-signin-ps5.elf v1.4) now ships with the application instead of being downloaded from etawen.dev, whose release links sit behind a Cloudflare challenge that made the download fail for many users.",
    "url": "https://github.com/jamesst20/ps5-y2jb-installer/releases/tag/v1.4.1",
    "stars": 243,
-   "score": 1.2
+   "score": 1.0
   },
   {
    "id": "voidfnc/ps5apple@v0.1.2",
@@ -776,8 +776,8 @@
    "date": "2026-11-29T13:48:48Z",
    "notes": "PS5SX2 2.62 (build vk-285-355) - Performance improvements: up to 10% faster in our tests. - NFS shares list their games again (broken in 2.60 and 2.61), and a game on a share can get a home screen tile. - Up to 86 home screen game tiles (was 10). Restart the console once after updating, so the new disc helper (171r) runs. - New settings: Shelf at 120 Hz (settings for all…",
    "url": "https://github.com/Swordpdf/PS5SX2/releases/tag/vk-285-355",
-   "stars": 1746,
-   "score": 1.0
+   "stars": 1747,
+   "score": 1.2
   },
   {
    "id": "grzegorz2047/TrinityXSX@v0.2.21",
@@ -792,7 +792,7 @@
    "notes": "Highlights - Semi-transparent in-game toast notifications (Vulkan + GDI) [console] - Non-blocking 560x54 dark-glass notification pills in the top-right corner with smooth fade-in / fade-out and color-coded accent stripes ( mint , amber , coral ). - Universal PS5 Vulkan overlay in win32u.prx (Wine patch 0992 ) covering DX9/10/11 (DXVK), DX12 (vkd3d-proton), Xbox Series (XCL),…",
    "stars": 6,
    "url": "https://github.com/grzegorz2047/TrinityXSX",
-   "score": 4.44
+   "score": 4.24
   },
   {
    "id": "mihawk-99/PS5_MihawkOS@v10.0.0-alpha-10",
@@ -806,7 +806,7 @@
    "notes": "MihawkOS v10.0.0-alpha-10 Tested on a standard PS5 (firmware 13.60). PS5 Pro (10.01) verification remains pending. Highlights - Native 1440p & 4K Game Resolution Output ( 65 ) - Select 1080p ( 1920×1080 ), 1440p ( 2560×1440 ), or 4K ( 3840×2160 ) globally in Settings, per-game in Options, or via the WebUI (localized across all 10 languages), with automatic graceful fallback to…",
    "url": "https://github.com/mihawk-99/PS5_MihawkOS/releases/tag/v10.0.0-alpha-10",
    "stars": 427,
-   "score": 5.2
+   "score": 5.0
   },
   {
    "id": "folksheesh/PS-5-Emulator@1.4.2",
@@ -835,7 +835,7 @@
    "notes": "Storage that the console reported as Other and never gave back: packages staged by the web installer could stay on disk forever, invisible to the user. Fixed - Staged PKGs are removed when an install fails, not only when it succeeds. Packages uploaded from the web UI land in /data/zftpd/pkg/ , a directory nobody browses. On PS5 they were deleted only after a successful…",
    "url": "https://github.com/seregonwar/zftpd/releases/tag/v1.7.1",
    "stars": 157,
-   "score": 1.2
+   "score": 1.0
   },
   {
    "id": "bornaradusin/Emby5@1.3.6",
@@ -849,7 +849,7 @@
    "notes": "What's new Continue Watching, Next Up and Latest on Emby 4.10 and later - On Emby Server 4.10 and later (4.11 included), Home showed only My List and your libraries: Emby keeps its home screen as a new list of sections, which Emby5 didn't read, and the older layout it read instead was out of date. Emby5 now reads the new list, so Home follows the order you set on your server,…",
    "url": "https://github.com/bornaradusin/Emby5/releases/tag/1.3.6",
    "stars": 15,
-   "score": 1.2
+   "score": 1.0
   },
   {
    "id": "mushidani/XMB5@v1.0-beta",
@@ -882,20 +882,6 @@
    "score": 4.24
   },
   {
-   "id": "mihawk/PS5_Lichii@v0.2.0",
-   "kind": "update",
-   "repo": "mihawk/PS5_Lichii",
-   "cid": "lichii",
-   "name": "PS5 Lichii",
-   "tag": "v0.2.0",
-   "pre": true,
-   "date": "2026-11-23T00:39:59+01:00",
-   "notes": "PS5 Lichii is a passion project, not a piracy project. No games, firmware, keys or saves are included, and they never will be. Use only backups of games you own, and firmware and keys dumped from hardware you own. Second release of PS5 Lichii, a port of Lichii to the PlayStation 5 for consoles that run homebrew. Tuned on a PS5 Pro. Still early: expect crashes, slow scenes and…",
-   "url": "https://codeberg.org/mihawk/PS5_Lichii/releases/tag/v0.2.0",
-   "stars": 3,
-   "score": 1.5
-  },
-  {
    "id": "mihawk-99/PS5_RetroArch@v4.7.0-beta-4",
    "kind": "update",
    "repo": "mihawk-99/PS5_RetroArch",
@@ -907,7 +893,7 @@
    "notes": "PS5 RetroArch-v4.7.0-beta-4 Four fixes from your reports, and achievements now make a sound. PS5 RetroArch is a passion project, not a piracy project. It exists so you can play the games you own on the console you own. - Piracy is not condoned. - No games, BIOS files, console firmware or decryption keys are included, and they never will be. - Use only legally obtained backups…",
    "url": "https://github.com/mihawk-99/PS5_RetroArch/releases/tag/v4.7.0-beta-4",
    "stars": 477,
-   "score": 2.7
+   "score": 2.5
   },
   {
    "id": "ramalhoboss/XPS5@v1.1.0",
@@ -1037,8 +1023,8 @@
    "date": "2026-11-14T20:27:59Z",
    "notes": "Orbit Play 0.8.1 (Beta) Orbit Play is a free, open-source Remote Play app for jailbroken PS5s on Mac, Windows and Linux. Stream without a PSN sign-in, including from offline PS5 accounts that have never been linked to PSN. Account setup, the account ID, the Remote Play PIN, pairing and streaming all happen in one desktop app, so there's no base64 account-ID conversion, PIN…",
    "url": "https://github.com/saawant12/orbit-play-ps5/releases/tag/v0.8.1",
-   "stars": 76,
-   "score": 1.0
+   "stars": 77,
+   "score": 1.2
   },
   {
    "id": "gasb07/ps4mount@v0.8.0",
@@ -1052,7 +1038,7 @@
    "notes": "What's new Your pkgs stay where you put them - PS4Mount no longer moves anything on your drive. Games, updates and add-ons are used from the folder they are in, in any folder of the drive, with any file name. - Each drive is read once when it is connected, and each pkg is read only once. Games are grouped with their own updates and add-ons on their own. - Libraries organized…",
    "url": "https://github.com/gasb07/ps4mount/releases/tag/v0.8.0",
    "stars": 267,
-   "score": 2.9
+   "score": 2.5
   },
   {
    "id": "premohq/PS5-ECAM@es-de-1",
@@ -1135,8 +1121,8 @@
    "date": "2026-11-09T08:20:23Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-43728af2e639fecb8a7af1cd68c29820a40de973",
-   "stars": 3576,
-   "score": 6.6
+   "stars": 3579,
+   "score": 5.6
   },
   {
    "id": "drakmor/ShadowMountPlus@1.7beta12",
@@ -1150,7 +1136,7 @@
    "notes": "- Introduced configuration format v2, with separate config.ini and profiles.ini, automatic migration, and runtime reloads. - Improved mount and launch recovery, including safer cleanup of sandbox layers and handling for M.2 storage. - Made library scans more resilient to inaccessible folders and source changes. - Improved metadata and filename handling for PS4 trophies, sce…",
    "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta12",
    "stars": 1762,
-   "score": 1.4
+   "score": 1.0
   }
  ],
  "hot": [
@@ -1186,10 +1172,6 @@
  "hist": {
   "bornaradusin/pc5": [
    [
-    "2026-12-11",
-    225
-   ],
-   [
     "2026-12-12",
     231
    ],
@@ -1216,13 +1198,13 @@
    [
     "2026-12-18",
     253
+   ],
+   [
+    "2026-12-19",
+    254
    ]
   ],
   "fthdgn-gh/alembic": [
-   [
-    "2026-12-11",
-    94
-   ],
    [
     "2026-12-12",
     95
@@ -1250,13 +1232,13 @@
    [
     "2026-12-18",
     100
+   ],
+   [
+    "2026-12-19",
+    100
    ]
   ],
   "bps2414/lineup": [
-   [
-    "2026-12-11",
-    23
-   ],
    [
     "2026-12-12",
     23
@@ -1284,13 +1266,13 @@
    [
     "2026-12-18",
     23
+   ],
+   [
+    "2026-12-19",
+    23
    ]
   ],
   "vivalavent/ps5-bazzite-deck": [
-   [
-    "2026-12-11",
-    674
-   ],
    [
     "2026-12-12",
     676
@@ -1318,13 +1300,13 @@
    [
     "2026-12-18",
     684
+   ],
+   [
+    "2026-12-19",
+    686
    ]
   ],
   "mistertemaki/fbneo-ps5": [
-   [
-    "2026-12-11",
-    21
-   ],
    [
     "2026-12-12",
     21
@@ -1352,13 +1334,13 @@
    [
     "2026-12-18",
     22
+   ],
+   [
+    "2026-12-19",
+    22
    ]
   ],
   "zizc3/vlc": [
-   [
-    "2026-12-11",
-    81
-   ],
    [
     "2026-12-12",
     81
@@ -1386,13 +1368,13 @@
    [
     "2026-12-18",
     84
+   ],
+   [
+    "2026-12-19",
+    84
    ]
   ],
   "zizc3/xpsemu": [
-   [
-    "2026-12-11",
-    225
-   ],
    [
     "2026-12-12",
     225
@@ -1420,13 +1402,13 @@
    [
     "2026-12-18",
     226
+   ],
+   [
+    "2026-12-19",
+    226
    ]
   ],
   "quer3q/ps5-dump-forge": [
-   [
-    "2026-12-11",
-    683
-   ],
    [
     "2026-12-12",
     686
@@ -1454,13 +1436,13 @@
    [
     "2026-12-18",
     702
+   ],
+   [
+    "2026-12-19",
+    704
    ]
   ],
   "elripalda/gta4-ps5": [
-   [
-    "2026-12-11",
-    122
-   ],
    [
     "2026-12-12",
     122
@@ -1488,13 +1470,13 @@
    [
     "2026-12-18",
     123
+   ],
+   [
+    "2026-12-19",
+    123
    ]
   ],
   "streetpea/chiaki-ng": [
-   [
-    "2026-12-11",
-    3521
-   ],
    [
     "2026-12-12",
     3527
@@ -1522,13 +1504,13 @@
    [
     "2026-12-18",
     3576
+   ],
+   [
+    "2026-12-19",
+    3579
    ]
   ],
   "aarvsn/ps5droid": [
-   [
-    "2026-12-11",
-    89
-   ],
    [
     "2026-12-12",
     89
@@ -1556,13 +1538,13 @@
    [
     "2026-12-18",
     96
+   ],
+   [
+    "2026-12-19",
+    96
    ]
   ],
   "notmaj0r/prosperomgr": [
-   [
-    "2026-12-11",
-    418
-   ],
    [
     "2026-12-12",
     419
@@ -1590,13 +1572,13 @@
    [
     "2026-12-18",
     422
+   ],
+   [
+    "2026-12-19",
+    422
    ]
   ],
   "ps5-payload-dev/ftpsrv": [
-   [
-    "2026-12-11",
-    259
-   ],
    [
     "2026-12-12",
     261
@@ -1624,13 +1606,13 @@
    [
     "2026-12-18",
     269
+   ],
+   [
+    "2026-12-19",
+    270
    ]
   ],
   "drakmor/shadowmountplus": [
-   [
-    "2026-12-11",
-    1732
-   ],
    [
     "2026-12-12",
     1734
@@ -1658,13 +1640,13 @@
    [
     "2026-12-18",
     1762
+   ],
+   [
+    "2026-12-19",
+    1762
    ]
   ],
   "x1nons/prefbar": [
-   [
-    "2026-12-11",
-    179
-   ],
    [
     "2026-12-12",
     180
@@ -1692,13 +1674,13 @@
    [
     "2026-12-18",
     187
+   ],
+   [
+    "2026-12-19",
+    187
    ]
   ],
   "mihawk-99/ps5_mihawkos": [
-   [
-    "2026-12-11",
-    423
-   ],
    [
     "2026-12-12",
     423
@@ -1726,47 +1708,13 @@
    [
     "2026-12-18",
     427
-   ]
-  ],
-  "nothavocc/ps5-hwcon-gui": [
-   [
-    "2026-12-01",
-    12
    ],
    [
-    "2026-12-02",
-    12
-   ],
-   [
-    "2026-12-03",
-    12
-   ],
-   [
-    "2026-12-04",
-    12
-   ],
-   [
-    "2026-12-05",
-    12
-   ],
-   [
-    "2026-12-06",
-    12
-   ],
-   [
-    "2026-12-07",
-    12
-   ],
-   [
-    "2026-12-08",
-    12
+    "2026-12-19",
+    427
    ]
   ],
   "swordpdf/ps5sx2": [
-   [
-    "2026-12-11",
-    1741
-   ],
    [
     "2026-12-12",
     1741
@@ -1794,13 +1742,13 @@
    [
     "2026-12-18",
     1746
+   ],
+   [
+    "2026-12-19",
+    1747
    ]
   ],
   "gasb07/ps4mount": [
-   [
-    "2026-12-11",
-    264
-   ],
    [
     "2026-12-12",
     267
@@ -1828,13 +1776,13 @@
    [
     "2026-12-18",
     267
+   ],
+   [
+    "2026-12-19",
+    267
    ]
   ],
   "holdmysocks/ps5-tailscale": [
-   [
-    "2026-12-11",
-    95
-   ],
    [
     "2026-12-12",
     95
@@ -1861,6 +1809,10 @@
    ],
    [
     "2026-12-18",
+    98
+   ],
+   [
+    "2026-12-19",
     98
    ]
   ],
@@ -1900,10 +1852,6 @@
   ],
   "elripalda/porpoise-dolphin-emulator-for-ps5": [
    [
-    "2026-12-11",
-    266
-   ],
-   [
     "2026-12-12",
     266
    ],
@@ -1930,47 +1878,13 @@
    [
     "2026-12-18",
     266
-   ]
-  ],
-  "disco-trooper/hush": [
-   [
-    "2026-12-01",
-    17
    ],
    [
-    "2026-12-02",
-    23
-   ],
-   [
-    "2026-12-03",
-    26
-   ],
-   [
-    "2026-12-04",
-    26
-   ],
-   [
-    "2026-12-05",
-    26
-   ],
-   [
-    "2026-12-06",
-    29
-   ],
-   [
-    "2026-12-07",
-    31
-   ],
-   [
-    "2026-12-08",
-    34
+    "2026-12-19",
+    266
    ]
   ],
   "herbrax/chiral-ftp": [
-   [
-    "2026-12-11",
-    18
-   ],
    [
     "2026-12-12",
     18
@@ -1998,13 +1912,13 @@
    [
     "2026-12-18",
     22
+   ],
+   [
+    "2026-12-19",
+    22
    ]
   ],
   "gasb07/neoenabler": [
-   [
-    "2026-12-11",
-    276
-   ],
    [
     "2026-12-12",
     279
@@ -2032,13 +1946,13 @@
    [
     "2026-12-18",
     284
+   ],
+   [
+    "2026-12-19",
+    284
    ]
   ],
   "knutwurst/ps5-patchdl": [
-   [
-    "2026-12-11",
-    383
-   ],
    [
     "2026-12-12",
     386
@@ -2066,13 +1980,13 @@
    [
     "2026-12-18",
     447
+   ],
+   [
+    "2026-12-19",
+    447
    ]
   ],
   "saawant12/orbit-play-ps5": [
-   [
-    "2026-12-11",
-    71
-   ],
    [
     "2026-12-12",
     72
@@ -2100,6 +2014,10 @@
    [
     "2026-12-18",
     76
+   ],
+   [
+    "2026-12-19",
+    77
    ]
   ],
   "kvaps/prosperoweb": [
@@ -2138,10 +2056,6 @@
   ],
   "bornaradusin/emby5": [
    [
-    "2026-12-11",
-    14
-   ],
-   [
     "2026-12-12",
     14
    ],
@@ -2167,6 +2081,10 @@
    ],
    [
     "2026-12-18",
+    15
+   ],
+   [
+    "2026-12-19",
     15
    ]
   ],
@@ -2240,10 +2158,6 @@
   ],
   "press5elect/crux2": [
    [
-    "2026-12-11",
-    31
-   ],
-   [
     "2026-12-12",
     31
    ],
@@ -2269,15 +2183,15 @@
    ],
    [
     "2026-12-18",
+    32
+   ],
+   [
+    "2026-12-19",
     32
    ]
   ],
   "press5elect/psswanstation": [
    [
-    "2026-12-11",
-    42
-   ],
-   [
     "2026-12-12",
     42
    ],
@@ -2304,13 +2218,13 @@
    [
     "2026-12-18",
     42
+   ],
+   [
+    "2026-12-19",
+    42
    ]
   ],
   "press5elect/psflycast": [
-   [
-    "2026-12-11",
-    42
-   ],
    [
     "2026-12-12",
     42
@@ -2338,13 +2252,13 @@
    [
     "2026-12-18",
     45
+   ],
+   [
+    "2026-12-19",
+    45
    ]
   ],
   "mistertemaki/snes9xps5": [
-   [
-    "2026-12-11",
-    68
-   ],
    [
     "2026-12-12",
     68
@@ -2371,6 +2285,10 @@
    ],
    [
     "2026-12-18",
+    68
+   ],
+   [
+    "2026-12-19",
     68
    ]
   ],
@@ -2510,45 +2428,7 @@
     256
    ]
   ],
-  "griches/jamespond2robocodrecomp": [
-   [
-    "2026-12-01",
-    29
-   ],
-   [
-    "2026-12-02",
-    29
-   ],
-   [
-    "2026-12-03",
-    29
-   ],
-   [
-    "2026-12-04",
-    29
-   ],
-   [
-    "2026-12-05",
-    29
-   ],
-   [
-    "2026-12-06",
-    29
-   ],
-   [
-    "2026-12-07",
-    29
-   ],
-   [
-    "2026-12-08",
-    29
-   ]
-  ],
   "seregonwar/zftpd": [
-   [
-    "2026-12-11",
-    155
-   ],
    [
     "2026-12-12",
     155
@@ -2576,13 +2456,13 @@
    [
     "2026-12-18",
     157
+   ],
+   [
+    "2026-12-19",
+    157
    ]
   ],
   "premohq/ps5-ecam": [
-   [
-    "2026-12-11",
-    563
-   ],
    [
     "2026-12-12",
     563
@@ -2610,13 +2490,13 @@
    [
     "2026-12-18",
     573
+   ],
+   [
+    "2026-12-19",
+    573
    ]
   ],
   "mistertemaki/genplusgxps5": [
-   [
-    "2026-12-11",
-    15
-   ],
    [
     "2026-12-12",
     15
@@ -2644,47 +2524,13 @@
    [
     "2026-12-18",
     15
-   ]
-  ],
-  "mistertemaki/beetlepceps5": [
-   [
-    "2026-12-01",
-    3
    ],
    [
-    "2026-12-02",
-    3
-   ],
-   [
-    "2026-12-03",
-    3
-   ],
-   [
-    "2026-12-04",
-    3
-   ],
-   [
-    "2026-12-05",
-    3
-   ],
-   [
-    "2026-12-06",
-    3
-   ],
-   [
-    "2026-12-07",
-    3
-   ],
-   [
-    "2026-12-08",
-    3
+    "2026-12-19",
+    15
    ]
   ],
   "itsblurf/bfpilot": [
-   [
-    "2026-12-03",
-    72
-   ],
    [
     "2026-12-04",
     72
@@ -2712,13 +2558,13 @@
    [
     "2026-12-18",
     74
+   ],
+   [
+    "2026-12-19",
+    74
    ]
   ],
   "ps5-payload-dev/elfldr": [
-   [
-    "2026-12-11",
-    214
-   ],
    [
     "2026-12-12",
     215
@@ -2746,13 +2592,13 @@
    [
     "2026-12-18",
     218
+   ],
+   [
+    "2026-12-19",
+    218
    ]
   ],
   "mihawk-99/ps5_retroarch": [
-   [
-    "2026-12-11",
-    474
-   ],
    [
     "2026-12-12",
     475
@@ -2779,15 +2625,15 @@
    ],
    [
     "2026-12-18",
+    477
+   ],
+   [
+    "2026-12-19",
     477
    ]
   ],
   "marice/ps5-exporter": [
    [
-    "2026-12-11",
-    15
-   ],
-   [
     "2026-12-12",
     15
    ],
@@ -2813,15 +2659,15 @@
    ],
    [
     "2026-12-18",
+    16
+   ],
+   [
+    "2026-12-19",
     16
    ]
   ],
   "02dnot/jelly5": [
    [
-    "2026-12-11",
-    64
-   ],
-   [
     "2026-12-12",
     64
    ],
@@ -2848,13 +2694,13 @@
    [
     "2026-12-18",
     64
+   ],
+   [
+    "2026-12-19",
+    64
    ]
   ],
   "jamesst20/ps5-y2jb-installer": [
-   [
-    "2026-12-11",
-    236
-   ],
    [
     "2026-12-12",
     236
@@ -2882,13 +2728,13 @@
    [
     "2026-12-18",
     243
+   ],
+   [
+    "2026-12-19",
+    243
    ]
   ],
   "x-f1reball-x/hearbridge-ps5": [
-   [
-    "2026-12-11",
-    255
-   ],
    [
     "2026-12-12",
     259
@@ -2916,13 +2762,13 @@
    [
     "2026-12-18",
     318
+   ],
+   [
+    "2026-12-19",
+    319
    ]
   ],
   "sub0x00001/octet": [
-   [
-    "2026-12-11",
-    25
-   ],
    [
     "2026-12-12",
     25
@@ -2949,15 +2795,15 @@
    ],
    [
     "2026-12-18",
+    26
+   ],
+   [
+    "2026-12-19",
     26
    ]
   ],
   "press5elect/ogbox": [
    [
-    "2026-12-11",
-    20
-   ],
-   [
     "2026-12-12",
     20
    ],
@@ -2984,13 +2830,13 @@
    [
     "2026-12-18",
     20
+   ],
+   [
+    "2026-12-19",
+    20
    ]
   ],
   "heydemoura/ps5_longshot": [
-   [
-    "2026-12-11",
-    287
-   ],
    [
     "2026-12-12",
     286
@@ -3018,13 +2864,13 @@
    [
     "2026-12-18",
     285
+   ],
+   [
+    "2026-12-19",
+    285
    ]
   ],
   "grimmtroll2285-dot/titan": [
-   [
-    "2026-12-11",
-    6
-   ],
    [
     "2026-12-12",
     6
@@ -3051,15 +2897,15 @@
    ],
    [
     "2026-12-18",
+    6
+   ],
+   [
+    "2026-12-19",
     6
    ]
   ],
   "seregonwar/pbs-payload": [
    [
-    "2026-12-11",
-    52
-   ],
-   [
     "2026-12-12",
     52
    ],
@@ -3086,13 +2932,13 @@
    [
     "2026-12-18",
     53
+   ],
+   [
+    "2026-12-19",
+    53
    ]
   ],
   "zizc3/liveshell": [
-   [
-    "2026-12-11",
-    230
-   ],
    [
     "2026-12-12",
     231
@@ -3120,13 +2966,13 @@
    [
     "2026-12-18",
     234
+   ],
+   [
+    "2026-12-19",
+    234
    ]
   ],
   "folksheesh/ps-5-emulator": [
-   [
-    "2026-12-11",
-    61
-   ],
    [
     "2026-12-12",
     61
@@ -3154,13 +3000,13 @@
    [
     "2026-12-18",
     61
+   ],
+   [
+    "2026-12-19",
+    61
    ]
   ],
   "rimidalv333/longshot-oberon": [
-   [
-    "2026-12-11",
-    163
-   ],
    [
     "2026-12-12",
     165
@@ -3188,13 +3034,13 @@
    [
     "2026-12-18",
     209
+   ],
+   [
+    "2026-12-19",
+    213
    ]
   ],
   "darkatek7/prosperosunshine": [
-   [
-    "2026-12-11",
-    109
-   ],
    [
     "2026-12-12",
     111
@@ -3222,13 +3068,13 @@
    [
     "2026-12-18",
     126
+   ],
+   [
+    "2026-12-19",
+    127
    ]
   ],
   "abrocoma/ps5-cachyos": [
-   [
-    "2026-12-11",
-    110
-   ],
    [
     "2026-12-12",
     111
@@ -3256,13 +3102,13 @@
    [
     "2026-12-18",
     114
+   ],
+   [
+    "2026-12-19",
+    114
    ]
   ],
   "quer3q/kraken-mount": [
-   [
-    "2026-12-11",
-    751
-   ],
    [
     "2026-12-12",
     756
@@ -3290,6 +3136,10 @@
    [
     "2026-12-18",
     773
+   ],
+   [
+    "2026-12-19",
+    774
    ]
   ],
   "mihawk/ps5_lichii": [
@@ -3328,10 +3178,6 @@
   ],
   "ramalhoboss/xps5": [
    [
-    "2026-12-11",
-    6
-   ],
-   [
     "2026-12-12",
     6
    ],
@@ -3357,15 +3203,15 @@
    ],
    [
     "2026-12-18",
+    6
+   ],
+   [
+    "2026-12-19",
     6
    ]
   ],
   "lineage-shell/lineage-ps1-for-ps5": [
    [
-    "2026-12-11",
-    8
-   ],
-   [
     "2026-12-12",
     8
    ],
@@ -3391,15 +3237,15 @@
    ],
    [
     "2026-12-18",
+    8
+   ],
+   [
+    "2026-12-19",
     8
    ]
   ],
   "lineage-shell/lineage-ps2-for-ps5": [
    [
-    "2026-12-11",
-    10
-   ],
-   [
     "2026-12-12",
     10
    ],
@@ -3425,15 +3271,15 @@
    ],
    [
     "2026-12-18",
+    11
+   ],
+   [
+    "2026-12-19",
     11
    ]
   ],
   "vampinity/greenhatboy": [
    [
-    "2026-12-11",
-    7
-   ],
-   [
     "2026-12-12",
     7
    ],
@@ -3460,13 +3306,13 @@
    [
     "2026-12-18",
     7
+   ],
+   [
+    "2026-12-19",
+    7
    ]
   ],
   "cobanov/ps5lm": [
-   [
-    "2026-12-11",
-    918
-   ],
    [
     "2026-12-12",
     920
@@ -3493,6 +3339,10 @@
    ],
    [
     "2026-12-18",
+    933
+   ],
+   [
+    "2026-12-19",
     933
    ]
   ],
@@ -3532,10 +3382,6 @@
   ],
   "niakw/nanodns-encore": [
    [
-    "2026-12-11",
-    37
-   ],
-   [
     "2026-12-12",
     38
    ],
@@ -3562,13 +3408,13 @@
    [
     "2026-12-18",
     41
+   ],
+   [
+    "2026-12-19",
+    41
    ]
   ],
   "cloudiny/totk-ps5-recomp": [
-   [
-    "2026-12-11",
-    6
-   ],
    [
     "2026-12-12",
     7
@@ -3596,6 +3442,10 @@
    [
     "2026-12-18",
     16
+   ],
+   [
+    "2026-12-19",
+    18
    ]
   ],
   "liweili/ps5-toolkit": [
@@ -3634,10 +3484,6 @@
   ],
   "elmonomalvad0/portworld-ps5": [
    [
-    "2026-12-11",
-    166
-   ],
-   [
     "2026-12-12",
     168
    ],
@@ -3664,13 +3510,13 @@
    [
     "2026-12-18",
     192
+   ],
+   [
+    "2026-12-19",
+    192
    ]
   ],
   "cloudiny/dkb-ps5-recomp": [
-   [
-    "2026-12-04",
-    75
-   ],
    [
     "2026-12-05",
     78
@@ -3698,13 +3544,13 @@
    [
     "2026-12-18",
     16
+   ],
+   [
+    "2026-12-19",
+    17
    ]
   ],
   "lilpez/lpz-framegen": [
-   [
-    "2026-12-11",
-    627
-   ],
    [
     "2026-12-12",
     632
@@ -3732,13 +3578,13 @@
    [
     "2026-12-18",
     658
+   ],
+   [
+    "2026-12-19",
+    660
    ]
   ],
   "diyforfun/sono-ps5": [
-   [
-    "2026-12-11",
-    18
-   ],
    [
     "2026-12-12",
     19
@@ -3765,15 +3611,15 @@
    ],
    [
     "2026-12-18",
+    20
+   ],
+   [
+    "2026-12-19",
     20
    ]
   ],
   "diyforfun/ps5-cn-home": [
    [
-    "2026-12-11",
-    43
-   ],
-   [
     "2026-12-12",
     45
    ],
@@ -3799,15 +3645,15 @@
    ],
    [
     "2026-12-18",
+    47
+   ],
+   [
+    "2026-12-19",
     47
    ]
   ],
   "voidfnc/ps5apple": [
    [
-    "2026-12-11",
-    10
-   ],
-   [
     "2026-12-12",
     10
    ],
@@ -3833,15 +3679,15 @@
    ],
    [
     "2026-12-18",
+    10
+   ],
+   [
+    "2026-12-19",
     10
    ]
   ],
   "diyforfun/bluev_cn": [
    [
-    "2026-12-11",
-    12
-   ],
-   [
     "2026-12-12",
     13
    ],
@@ -3867,15 +3713,15 @@
    ],
    [
     "2026-12-18",
+    14
+   ],
+   [
+    "2026-12-19",
     14
    ]
   ],
   "mushidani/xmb5": [
    [
-    "2026-12-11",
-    44
-   ],
-   [
     "2026-12-12",
     44
    ],
@@ -3902,13 +3748,13 @@
    [
     "2026-12-18",
     45
+   ],
+   [
+    "2026-12-19",
+    45
    ]
   ],
   "swordpdf/ps5-mvfg": [
-   [
-    "2026-12-11",
-    755
-   ],
    [
     "2026-12-12",
     764
@@ -3936,13 +3782,13 @@
    [
     "2026-12-18",
     810
+   ],
+   [
+    "2026-12-19",
+    810
    ]
   ],
   "ramalhoboss/browserps5": [
-   [
-    "2026-12-10",
-    59
-   ],
    [
     "2026-12-11",
     59
@@ -3969,6 +3815,10 @@
    ],
    [
     "2026-12-18",
+    59
+   ],
+   [
+    "2026-12-19",
     59
    ]
   ],
@@ -4004,10 +3854,6 @@
   ],
   "niakw/nanofirewall-encore": [
    [
-    "2026-12-11",
-    36
-   ],
-   [
     "2026-12-12",
     37
    ],
@@ -4034,13 +3880,13 @@
    [
     "2026-12-18",
     38
+   ],
+   [
+    "2026-12-19",
+    38
    ]
   ],
   "zizc3/vi-patch": [
-   [
-    "2026-12-11",
-    1324
-   ],
    [
     "2026-12-12",
     1334
@@ -4068,6 +3914,10 @@
    [
     "2026-12-18",
     1386
+   ],
+   [
+    "2026-12-19",
+    1388
    ]
   ],
   "b4ckd0orl/davinci-core": [
@@ -4098,10 +3948,6 @@
   ],
   "soniciso1/ps5-linux": [
    [
-    "2026-12-11",
-    6
-   ],
-   [
     "2026-12-12",
     6
    ],
@@ -4128,13 +3974,13 @@
    [
     "2026-12-18",
     7
+   ],
+   [
+    "2026-12-19",
+    8
    ]
   ],
   "edigax/ps5-litejb": [
-   [
-    "2026-12-11",
-    217
-   ],
    [
     "2026-12-12",
     224
@@ -4162,13 +4008,13 @@
    [
     "2026-12-18",
     260
+   ],
+   [
+    "2026-12-19",
+    260
    ]
   ],
   "illusionyy/ps-patch-system": [
-   [
-    "2026-12-11",
-    516
-   ],
    [
     "2026-12-12",
     517
@@ -4196,13 +4042,13 @@
    [
     "2026-12-18",
     534
+   ],
+   [
+    "2026-12-19",
+    536
    ]
   ],
   "grzegorz2047/trinityxsx": [
-   [
-    "2026-12-11",
-    5
-   ],
    [
     "2026-12-12",
     5
@@ -4230,13 +4076,13 @@
    [
     "2026-12-18",
     6
+   ],
+   [
+    "2026-12-19",
+    6
    ]
   ],
   "geodox/ps5-discord-ng": [
-   [
-    "2026-12-11",
-    75
-   ],
    [
     "2026-12-12",
     77
@@ -4264,13 +4110,13 @@
    [
     "2026-12-18",
     125
+   ],
+   [
+    "2026-12-19",
+    126
    ]
   ],
   "thenayr/vivr": [
-   [
-    "2026-12-11",
-    59
-   ],
    [
     "2026-12-12",
     59
@@ -4298,6 +4144,10 @@
    [
     "2026-12-18",
     76
+   ],
+   [
+    "2026-12-19",
+    76
    ]
   ],
   "cloudiny/hwai-ps5-recomp": [
@@ -4307,10 +4157,6 @@
    ]
   ],
   "kh-mitya/ghostcontrol-8bitdo": [
-   [
-    "2026-12-11",
-    10
-   ],
    [
     "2026-12-12",
     10
@@ -4338,6 +4184,10 @@
    [
     "2026-12-18",
     12
+   ],
+   [
+    "2026-12-19",
+    12
    ]
   ],
   "cedsaill3/launcher5": [
@@ -4363,6 +4213,10 @@
    ],
    [
     "2026-12-18",
+    34
+   ],
+   [
+    "2026-12-19",
     34
    ]
   ],
@@ -4400,6 +4254,10 @@
    [
     "2026-12-18",
     22
+   ],
+   [
+    "2026-12-19",
+    22
    ]
   ],
   "hsgod/prism5": [
@@ -4410,6 +4268,10 @@
    [
     "2026-12-18",
     58
+   ],
+   [
+    "2026-12-19",
+    73
    ]
   ]
  },
@@ -5889,10 +5751,6 @@
   "zx0cf1/retropapaps5-beta": [
    "v1.1.44b",
    "2026-08-27T22:36:08Z"
-  ],
-  "mihawk/ps5_lichii": [
-   "v0.2.0",
-   "2026-11-23T00:39:59+01:00"
   ]
  },
  "relx": {
