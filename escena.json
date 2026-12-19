@@ -1,7 +1,50 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-19T12:01:12Z",
+ "updated": "2026-12-19T17:02:16Z",
  "items": [
+  {
+   "id": "MotoSquid/PS5-14.00-Debug-Menu@14.00-elfldr-payload-init",
+   "kind": "new",
+   "repo": "MotoSquid/PS5-14.00-Debug-Menu",
+   "cid": "",
+   "name": "PS5-14.00-Debug-Menu",
+   "tag": "14.00-elfldr-payload-init",
+   "pre": false,
+   "date": "2026-12-19T14:23:36Z",
+   "desc": "PS5 14.00: Debug Settings physical write, kernel R/W, unsigned JIT/ELF64 loader, real AniketosHEN/elfldr payload init with real payload args. Evidence + how-to.",
+   "notes": "PS5 14.00 — real payload args + kernel R/W elfldr payload init returned 0 🎉 Verified on retail PS5 firmware 14.00 — 2026-12-19. payload.probe749.js creates real payload args on 14.00 (real pipe2 + IPv6 UDP sockets, kernel overlap sockets /kpipe lookup via forged-fd kernel R/W, kdata base addr , sys dynlib dlsym = libk+0x1ba50 ), confirms firmware 0x14000000 via raw syscall…",
+   "stars": 67,
+   "url": "https://github.com/MotoSquid/PS5-14.00-Debug-Menu",
+   "score": 6.68
+  },
+  {
+   "id": "quer3q/kraken-mount@v0.6.0",
+   "kind": "update",
+   "repo": "quer3q/kraken-mount",
+   "cid": "krakenmount",
+   "name": "Kraken Mount (.pkg de PS5 sin instalar)",
+   "tag": "v0.6.0",
+   "pre": false,
+   "date": "2026-12-19T14:10:41Z",
+   "notes": "Network storages: SMB, FTP, NFS and NTFS support for USB New - Network storages. Save SMB, FTP and NFS shares, or a Dump Forge on a PC or another console. You can transfer files between, delete and install .pkg through streaming without copying. - NTFS USB drives. - The Storage screen has Console, USB and Network tabs, and the Files folder list groups drives the same way. -…",
+   "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.6.0",
+   "stars": 777,
+   "score": 3.3
+  },
+  {
+   "id": "bornaradusin/PC5@v2.6.3-test12",
+   "kind": "update",
+   "repo": "bornaradusin/PC5",
+   "cid": "pc5",
+   "name": "PC5",
+   "tag": "v2.6.3-test12",
+   "pre": true,
+   "date": "2026-12-19T14:10:16Z",
+   "notes": "PC5 2.6.3-test12 is the twelfth test version of 2.6.3. It draws text in fonts that came out blank (BioGun's menus), and its logs now tell what a game's textures take when it runs out of graphics memory. What's different from 2.6.3-test11: - Blank text in some fonts ( 884): when a letter of a font fails to draw hinted, it's now drawn without hinting, as Windows does. BioGun's…",
+   "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.3-test12",
+   "stars": 254,
+   "score": 0.2
+  },
   {
    "id": "VivaLaVent/ps5-bazzite-deck@v3.5.14",
    "kind": "update",
@@ -13,22 +56,8 @@
    "date": "2026-12-19T11:30:44Z",
    "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new Pre-release on top of v3.5.13: everything in v3.5.13 (the kernel's PS5 patches on one foundation), plus: - Power sensors on more consoles (Delta, 218). The…",
    "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.14",
-   "stars": 686,
-   "score": 0.4
-  },
-  {
-   "id": "bornaradusin/PC5@v2.6.2-guitar-test1",
-   "kind": "update",
-   "repo": "bornaradusin/PC5",
-   "cid": "pc5",
-   "name": "PC5",
-   "tag": "v2.6.2-guitar-test1",
-   "pre": true,
-   "date": "2026-12-19T11:27:40Z",
-   "notes": "A test build for guitar and drum controllers ( 1002, 926): not a release. - A guitar or drum kit the PS5 itself accepts (Rock Band 4's PS4 and PS5 guitars and drums with their wireless dongles, the PDP Riffmaster, and others the console takes) is now an Xbox 360 Rock Band guitar or drum kit to the game, as an instrument plugged into a PC is. Games that take guitars (Clone…",
-   "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.2-guitar-test1",
-   "stars": 254,
-   "score": 0.2
+   "stars": 687,
+   "score": 0.6
   },
   {
    "id": "Cloudiny/dkb-ps5-recomp@v0.5.3",
@@ -41,9 +70,9 @@
    "date": "2026-12-19T10:30:16Z",
    "desc": "Native PlayStation 5 (Fat/Slim) static recompilation port of Donkey Kong Bananza",
    "notes": "Upgrade type: Fast Update Only ( Send eboot.bin ) — If you already have v0.5.0 – v0.5.2 installed on your PS5, no need to re-upload RomFS or shaders; only eboot.bin / dkb.ini need updating. What's New in v0.5.3 - PS5RecompHub v0.4.0 Defaults Contract ( port config.json ): Declares optimal PS5 defaults ( 2560x1440 , 30 FPS base + FSR 3.1 2x FrameGen → locked 60 FPS output, FPS…",
-   "stars": 17,
+   "stars": 19,
    "url": "https://github.com/Cloudiny/dkb-ps5-recomp",
-   "score": 2.88
+   "score": 3.36
   },
   {
    "id": "quer3q/ps5-dump-forge@v0.7.0",
@@ -114,8 +143,8 @@
    "date": "2026-12-18T13:03:53Z",
    "notes": "PS5LM 0.12.0 adds USB keyboard, mouse and HDMI-CEC remote input on the console. It also expands Fleet support, changes how the app budgets memory, and reuses matching system and tool prompts across conversations. Validation — The release build passed cross-compilation, static package checks and build attestation verification. Installation, upgrades and model inference on a…",
    "url": "https://github.com/cobanov/PS5LM/releases/tag/v0.12.0",
-   "stars": 933,
-   "score": 2.5
+   "stars": 934,
+   "score": 2.7
   },
   {
    "id": "aarvsn/PS5Droid@v1.0.9",
@@ -199,9 +228,9 @@
    "date": "2026-12-17T16:43:48Z",
    "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimized for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows(WSL) - No copyrighted files included",
    "notes": "TLDR: Lossless Scaling frame generation, a smoother locked 30, and memory that no longer fills up over long sessions. The frozen Zora's Domain runs at about 30 fps instead of 16, the Ice Cavern no longer flickers, and the debug menu works on the PS5. Added - Lossless Scaling frame generation , now the preferred way to play, from your own Lossless.dll . It was heavily reworked…",
-   "stars": 215,
+   "stars": 216,
    "url": "https://github.com/rimidalv333/longshot-oberon",
-   "score": 11.2
+   "score": 11.4
   },
   {
    "id": "ps5-payload-dev/ftpsrv@v0.23",
@@ -271,9 +300,9 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 663,
+   "stars": 665,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
-   "score": 11.0
+   "score": 11.4
   },
   {
    "id": "abrocoma/PS5-CachyOS@image-2026-12-16",
@@ -342,9 +371,9 @@
    "date": "2026-12-15T17:27:17Z",
    "desc": "Swap upscalers (FSR 3.1.6 / PSSR / BYO FSR 4 & DLSS K / Custom ML) and add 4K HDR x2/x3 FG on jailbroken PS5 [.elf]",
    "notes": "",
-   "stars": 79,
+   "stars": 84,
    "url": "https://github.com/HSgod/Prism5",
-   "score": 9.16
+   "score": 9.36
   },
   {
    "id": "lazyboy6791/PS5HomeScreenManager@v2.4",
@@ -362,20 +391,6 @@
    "score": 4.88
   },
   {
-   "id": "quer3q/kraken-mount@v0.5.1",
-   "kind": "update",
-   "repo": "quer3q/kraken-mount",
-   "cid": "krakenmount",
-   "name": "Kraken Mount (.pkg de PS5 sin instalar)",
-   "tag": "v0.5.1",
-   "pre": false,
-   "date": "2026-12-14T15:24:34Z",
-   "notes": "PS4 fixes - mounted PS4 .pkg on the M.2 drive ( /mnt/ext1 ) launches instead of failing with 0x80b2150f . - Below firmware 6.00, mounted PS4 pkg no longer call InstallAll, which made the system flag its app database as corrupted on 4.50 and 5.50. - PS4 games installed on extended storage show their name and icon, read from their own app.pkg when the console has no metadata for…",
-   "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.5.1",
-   "stars": 777,
-   "score": 1.8
-  },
-  {
    "id": "elmonomalvad0/PortWorld-PS5@v1.0",
    "kind": "new",
    "repo": "elmonomalvad0/PortWorld-PS5",
@@ -386,9 +401,9 @@
    "date": "2026-12-13T21:54:38Z",
    "desc": "Port World: an PS5 port of a static recompilation, aiming at 1:1 quality at 60 fps",
    "notes": "Port World 1.0 — the Port World compiler, a PS5 app that builds the game on the console from your own copy of the game (version 1.9.0, as a single .nup file). - Install PortWorld-Compiler-1.0.pkg , open it, give it your .nup , press Build (about 21–27 minutes), then Install . - Works from the controller or from a web browser on your computer or phone. - 1:1 with the original:…",
-   "stars": 192,
+   "stars": 193,
    "url": "https://github.com/elmonomalvad0/PortWorld-PS5",
-   "score": 8.0
+   "score": 8.2
   },
   {
    "id": "kh-mitya/ghostcontrol-8bitdo@v0.7",
@@ -431,8 +446,8 @@
    "date": "2026-12-12T05:05:25Z",
    "notes": "- 3D Audio over USB: captures the Tempest 3D Audio stream from uaudio0 when a USB headset or USB audio sink is selected - Falls back to Stereo when the USB device is unplugged and switches back to 3D Audio (USB) when it is plugged in again - Live Status shows the audio source: 3D Audio (USB) or Stereo - ESP32-S2 support for the USB audio sink, alongside ESP32-S3 - Web flasher…",
    "url": "https://github.com/X-F1REBALL-X/HearBridge-PS5/releases/tag/v1.5.0",
-   "stars": 319,
-   "score": 2.7
+   "stars": 320,
+   "score": 2.9
   },
   {
    "id": "MisterTemaki/fbneo-ps5@v2.5",
@@ -532,8 +547,8 @@
    "date": "2026-12-08T05:39:14Z",
    "notes": "- Experimental 8GB Mode for firmware 13.00 contributed by arthurprogramming - Experimental 8GB Mode for firmware 12.02 contributed by boykopovar - Implemented a cache to speed up patch sync drastically. Cache will be created after running this version for the first time.",
    "url": "https://github.com/gasb07/NeoEnabler/releases/tag/v0.8.0",
-   "stars": 284,
-   "score": 2.5
+   "stars": 286,
+   "score": 2.9
   },
   {
    "id": "Herbrax/Chiral-FTP@v1.3",
@@ -574,9 +589,9 @@
    "date": "2026-12-06T18:15:24Z",
    "desc": "VI patches for PS5",
    "notes": "Patches Gore - Explosion dismemberment: explosions used to only sometimes take off an arm or a leg and most of the time the body just flies away whole. Now every explosion near a person blows arms, legs and heads off : rockets, grenades, cars blowing up. - Works on the living and on dead bodies , and together with Gore dead bodies . No criminal profile - Always Professional:…",
-   "stars": 1388,
+   "stars": 1390,
    "url": "https://github.com/ZiZc3/VI-Patch",
-   "score": 13.4
+   "score": 13.8
   },
   {
    "id": "MisterTemaki/snes9xPS5@v2.12",
@@ -617,9 +632,9 @@
    "date": "2026-12-04T22:43:11Z",
    "desc": "Frame generation for PS5 games on a jailbroken PS5 or PS5 Pro: 30 → 60 and 40 → 120 fps, with an in-game menu",
    "notes": "v0.9 — one file for every console, PSSR kept on the Pro, live resolution, exact UI masks The biggest update so far: one file for PS5 and PS5 Pro, the Pro keeps PSSR, the render resolution changes while you play, the HUD comes from the game's own UI layer, and a long list of fixes from the V0.9 TEST builds. Asset Console What it does --- auto-mvfg120.elf PS5 and PS5 Pro…",
-   "stars": 812,
+   "stars": 813,
    "url": "https://github.com/Swordpdf/ps5-mvfg",
-   "score": 13.4
+   "score": 13.6
   },
   {
    "id": "heydemoura/PS5_Longshot@v0.2.1",
@@ -805,8 +820,8 @@
    "date": "2026-11-27T18:02:56Z",
    "notes": "MihawkOS v10.0.0-alpha-10 Tested on a standard PS5 (firmware 13.60). PS5 Pro (10.01) verification remains pending. Highlights - Native 1440p & 4K Game Resolution Output ( 65 ) - Select 1080p ( 1920×1080 ), 1440p ( 2560×1440 ), or 4K ( 3840×2160 ) globally in Settings, per-game in Options, or via the WebUI (localized across all 10 languages), with automatic graceful fallback to…",
    "url": "https://github.com/mihawk-99/PS5_MihawkOS/releases/tag/v10.0.0-alpha-10",
-   "stars": 427,
-   "score": 5.0
+   "stars": 428,
+   "score": 5.2
   },
   {
    "id": "folksheesh/PS-5-Emulator@1.4.2",
@@ -892,8 +907,8 @@
    "date": "2026-11-22T02:34:08Z",
    "notes": "PS5 RetroArch-v4.7.0-beta-4 Four fixes from your reports, and achievements now make a sound. PS5 RetroArch is a passion project, not a piracy project. It exists so you can play the games you own on the console you own. - Piracy is not condoned. - No games, BIOS files, console firmware or decryption keys are included, and they never will be. - Use only legally obtained backups…",
    "url": "https://github.com/mihawk-99/PS5_RetroArch/releases/tag/v4.7.0-beta-4",
-   "stars": 477,
-   "score": 2.5
+   "stars": 478,
+   "score": 2.7
   },
   {
    "id": "ramalhoboss/XPS5@v1.1.0",
@@ -1121,8 +1136,8 @@
    "date": "2026-11-09T08:20:23Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-43728af2e639fecb8a7af1cd68c29820a40de973",
-   "stars": 3581,
-   "score": 6.0
+   "stars": 3580,
+   "score": 5.8
   },
   {
    "id": "drakmor/ShadowMountPlus@1.7beta12",
@@ -1135,8 +1150,8 @@
    "date": "2026-11-08T20:02:14Z",
    "notes": "- Introduced configuration format v2, with separate config.ini and profiles.ini, automatic migration, and runtime reloads. - Improved mount and launch recovery, including safer cleanup of sandbox layers and handling for M.2 storage. - Made library scans more resilient to inaccessible folders and source changes. - Improved metadata and filename handling for PS4 trophies, sce…",
    "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta12",
-   "stars": 1764,
-   "score": 1.4
+   "stars": 1766,
+   "score": 1.8
   }
  ],
  "hot": [
@@ -1303,7 +1318,7 @@
    ],
    [
     "2026-12-19",
-    686
+    687
    ]
   ],
   "mistertemaki/fbneo-ps5": [
@@ -1507,7 +1522,7 @@
    ],
    [
     "2026-12-19",
-    3581
+    3580
    ]
   ],
   "aarvsn/ps5droid": [
@@ -1643,7 +1658,7 @@
    ],
    [
     "2026-12-19",
-    1764
+    1766
    ]
   ],
   "x1nons/prefbar": [
@@ -1711,7 +1726,7 @@
    ],
    [
     "2026-12-19",
-    427
+    428
    ]
   ],
   "swordpdf/ps5sx2": [
@@ -1949,7 +1964,7 @@
    ],
    [
     "2026-12-19",
-    284
+    286
    ]
   ],
   "knutwurst/ps5-patchdl": [
@@ -2629,7 +2644,7 @@
    ],
    [
     "2026-12-19",
-    477
+    478
    ]
   ],
   "marice/ps5-exporter": [
@@ -2765,7 +2780,7 @@
    ],
    [
     "2026-12-19",
-    319
+    320
    ]
   ],
   "sub0x00001/octet": [
@@ -3037,7 +3052,7 @@
    ],
    [
     "2026-12-19",
-    215
+    216
    ]
   ],
   "darkatek7/prosperosunshine": [
@@ -3343,7 +3358,7 @@
    ],
    [
     "2026-12-19",
-    933
+    934
    ]
   ],
   "alamshafil/metaspero": [
@@ -3513,7 +3528,7 @@
    ],
    [
     "2026-12-19",
-    192
+    193
    ]
   ],
   "cloudiny/dkb-ps5-recomp": [
@@ -3547,7 +3562,7 @@
    ],
    [
     "2026-12-19",
-    17
+    19
    ]
   ],
   "lilpez/lpz-framegen": [
@@ -3581,7 +3596,7 @@
    ],
    [
     "2026-12-19",
-    663
+    665
    ]
   ],
   "diyforfun/sono-ps5": [
@@ -3785,7 +3800,7 @@
    ],
    [
     "2026-12-19",
-    812
+    813
    ]
   ],
   "ramalhoboss/browserps5": [
@@ -3917,7 +3932,7 @@
    ],
    [
     "2026-12-19",
-    1388
+    1390
    ]
   ],
   "b4ckd0orl/davinci-core": [
@@ -4271,7 +4286,13 @@
    ],
    [
     "2026-12-19",
-    79
+    84
+   ]
+  ],
+  "motosquid/ps5-14.00-debug-menu": [
+   [
+    "2026-12-19",
+    67
    ]
   ]
  },
@@ -4293,8 +4314,8 @@
    "2026-11-26T08:11:15Z"
   ],
   "bornaradusin/pc5": [
-   "v2.6.2-guitar-test1",
-   "2026-12-19T11:27:40Z"
+   "v2.6.3-test12",
+   "2026-12-19T14:10:16Z"
   ],
   "bps2414/lineup": [
    "v2.0.1",
@@ -4493,8 +4514,8 @@
    "2026-12-16T20:57:02Z"
   ],
   "quer3q/kraken-mount": [
-   "v0.5.1",
-   "2026-12-14T15:24:34Z"
+   "v0.6.0",
+   "2026-12-19T14:10:41Z"
   ],
   "quer3q/ps5-dump-forge": [
    "v0.7.0",
