@@ -1,21 +1,49 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-19T21:16:32Z",
+ "updated": "2026-12-19T23:54:14Z",
  "items": [
   {
-   "id": "MotoSquid/PS5-14.00-Debug-Menu@14.00-aniketoshen-source",
+   "id": "ItsBlurf/BFpilot@v0.5.0",
+   "kind": "update",
+   "repo": "ItsBlurf/BFpilot",
+   "cid": "",
+   "name": "BFpilot",
+   "tag": "v0.5.0",
+   "pre": false,
+   "date": "2026-12-19T22:53:39Z",
+   "notes": "Tested on PS5 firmware 11.6 BFpilot still comes as one bfpilot.elf . Start with Files and Settings, then turn on the tools you want under Settings → Features . Highlights since 0.4.4 - Packages and Payloads — Compare PKGs with installed versions, queue installs, check GitHub for payload updates and choose what loads at startup. - Storage and cooling — Find large folders, check…",
+   "url": "https://github.com/ItsBlurf/BFpilot/releases/tag/v0.5.0",
+   "stars": 74,
+   "score": 0.0
+  },
+  {
+   "id": "MotoSquid/PS5-14.00-Debug-Menu@14.00-tester-tools",
    "kind": "new",
    "repo": "MotoSquid/PS5-14.00-Debug-Menu",
    "cid": "",
    "name": "PS5-14.00-Debug-Menu",
-   "tag": "14.00-aniketoshen-source",
+   "tag": "14.00-tester-tools",
    "pre": false,
-   "date": "2026-12-19T20:09:45Z",
+   "date": "2026-12-19T22:50:14Z",
    "desc": "PS5 14.00: Debug Settings physical write, kernel R/W, ELF64/elfldr v0.28 TCP 9021 loader, source-rebuilt AniketosHEN v0.04w live (single-send auto-spawn, clean reloads).",
-   "notes": "PS5 14.00 — AniketosHEN v0.04w SOURCE-REBUILT LIVE 🎉 Verified on retail PS5 firmware 14.00 — 2026-12-19. The full AniketosHEN v0.04w stack is now rebuilt from source for PS5 14.00 and running live via the stock elfldr-v0.28 TCP 9021 loader ( probe757 ). What changed from the prebuilt binary-patch release - Rebuilt from xS3Cx/AniketosHEN commit 029bca4d with a locally built…",
-   "stars": 82,
+   "notes": "PS5 14.00 — probe retry.py + easy tester server Two helper tools for the PS5 14.00 jailbreak path: scripts/probe retry.py — automatic fresh-WebContent retry Watches host.log , leaves an active probe757 attempt alone, answers the browser's occasional “stop loading the page?” prompt with No ( Left → Cross ), and only after a confirmed tail/tableB miss sends Circle → Cross to…",
+   "stars": 93,
    "url": "https://github.com/MotoSquid/PS5-14.00-Debug-Menu",
-   "score": 7.28
+   "score": 5.72
+  },
+  {
+   "id": "bornaradusin/PC5@v2.6.3-cdrom-test2",
+   "kind": "update",
+   "repo": "bornaradusin/PC5",
+   "cid": "pc5",
+   "name": "PC5",
+   "tag": "v2.6.3-cdrom-test2",
+   "pre": true,
+   "date": "2026-12-19T22:50:01Z",
+   "notes": "A test build for games that want their CD ( 815): not a release. It is 2.6.3-test12 with disc images and registry files added. What's different from 2.6.3-cdrom-test1: - A .cue can name up to 99 files, one for each track, as many as a CD can have. It could name only 32, so a disc with its music as many .ogg files (Might and Magic, 815) was refused with \"names too many files\".…",
+   "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.3-cdrom-test2",
+   "stars": 254,
+   "score": 0.2
   },
   {
    "id": "quer3q/kraken-mount@v0.6.0",
@@ -28,22 +56,8 @@
    "date": "2026-12-19T14:10:41Z",
    "notes": "Network storages: SMB, FTP, NFS and NTFS support for USB New - Network storages. Save SMB, FTP and NFS shares, or a Dump Forge on a PC or another console. You can transfer files between, delete and install .pkg through streaming without copying. - NTFS USB drives. - The Storage screen has Console, USB and Network tabs, and the Files folder list groups drives the same way. -…",
    "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.6.0",
-   "stars": 779,
-   "score": 3.7
-  },
-  {
-   "id": "bornaradusin/PC5@v2.6.3-test12",
-   "kind": "update",
-   "repo": "bornaradusin/PC5",
-   "cid": "pc5",
-   "name": "PC5",
-   "tag": "v2.6.3-test12",
-   "pre": true,
-   "date": "2026-12-19T14:10:16Z",
-   "notes": "PC5 2.6.3-test12 is the twelfth test version of 2.6.3. It draws text in fonts that came out blank (BioGun's menus), and its logs now tell what a game's textures take when it runs out of graphics memory. What's different from 2.6.3-test11: - Blank text in some fonts ( 884): when a letter of a font fails to draw hinted, it's now drawn without hinting, as Windows does. BioGun's…",
-   "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.6.3-test12",
-   "stars": 254,
-   "score": 0.2
+   "stars": 780,
+   "score": 3.9
   },
   {
    "id": "VivaLaVent/ps5-bazzite-deck@v3.5.14",
@@ -119,20 +133,6 @@
    "score": 9.72
   },
   {
-   "id": "ItsBlurf/BFpilot@v0.5.0-beta.2",
-   "kind": "update",
-   "repo": "ItsBlurf/BFpilot",
-   "cid": "",
-   "name": "BFpilot",
-   "tag": "v0.5.0-beta.2",
-   "pre": true,
-   "date": "2026-12-18T17:06:53Z",
-   "notes": "Pre-release · Tested on PS5 firmware 11.6 · Changes since Beta 1 Beta 2 finds NTFS drives automatically and lets you start a multipart RAR extraction by selecting a later part. It also improves package queues, translations and the Files sidebar. Download bfpilot.elf from Assets below. It’s the only file you need. Finish active jobs and exit the previous version before…",
-   "url": "https://github.com/ItsBlurf/BFpilot/releases/tag/v0.5.0-beta.2",
-   "stars": 74,
-   "score": -1.0
-  },
-  {
    "id": "cobanov/PS5LM@v0.12.0",
    "kind": "update",
    "repo": "cobanov/PS5LM",
@@ -143,8 +143,8 @@
    "date": "2026-12-18T13:03:53Z",
    "notes": "PS5LM 0.12.0 adds USB keyboard, mouse and HDMI-CEC remote input on the console. It also expands Fleet support, changes how the app budgets memory, and reuses matching system and tool prompts across conversations. Validation — The release build passed cross-compilation, static package checks and build attestation verification. Installation, upgrades and model inference on a…",
    "url": "https://github.com/cobanov/PS5LM/releases/tag/v0.12.0",
-   "stars": 935,
-   "score": 2.9
+   "stars": 936,
+   "score": 3.1
   },
   {
    "id": "aarvsn/PS5Droid@v1.0.9",
@@ -300,9 +300,9 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 665,
+   "stars": 666,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
-   "score": 11.4
+   "score": 11.6
   },
   {
    "id": "abrocoma/PS5-CachyOS@image-2026-12-16",
@@ -371,9 +371,9 @@
    "date": "2026-12-15T17:27:17Z",
    "desc": "Swap upscalers (FSR 3.1.6 / PSSR / BYO FSR 4 & DLSS K) and add 4K HDR x2/x3 FG on jailbroken PS5 [.elf]",
    "notes": "",
-   "stars": 84,
+   "stars": 87,
    "url": "https://github.com/HSgod/Prism5",
-   "score": 9.36
+   "score": 9.48
   },
   {
    "id": "lazyboy6791/PS5HomeScreenManager@v2.4",
@@ -589,9 +589,9 @@
    "date": "2026-12-06T18:15:24Z",
    "desc": "VI patches for PS5",
    "notes": "Patches Gore - Explosion dismemberment: explosions used to only sometimes take off an arm or a leg and most of the time the body just flies away whole. Now every explosion near a person blows arms, legs and heads off : rockets, grenades, cars blowing up. - Works on the living and on dead bodies , and together with Gore dead bodies . No criminal profile - Always Professional:…",
-   "stars": 1390,
+   "stars": 1392,
    "url": "https://github.com/ZiZc3/VI-Patch",
-   "score": 13.8
+   "score": 14.2
   },
   {
    "id": "MisterTemaki/snes9xPS5@v2.12",
@@ -1023,8 +1023,8 @@
    "date": "2026-11-14T20:27:59Z",
    "notes": "Orbit Play 0.8.1 (Beta) Orbit Play is a free, open-source Remote Play app for jailbroken PS5s on Mac, Windows and Linux. Stream without a PSN sign-in, including from offline PS5 accounts that have never been linked to PSN. Account setup, the account ID, the Remote Play PIN, pairing and streaming all happen in one desktop app, so there's no base64 account-ID conversion, PIN…",
    "url": "https://github.com/saawant12/orbit-play-ps5/releases/tag/v0.8.1",
-   "stars": 80,
-   "score": 1.8
+   "stars": 79,
+   "score": 1.6
   },
   {
    "id": "gasb07/ps4mount@v0.8.0",
@@ -1121,8 +1121,8 @@
    "date": "2026-11-09T08:20:23Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-43728af2e639fecb8a7af1cd68c29820a40de973",
-   "stars": 3582,
-   "score": 6.2
+   "stars": 3585,
+   "score": 6.8
   },
   {
    "id": "drakmor/ShadowMountPlus@1.7beta12",
@@ -1507,7 +1507,7 @@
    ],
    [
     "2026-12-19",
-    3582
+    3585
    ]
   ],
   "aarvsn/ps5droid": [
@@ -2017,7 +2017,7 @@
    ],
    [
     "2026-12-19",
-    80
+    79
    ]
   ],
   "kvaps/prosperoweb": [
@@ -3139,7 +3139,7 @@
    ],
    [
     "2026-12-19",
-    779
+    780
    ]
   ],
   "mihawk/ps5_lichii": [
@@ -3343,7 +3343,7 @@
    ],
    [
     "2026-12-19",
-    935
+    936
    ]
   ],
   "alamshafil/metaspero": [
@@ -3581,7 +3581,7 @@
    ],
    [
     "2026-12-19",
-    665
+    666
    ]
   ],
   "diyforfun/sono-ps5": [
@@ -3917,7 +3917,7 @@
    ],
    [
     "2026-12-19",
-    1390
+    1392
    ]
   ],
   "b4ckd0orl/davinci-core": [
@@ -4271,13 +4271,13 @@
    ],
    [
     "2026-12-19",
-    84
+    87
    ]
   ],
   "motosquid/ps5-14.00-debug-menu": [
    [
     "2026-12-19",
-    82
+    93
    ]
   ]
  },
@@ -4299,8 +4299,8 @@
    "2026-11-26T08:11:15Z"
   ],
   "bornaradusin/pc5": [
-   "v2.6.3-test12",
-   "2026-12-19T14:10:16Z"
+   "v2.6.3-cdrom-test2",
+   "2026-12-19T22:50:01Z"
   ],
   "bps2414/lineup": [
    "v2.0.1",
@@ -4399,8 +4399,8 @@
    "2026-12-08T07:05:21Z"
   ],
   "itsblurf/bfpilot": [
-   "v0.5.0-beta.2",
-   "2026-12-18T17:06:53Z"
+   "v0.5.0",
+   "2026-12-19T22:53:39Z"
   ],
   "itsplk/ps5-pkg-manager": [
    "v1.5.1",
