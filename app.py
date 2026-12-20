@@ -342,6 +342,24 @@ def _read_small(s, cancel, limit=4 * 1024 * 1024):
     return bytes(buf).decode("utf-8", "replace")
 
 
+def already_on_pc(job, s):
+    """Al pulsar Reintentar, lo que ya se bajó entero al PC no hace falta volver a pedirlo: si el enlace ha
+    caducado o ahora devuelve una página (captcha, «descarga de nuevo»...), se sigue con lo bajado. Devuelve lo que
+    se apuntó de esa parte la vez anterior ({name, size}) si está entera en la carpeta temporal, o None."""
+    if s.kind != "url":
+        return None
+    prev = job.get("sources") or []
+    me = next((p for p in prev if p.get("input") == s.original and p.get("kind") == "url"), None)
+    if not me or not me.get("name") or int(me.get("size") or 0) <= 0 or not prev[0].get("name"):
+        return None
+    folder = os.path.join(pc_temp_root(cfg_snapshot()), E.safe_name(E.set_key(prev[0]["name"])))
+    path = os.path.join(folder, me["name"])
+    try:
+        return me if os.path.getsize(path) == me["size"] else None
+    except OSError:
+        return None
+
+
 def probe_job(job, cancel):
     setj(job, status="comprobando", phase="Comprobando enlaces")
     srcs = []
@@ -351,7 +369,17 @@ def probe_job(job, cancel):
             raise E.Cancelled()
         s = E.make_source(line)
         jlog(job, "Comprobando: %s" % line[:120])
-        s.probe()
+        try:
+            s.probe()
+        except E.Cancelled:
+            raise
+        except Exception as e:
+            prev = already_on_pc(job, s)
+            if prev is None:
+                raise
+            s.name, s.size = prev["name"], prev["size"]
+            jlog(job, "  El enlace ya no responde (%s), pero %s ya está entero en el PC de la otra vez: "
+                      "sigo con eso, sin volver a bajarlo" % (str(e)[:100], s.name))
         if job.get("direct_pkg") and (not isinstance(s, E.UrlSource) or not s.name.lower().endswith(".pkg") or s.size <= 0):
             raise E.PipeError("El enlace debe devolver un PKG con un tamaño conocido.")
         if s.kind != "folder" and F.is_checksum_name(s.name):
@@ -4997,7 +5025,10 @@ def fetch_to_pc(job, srcs, cfg, cancel, meter, folder):
         raise E.PipeError("No cabe en el PC: hay que bajar %s a %s y solo hay %s libres. Libera espacio, "
                           "cambia la carpeta temporal en Ajustes o descomprime en la PS5."
                           % (human(missing), folder, human(free)))
-    jlog(job, "Bajando %d partes al PC (%s) en %s" % (len(urls), human(total), folder))
+    if missing <= 0:
+        jlog(job, "Ya está todo bajado en el PC (%s) en %s: no hace falta descargar nada" % (human(total), folder))
+    else:
+        jlog(job, "Bajando %d partes al PC (%s) en %s" % (len(urls), human(total), folder))
     # varias partes a la vez (como los gestores de descargas): con las mismas conexiones en total, repartidas
     at_once = max(1, min(4, int(cfg.get("parallel_files") or 1), len(urls)))
     hosts = {urllib.parse.urlparse(getattr(x, "url", "") or "").netloc.lower() for x in urls}
