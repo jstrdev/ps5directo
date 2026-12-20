@@ -1,7 +1,52 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-20T17:20:10Z",
+ "updated": "2026-12-20T21:35:55Z",
  "items": [
+  {
+   "id": "MotoSquid/PS5-Kraken-Jailbreak@v1.0.0",
+   "kind": "new",
+   "repo": "MotoSquid/PS5-Kraken-Jailbreak",
+   "cid": "",
+   "name": "PS5-Kraken-Jailbreak",
+   "tag": "v1.0.0",
+   "pre": false,
+   "date": "2026-12-20T21:02:34Z",
+   "desc": "Kraken — community-friendly PS5 14.00–14.10 jailbreak with the Inkjet web launcher and AniketosHEN",
+   "notes": "🦑 Inkjet 1.0 — PS5 14.00–14.10 Jailbreak First community release of Kraken with the Inkjet web launcher. Important: retries are normal and expected. The first exploit stage has a known probabilistic limitation (the fd-table tail reclaim ). A first-try success is not guaranteed: if Jailbreak fails ( leak=none tail miss), close and reopen User's Guide and press Jailbreak again.…",
+   "stars": 8,
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak",
+   "score": 2.32
+  },
+  {
+   "id": "rimidalv333/longshot-oberon@v4.0.1",
+   "kind": "new",
+   "repo": "rimidalv333/longshot-oberon",
+   "cid": "",
+   "name": "longshot-oberon",
+   "tag": "v4.0.1",
+   "pre": false,
+   "date": "2026-12-20T20:25:22Z",
+   "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimised for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows/MacOS - No copyrighted files included",
+   "notes": "A small update on top of 4.0.0. What's new - Lossless Scaling 3.3 supported. The Lossless.dll of Lossless Scaling 3.3 now works, and runs its new LSFG 4. Lossless Scaling 3.3 ships its shaders only as Direct3D bytecode, so the title translates them on the console at start-up, from your own DLL. The DLL of 3.2.2 and earlier keeps running LSFG 3.1 exactly as before. With the 3.3…",
+   "stars": 219,
+   "url": "https://github.com/rimidalv333/longshot-oberon",
+   "score": 10.0
+  },
+  {
+   "id": "mihawk-99/PS5_Mariachii@01.000.002",
+   "kind": "new",
+   "repo": "mihawk-99/PS5_Mariachii",
+   "cid": "",
+   "name": "PS5_Mariachii",
+   "tag": "01.000.002",
+   "pre": true,
+   "date": "2026-12-20T19:32:31Z",
+   "desc": "Independent NX2 emulator built from scratch for PS5. NOT a fork of Lichii or any Yuzu-derived project.",
+   "notes": "PS5 and PS5 Pro · Prerelease · 01.000.002 · Français - Choose before Home connects. L1/R1 changes the notice language. Cross continues with your download settings. Circle keeps Home offline for everyone. - Clear shared artwork. In Settings → Graphics & Display, choose Clear artwork cache. Triangle confirms. Circle cancels. Saves stay in place. - See the buttons you press. The…",
+   "stars": 171,
+   "url": "https://github.com/mihawk-99/PS5_Mariachii",
+   "score": 12.0
+  },
   {
    "id": "cedsaill3/Launcher5@v2.5.25",
    "kind": "new",
@@ -28,8 +73,8 @@
    "date": "2026-12-20T09:39:01Z",
    "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new Pre-release on top of v3.5.15: everything in v3.5.15, v3.5.14 and v3.5.13, plus: - PCIe set up as the PS5 system has it (Delta, 227). The devices behind the…",
    "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.16",
-   "stars": 690,
-   "score": 0.6
+   "stars": 691,
+   "score": 0.8
   },
   {
    "id": "grzegorz2047/TrinityXSX@v0.3.0",
@@ -47,21 +92,6 @@
    "score": 4.24
   },
   {
-   "id": "mihawk-99/PS5_Mariachii@01.000.001",
-   "kind": "new",
-   "repo": "mihawk-99/PS5_Mariachii",
-   "cid": "",
-   "name": "PS5_Mariachii",
-   "tag": "01.000.001",
-   "pre": true,
-   "date": "2026-12-20T05:12:00Z",
-   "desc": "Independent NX2 emulator built from scratch for PS5. NOT a fork of Lichii or any Yuzu-derived project.",
-   "notes": "Welcome to Mariachii Alpha 1 Mariachii is a Switch 2 emulator built from scratch for PS5 and PS5 Pro, not a fork of Lichii or any Yuzu-derived project. Its high-level emulation (HLE) needs no firmware, prod.keys or other keys. What you can do - Create eight profiles with separate saves, favorites, settings and controls. - Search local and USB libraries with automatic artwork…",
-   "stars": 144,
-   "url": "https://github.com/mihawk-99/PS5_Mariachii",
-   "score": 11.76
-  },
-  {
    "id": "abrocoma/PS5-CachyOS@image-2026-12-20",
    "kind": "update",
    "repo": "abrocoma/PS5-CachyOS",
@@ -72,8 +102,8 @@
    "date": "2026-12-20T02:40:19Z",
    "notes": "Unofficial CachyOS image for PS5. Flash it, boot it, play. Credit: based on the official ps5-linux CachyOS image and its kernel patches. All credit for the base image, kernel patches, Wi-Fi driver, pairing import and first-boot setup goes to the ps5-linux project. PS5 Pro Bluetooth: QuartConz/ps5-pro-viola-bluetooth, WizGery/ps5-mediatek-fixes, and MastaG (port, PS5 OS…",
    "url": "https://github.com/abrocoma/PS5-CachyOS/releases/tag/image-2026-12-20",
-   "stars": 118,
-   "score": 6.8
+   "stars": 121,
+   "score": 7.4
   },
   {
    "id": "bornaradusin/PC5@v2.7.0",
@@ -114,9 +144,9 @@
    "date": "2026-12-19T22:50:14Z",
    "desc": "PS5 14.00: Debug Settings physical write, kernel R/W, ELF64/elfldr v0.28 TCP 9021 loader, source-rebuilt AniketosHEN v0.04w live (single-send auto-spawn, clean reloads).",
    "notes": "PS5 14.00 — probe retry.py + easy tester server Two helper tools for the PS5 14.00 jailbreak path: scripts/probe retry.py — automatic fresh-WebContent retry Watches host.log , leaves an active probe757 attempt alone, answers the browser's occasional “stop loading the page?” prompt with No ( Left → Cross ), and only after a confirmed tail/tableB miss sends Circle → Cross to…",
-   "stars": 120,
+   "stars": 128,
    "url": "https://github.com/MotoSquid/PS5-14.00-Debug-Menu",
-   "score": 10.8
+   "score": 11.12
   },
   {
    "id": "quer3q/kraken-mount@v0.6.0",
@@ -158,8 +188,8 @@
    "date": "2026-12-19T08:14:02Z",
    "notes": "PS4 dumps, PS5 update patch and in-app updates for PC New - PS4 games . A PS4 fake .pkg , folder or image is now supported. - PS4 updates can be merged into game . Workbench and Convert now provides an option for PS4 games to merge update package right into it. - PS5 update patch ( 117). Easy way to create small packages with only files that changed and need to be…",
    "url": "https://github.com/quer3q/ps5-dump-forge/releases/tag/v0.7.0",
-   "stars": 707,
-   "score": 2.9
+   "stars": 708,
+   "score": 3.1
   },
   {
    "id": "Cloudiny/totk-ps5-recomp@v0.1.15",
@@ -273,23 +303,8 @@
    "date": "2026-12-17T17:36:14Z",
    "notes": "Added - Sega Chihiro games. OGBox reads Redump's GD-ROM images ( .cue or .gdi , or a CHD made from them) with the game's MAME zip beside them (in the same folder or the folder above). The zip must hold the dump of your own security chip: no key, BIOS or firmware comes with OGBox. A game without its key says so. - The I/O board's controls on the pad: Coin on the touchpad's left…",
    "url": "https://github.com/Press5elect/OGBox/releases/tag/v1.1.4",
-   "stars": 20,
+   "stars": 19,
    "score": 1.0
-  },
-  {
-   "id": "rimidalv333/longshot-oberon@v4.0.0",
-   "kind": "new",
-   "repo": "rimidalv333/longshot-oberon",
-   "cid": "",
-   "name": "longshot-oberon",
-   "tag": "v4.0.0",
-   "pre": false,
-   "date": "2026-12-17T16:43:48Z",
-   "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimised for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows/MacOS - No copyrighted files included",
-   "notes": "TLDR: Lossless Scaling frame generation, a smoother locked 30, and memory that no longer fills up over long sessions. The frozen Zora's Domain runs at about 30 fps instead of 16, the Ice Cavern no longer flickers, and the debug menu works on the PS5. Added - Lossless Scaling frame generation , now the preferred way to play, from your own Lossless.dll . It was heavily reworked…",
-   "stars": 219,
-   "url": "https://github.com/rimidalv333/longshot-oberon",
-   "score": 10.0
   },
   {
    "id": "ps5-payload-dev/ftpsrv@v0.23",
@@ -330,7 +345,7 @@
    "date": "2026-12-16T09:01:09Z",
    "notes": "New in v1.4.5 Added - Your own Action Replay and GameShark codes : Add an Action Replay or GameShark code on the quick menu's Cheats page takes a code typed on the console's keyboard (encrypted ones too) and a name. The codes are kept for the game and come after whichever cheat file it uses, so choosing another file or updating from GameHacking.org keeps them; game details…",
    "url": "https://github.com/Press5elect/PSFlycast/releases/tag/v1.4.5",
-   "stars": 45,
+   "stars": 44,
    "score": 1.0
   },
   {
@@ -359,7 +374,7 @@
    "date": "2026-12-15T20:34:28Z",
    "notes": "Crux2 v1.0.28 [!IMPORTANT] No games, BIOS files, firmware, dongles or keys are included, and none ever will be. Use only legally obtained backups of games you own, and a BIOS and dongle dumped from your own PlayStation 2 or arcade board. Many more texture packs can be downloaded on the console, cheats come from GameHacking.org too, and Crux2 is built on a newer PCSX2 with a…",
    "url": "https://github.com/Press5elect/Crux2/releases/tag/v1.0.28",
-   "stars": 32,
+   "stars": 31,
    "score": 1.0
   },
   {
@@ -373,7 +388,7 @@
    "date": "2026-12-15T19:06:56Z",
    "notes": "PSSwanStation build 31 New in build 31 Added - Cheats from GameHacking.org (from Crux2, Crux2 by Press5elect): \"Download cheats for this game\" at the end of a game's cheats finds the disc's release in the site's PlayStation list (by its serial, then its revision; by its exact title only where the list names no serial and the region has one release), sends the game page's own…",
    "url": "https://github.com/Press5elect/PSSwanStation/releases/tag/build31",
-   "stars": 42,
+   "stars": 41,
    "score": 6.0
   },
   {
@@ -401,9 +416,9 @@
    "date": "2026-12-15T17:27:17Z",
    "desc": "Swap upscalers (FSR 3.1.6 / PSSR / BYO FSR 4 & DLSS K) and add 4K HDR x2/x3 FG on jailbroken PS5 [.elf]",
    "notes": "",
-   "stars": 89,
+   "stars": 91,
    "url": "https://github.com/HSgod/Prism5",
-   "score": 5.96
+   "score": 6.44
   },
   {
    "id": "lazyboy6791/PS5HomeScreenManager@v2.4",
@@ -605,7 +620,7 @@
    "date": "2026-12-06T21:38:54Z",
    "notes": "2.4.0 brings RetroAchievements. It also carries what 2.3.0 and 2.2.3 added (netplay, and a cover fix), as those two were not released on their own: everything new since 2.2.2 is below. New: RetroAchievements RetroAchievements for Mega Drive / Genesis, Sega CD, Master System, Game Gear and SG-1000 games, as Snes9x PS5 2.11 has it, with RetroAchievements' own client library…",
    "url": "https://github.com/MisterTemaki/genplusgxPS5/releases/tag/v2.4.0",
-   "stars": 15,
+   "stars": 14,
    "score": 2.5
   },
   {
@@ -676,9 +691,9 @@
    "date": "2026-12-03T21:30:38Z",
    "desc": "Run Linux on PS5: loader, kernel patches and image builder. 13.60 Pro (Viola) and 9.60 Oberon support.",
    "notes": "13.60 Pro / 9.60 Oberon Loader covering every firmware from 8.00 to 13.60, on the base console and the PS5 Pro, plus a bootable Ubuntu 26.04 image built for the Pro. Firmware text 7.00 7.01 7.20 7.40 7.60 7.61 8.00 8.20 8.40 8.60 9.00 9.20 9.40 9.60 11.60 13.00 13.20 13.60 13.60 on the Pro and 9.60 on Oberon are the additions in this build. 13.60 Pro The Pro's DDR5 is exposed…",
-   "stars": 8,
+   "stars": 9,
    "url": "https://github.com/soniciso1/ps5-linux",
-   "score": 4.32
+   "score": 4.56
   },
   {
    "id": "diyforfun/ps5-cn-home@v0.3.0",
@@ -806,7 +821,7 @@
    "date": "2026-11-29T13:48:48Z",
    "notes": "PS5SX2 2.62 (build vk-285-355) - Performance improvements: up to 10% faster in our tests. - NFS shares list their games again (broken in 2.60 and 2.61), and a game on a share can get a home screen tile. - Up to 86 home screen game tiles (was 10). Restart the console once after updating, so the new disc helper (171r) runs. - New settings: Shelf at 120 Hz (settings for all…",
    "url": "https://github.com/Swordpdf/PS5SX2/releases/tag/vk-285-355",
-   "stars": 1746,
+   "stars": 1747,
    "score": 1.0
   },
   {
@@ -1080,8 +1095,8 @@
    "date": "2026-11-11T03:02:36Z",
    "notes": "2.0.1 - Moving an app whose AppInfoJson is a field list, as older firmware and some package installers write it, now changes the tab, category and hub link inside that list. Lineup used to add them as new keys beside it and leave the list on the old tab. Those keys go when the app moves again or Lineup starts. - The README says which firmware has been checked: a 13.60 console,…",
    "url": "https://github.com/bps2414/lineup/releases/tag/v2.0.1",
-   "stars": 23,
-   "score": 1.0
+   "stars": 24,
+   "score": 1.2
   },
   {
    "id": "ZiZc3/LiveShell@v1.7.0",
@@ -1136,22 +1151,8 @@
    "date": "2026-11-09T08:20:23Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-43728af2e639fecb8a7af1cd68c29820a40de973",
-   "stars": 3585,
-   "score": 5.0
-  },
-  {
-   "id": "drakmor/ShadowMountPlus@1.7beta12",
-   "kind": "update",
-   "repo": "drakmor/ShadowMountPlus",
-   "cid": "shadowmountplus",
-   "name": "ShadowMountPlus",
-   "tag": "1.7beta12",
-   "pre": false,
-   "date": "2026-11-08T20:02:14Z",
-   "notes": "- Introduced configuration format v2, with separate config.ini and profiles.ini, automatic migration, and runtime reloads. - Improved mount and launch recovery, including safer cleanup of sandbox layers and handling for M.2 storage. - Made library scans more resilient to inaccessible folders and source changes. - Improved metadata and filename handling for PS4 trophies, sce…",
-   "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta12",
-   "stars": 1770,
-   "score": 1.6
+   "stars": 3586,
+   "score": 5.2
   }
  ],
  "hot": [
@@ -1284,7 +1285,7 @@
    ],
    [
     "2026-12-20",
-    23
+    24
    ]
   ],
   "vivalavent/ps5-bazzite-deck": [
@@ -1318,7 +1319,7 @@
    ],
    [
     "2026-12-20",
-    690
+    691
    ]
   ],
   "mistertemaki/fbneo-ps5": [
@@ -1454,7 +1455,7 @@
    ],
    [
     "2026-12-20",
-    707
+    708
    ]
   ],
   "elripalda/gta4-ps5": [
@@ -1522,7 +1523,7 @@
    ],
    [
     "2026-12-20",
-    3585
+    3586
    ]
   ],
   "aarvsn/ps5droid": [
@@ -1658,7 +1659,7 @@
    ],
    [
     "2026-12-20",
-    1770
+    1771
    ]
   ],
   "x1nons/prefbar": [
@@ -1760,7 +1761,7 @@
    ],
    [
     "2026-12-20",
-    1746
+    1747
    ]
   ],
   "gasb07/ps4mount": [
@@ -2168,7 +2169,7 @@
    ],
    [
     "2026-12-20",
-    32
+    31
    ]
   ],
   "press5elect/psswanstation": [
@@ -2202,7 +2203,7 @@
    ],
    [
     "2026-12-20",
-    42
+    41
    ]
   ],
   "press5elect/psflycast": [
@@ -2236,7 +2237,7 @@
    ],
    [
     "2026-12-20",
-    45
+    44
    ]
   ],
   "mistertemaki/snes9xps5": [
@@ -2508,7 +2509,7 @@
    ],
    [
     "2026-12-20",
-    15
+    14
    ]
   ],
   "itsblurf/bfpilot": [
@@ -2814,7 +2815,7 @@
    ],
    [
     "2026-12-20",
-    20
+    19
    ]
   ],
   "heydemoura/ps5_longshot": [
@@ -3086,7 +3087,7 @@
    ],
    [
     "2026-12-20",
-    118
+    121
    ]
   ],
   "quer3q/kraken-mount": [
@@ -3958,7 +3959,7 @@
    ],
    [
     "2026-12-20",
-    8
+    9
    ]
   ],
   "edigax/ps5-litejb": [
@@ -4264,7 +4265,7 @@
    ],
    [
     "2026-12-20",
-    89
+    91
    ]
   ],
   "motosquid/ps5-14.00-debug-menu": [
@@ -4274,13 +4275,19 @@
    ],
    [
     "2026-12-20",
-    120
+    128
    ]
   ],
   "mihawk-99/ps5_mariachii": [
    [
     "2026-12-20",
-    144
+    171
+   ]
+  ],
+  "motosquid/ps5-kraken-jailbreak": [
+   [
+    "2026-12-20",
+    8
    ]
   ]
  },
