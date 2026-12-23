@@ -1,7 +1,78 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-23T05:59:07Z",
+ "updated": "2026-12-23T13:45:36Z",
  "items": [
+  {
+   "id": "quer3q/ps5-dump-forge@v0.7.2",
+   "kind": "update",
+   "repo": "quer3q/ps5-dump-forge",
+   "cid": "forge",
+   "name": "PS5 Dump Forge",
+   "tag": "v0.7.2",
+   "pre": false,
+   "date": "2026-12-23T10:30:33Z",
+   "notes": "New - PS5 payload: support for firmware up to 14.42. - Edit and retry ( 88). A failed build in the Queue can go back to Build with the same source and choices. Delete the source comes back off. - Install from the Queue . A finished FPKG has an Install button. - Filter in the picker . Type part of a name to find a file or folder. Fixes - PS4 updates dumped as a folder ( 126).…",
+   "url": "https://github.com/quer3q/ps5-dump-forge/releases/tag/v0.7.2",
+   "stars": 714,
+   "score": 1.4
+  },
+  {
+   "id": "niakw/nanoFIREWALL-Encore@v0.1.4",
+   "kind": "new",
+   "repo": "niakw/nanoFIREWALL-Encore",
+   "cid": "",
+   "name": "nanoFIREWALL-Encore",
+   "tag": "v0.1.4",
+   "pre": false,
+   "date": "2026-12-23T10:20:52Z",
+   "desc": "nanoFirewall Encore — Native firewall for jailbroken PlayStation 5 (PS5, FW 13.60): IPv4/IPv6 IPFW filtering, Internet isolation, allowlists, blocklists, route protection & nanoDNS support. Fondamental project for the ps5 scene, keep it alive, together. Should be used by all.…",
+   "notes": "Français · Installation - HTTPS updates. The startup check no longer requires firmware 13.60. After local activation, eligible list modes can check GitHub once. TLS certificate validation, SHA-256 verification and policy preflight remain in place. A failed check keeps the local base. Verified changes take effect on the next launch. - Safer installation. The absolute-path…",
+   "stars": 40,
+   "url": "https://github.com/niakw/nanoFIREWALL-Encore",
+   "score": 5.8
+  },
+  {
+   "id": "quer3q/kraken-mount@v0.6.2",
+   "kind": "update",
+   "repo": "quer3q/kraken-mount",
+   "cid": "krakenmount",
+   "name": "Kraken Mount (.pkg de PS5 sin instalar)",
+   "tag": "v0.6.2",
+   "pre": false,
+   "date": "2026-12-23T09:34:36Z",
+   "notes": "New - Support for firmware up to 14.42. - The empty Library has a Rescan button. - UI audit and fixes Fixes - Update pressed during a scan now waits up to a minute for the scan to end. Before, it failed with \"a scan or build is in progress\" ( 177). - Settings: \"Saved\" and \"Save failed\" stay in view wherever you have scrolled, and one invalid number no longer stops the switches…",
+   "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.6.2",
+   "stars": 802,
+   "score": 1.6
+  },
+  {
+   "id": "Press5elect/PSSwanStation@build33",
+   "kind": "update",
+   "repo": "Press5elect/PSSwanStation",
+   "cid": "psswanstation",
+   "name": "PSSwanStation",
+   "tag": "build33",
+   "pre": false,
+   "date": "2026-12-23T08:31:26Z",
+   "notes": "PSSwanStation build 33 New in build 33 Most of this build comes from reading the whole code for faults, and from comparing the emulator with recordings of a console. Added - More of the texture packs made for newer DuckStation releases (issue 9; Vulkan, \"HD Texture Packs\" on): pictures named texupload-… , and those with STP4 or STP8 in their names, for textures drawn…",
+   "url": "https://github.com/Press5elect/PSSwanStation/releases/tag/build33",
+   "stars": 41,
+   "score": 6.0
+  },
+  {
+   "id": "Darkatek7/ProsperoSunshine@test-1.0.0-rc.3-fw1423-1",
+   "kind": "update",
+   "repo": "Darkatek7/ProsperoSunshine",
+   "cid": "prosperosunshine",
+   "name": "ProsperoSunshine (Moonlight)",
+   "tag": "test-1.0.0-rc.3-fw1423-1",
+   "pre": true,
+   "date": "2026-12-23T06:40:33Z",
+   "notes": "A test build for issue 95 (firmware 14.23), not a release. If your host starts, stay on the version you have. The SDK's start-up code that earlier builds were linked with doesn't know firmware 14.20 and newer, and ends them there without a message or a log. This build has two changes on top of the current main (1.0.0-rc.3 plus the haptic fixes for 91 and 92): - Newer start-up…",
+   "url": "https://github.com/Darkatek7/ProsperoSunshine/releases/tag/test-1.0.0-rc.3-fw1423-1",
+   "stars": 132,
+   "score": 0.0
+  },
   {
    "id": "elripalda/Porpoise-Dolphin-Emulator-for-PS5@v5.1",
    "kind": "update",
@@ -27,9 +98,9 @@
    "date": "2026-12-23T03:10:25Z",
    "desc": "Independent NX2 emulator built from scratch for PS5. NOT a fork of Lichii or any Yuzu-derived project.",
    "notes": "PS5 and PS5 Pro · Prerelease · 01.000.004 · Français · Previous release notes ✨ Alpha 1.3 at a Glance Category Highlights --- ⌨️ On-Screen Keyboard Brand-new Jardin Keyboard ( swkbd HLE) built into Mariachii’s SDF UI engine — type character names, save labels, and in-game text directly with your DualSense over a live game backdrop. 📊 Upgraded Overlay Two selectable themes (…",
-   "stars": 261,
+   "stars": 270,
    "url": "https://github.com/mihawk-99/PS5_Mariachii",
-   "score": 13.2
+   "score": 15.0
   },
   {
    "id": "abrocoma/PS5-CachyOS@kernel-7.3.10-pc8fe6",
@@ -71,9 +142,9 @@
    "date": "2026-12-23T00:09:49Z",
    "desc": "Native PlayStation 5 (Fat/Slim) static recompilation port of Donkey Kong Bananza",
    "notes": "v0.6.0 — Locked 1440p60 & Native 4K ~55 FPS on PS5 Fat/Slim (Frame Gen OFF) Major performance and stability release verified on real PlayStation 5 (Fat/Slim) hardware across full playthroughs with 0 crashes . Hardware Benchmarks (PS5 Fat/Slim, RADV NAVI21, Frame Gen OFF) Mode Previous ( v0.5.3 ) v0.6.0 (Real FPS, FG OFF) --- 1440p FSR 3.1 Quality ( 1707x960 → 2560x1440 )…",
-   "stars": 23,
+   "stars": 25,
    "url": "https://github.com/Cloudiny/dkb-ps5-recomp",
-   "score": 2.92
+   "score": 3.4
   },
   {
    "id": "Cloudiny/totk-ps5-recomp@v0.1.16",
@@ -86,9 +157,9 @@
    "date": "2026-12-22T23:04:39Z",
    "desc": "Native PlayStation 5 port & all-in-one Linux AppImage builder for Tears of the Kingdom (PPSA99199) — 1440p @ 120Hz, AMD FSR 3.1.5 Frame Gen, 38 PS5 Trophies, DualSense & GameBanana Mod Browser",
    "notes": "Fast Update Only (Send eboot.bin ) Already installed v0.1.14 / v0.1.15 on your PS5? You do NOT need to re-upload romfs.bin (15.86 GiB) or your shader cache. Use Fast Update ( --eboot-only / Send eboot.bin ) in PS5RecompHub v0.4.5+ — eboot.bin now dynamically mounts your existing romfs.bin + romfs-index.bin directly on PS5 while preserving your saves! What's New in v0.1.16 1.…",
-   "stars": 23,
+   "stars": 26,
    "url": "https://github.com/Cloudiny/totk-ps5-recomp",
-   "score": 3.32
+   "score": 4.04
   },
   {
    "id": "drakmor/ShadowMountPlus@1.7beta13",
@@ -101,8 +172,8 @@
    "date": "2026-12-22T16:50:10Z",
    "notes": "What's Changed Support FW 14.00-14.42 Fix Spanish traslation. by @aIA78 in https://github.com/drakmor/ShadowMountPlus/pull/211 Fix Brazilian Portuguese translation by @pristmc-code in https://github.com/drakmor/ShadowMountPlus/pull/220 Fix pl PL translation by @m-stefanski in https://github.com/drakmor/ShadowMountPlus/pull/250 Full Changelog :…",
    "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta13",
-   "stars": 1819,
-   "score": 2.0
+   "stars": 1828,
+   "score": 3.8
   },
   {
    "id": "bornaradusin/PC5@v2.7.2",
@@ -115,8 +186,8 @@
    "date": "2026-12-22T16:26:29Z",
    "notes": "PC5 2.7.2 fixes PC5 crashing as it opens once a GitHub account is linked . If you linked your account in 2.7.0 or 2.7.1, please update. Install - ProsperoStore : update PC5 from its page in the store. - PC5's own updater : Settings › System › Update now , or Update now when PC5 asks as it opens. PC5 restarts by itself when the update is installed. If PC5 closes before you can…",
    "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.7.2",
-   "stars": 254,
-   "score": 1.0
+   "stars": 255,
+   "score": 1.2
   },
   {
    "id": "VivaLaVent/ps5-bazzite-deck@v3.5.19",
@@ -129,8 +200,8 @@
    "date": "2026-12-22T16:25:21Z",
    "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new On top of v3.5.12, with v3.5.13 to v3.5.18. The loader is the same as v3.5.12's. - PS5 Pro, before you update: one Pro had no Bluetooth with v3.5.17. It…",
    "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.19",
-   "stars": 700,
-   "score": 1.2
+   "stars": 701,
+   "score": 1.4
   },
   {
    "id": "gasb07/NeoEnabler@v0.9.0-experimental",
@@ -147,48 +218,6 @@
    "score": 1.5
   },
   {
-   "id": "quer3q/kraken-mount@v0.6.1",
-   "kind": "update",
-   "repo": "quer3q/kraken-mount",
-   "cid": "krakenmount",
-   "name": "Kraken Mount (.pkg de PS5 sin instalar)",
-   "tag": "v0.6.1",
-   "pre": false,
-   "date": "2026-12-22T15:35:56Z",
-   "notes": "Fixes - A homebrew that was running when Kraken Mount started no longer powers the console off when you close it (CE-108262-9 on FW 12.00, 182). Kraken Mount now adopts only a writable /app0 it mounted itself, not the one the system gives a homebrew. - The Install tab refuses a PS4 package whose param.sfo has a malformed id field, such as a SERVICE ID ADDCONT ADD n .…",
-   "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.6.1",
-   "stars": 800,
-   "score": 1.2
-  },
-  {
-   "id": "quer3q/ps5-dump-forge@v0.7.1",
-   "kind": "update",
-   "repo": "quer3q/ps5-dump-forge",
-   "cid": "forge",
-   "name": "PS5 Dump Forge",
-   "tag": "v0.7.1",
-   "pre": false,
-   "date": "2026-12-22T15:15:32Z",
-   "notes": "New - Compressed PS4 packages ( 119). A PS4 FPKG is zlib-compressed now, so it no longer comes out bigger than the game. Build and Edit files show the level chips for a PS4 game: Fast (zlib 1, the PS5's default), Balanced (zlib 6), Smallest (zlib 9, a computer's default) and Stored (no compression, as LibOrbisPkg writes it). - Keep the original ( 88). Edit files' Rebuild can…",
-   "url": "https://github.com/quer3q/ps5-dump-forge/releases/tag/v0.7.1",
-   "stars": 713,
-   "score": 1.2
-  },
-  {
-   "id": "Press5elect/PSSwanStation@build32",
-   "kind": "update",
-   "repo": "Press5elect/PSSwanStation",
-   "cid": "psswanstation",
-   "name": "PSSwanStation",
-   "tag": "build32",
-   "pre": false,
-   "date": "2026-12-22T13:57:08Z",
-   "notes": "PSSwanStation build 32 New in build 32 Added - Texture packs of texpage-….png pictures (made for newer DuckStation releases, issue 9), with the Vulkan renderer and \"HD Texture Packs\" on. How the names' hashes are made was learned on the console with a hash finder. A shape is given its picture when its texels and palette match a name; when only the neighbours of a texture…",
-   "url": "https://github.com/Press5elect/PSSwanStation/releases/tag/build32",
-   "stars": 41,
-   "score": 6.0
-  },
-  {
    "id": "ItsBlurf/BFpilot@v0.5.1",
    "kind": "update",
    "repo": "ItsBlurf/BFpilot",
@@ -199,8 +228,8 @@
    "date": "2026-12-21T20:58:41Z",
    "notes": "Tested on PS5 firmware 11.6 This update fixes recursive permissions and protects your files when two devices use BFpilot at the same time. Permissions Select a folder in Files and choose More → Change Permissions . Enter a value such as 755 or 777 , or use the checkboxes. To include the contents, check Apply recursively to all subdirectories & files before applying. This…",
    "url": "https://github.com/ItsBlurf/BFpilot/releases/tag/v0.5.1",
-   "stars": 78,
-   "score": 0.6
+   "stars": 79,
+   "score": 0.8
   },
   {
    "id": "X-F1REBALL-X/HearBridge-PS5@v1.5.1",
@@ -227,9 +256,9 @@
    "date": "2026-12-21T13:50:30Z",
    "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimised for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows/MacOS - No copyrighted files included",
    "notes": "A small update aimed at frame generation: no more jelly up close, and less input delay. What's new - No more jelly up close or in crawl holes with Lossless. When the camera gets close to Link's head, or Link crawls through a hole, the game fades out what would fill the screen but still keeps it in its depth and motion. The guide used that motion to move the walls you see,…",
-   "stars": 234,
+   "stars": 235,
    "url": "https://github.com/rimidalv333/longshot-oberon",
-   "score": 10.2
+   "score": 10.4
   },
   {
    "id": "MotoSquid/PS5-Kraken-Jailbreak@v1.1.0",
@@ -242,9 +271,9 @@
    "date": "2026-12-21T13:08:29Z",
    "desc": "Kraken — community-friendly PS5 14.00–14.10 jailbreak with the Inkjet web launcher and AniketosHEN",
    "notes": "🦑 Inkjet 1.1-alpha — PS5 14.00 tested package stack Kraken now documents the tested PS5 14.00 package stack and includes the local patches/artifacts used on retail hardware. 14.10 still has the existing probe path, but these package builds are validated on 14.00 only . PACKAGES in this build - Inkjet / Kraken launcher — probe757 for 14.00 and probe1410 for 14.10; multi-target…",
-   "stars": 94,
+   "stars": 99,
    "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak",
-   "score": 7.76
+   "score": 8.96
   },
   {
    "id": "MisterTemaki/fbneo-ps5@v2.6",
@@ -271,8 +300,8 @@
    "date": "2026-12-21T08:52:09Z",
    "notes": "- PS4 updates that need a newer firmware than your console has are now held back, like PS5 updates already were. After updating, some PS4 games (No Man's Sky 07.16, Fallout 4 1.46) failed to start with CE-100096-6 on firmware 13.60, because Sony lists them as needing 14.00 or newer. PatchDL now shows this on the game card and offers the newest older patch from Orbis Patches…",
    "url": "https://github.com/knutwurst/ps5-patchdl/releases/tag/v0.3.18",
-   "stars": 460,
-   "score": 1.6
+   "stars": 475,
+   "score": 4.6
   },
   {
    "id": "streetpea/chiaki-ng@weekly-canary-release-75b46121e5dc667fad7de253c823a439a94b1316",
@@ -285,8 +314,8 @@
    "date": "2026-12-21T01:38:13Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-75b46121e5dc667fad7de253c823a439a94b1316",
-   "stars": 3605,
-   "score": 0.2
+   "stars": 3608,
+   "score": 0.8
   },
   {
    "id": "kh-mitya/ghostcontrol-8bitdo@v0.8",
@@ -344,9 +373,9 @@
    "date": "2026-12-19T22:50:14Z",
    "desc": "PS5 14.00: Debug Settings physical write, kernel R/W, ELF64/elfldr v0.28 TCP 9021 loader, source-rebuilt AniketosHEN v0.04w live (single-send auto-spawn, clean reloads).",
    "notes": "PS5 14.00 — probe retry.py + easy tester server Two helper tools for the PS5 14.00 jailbreak path: scripts/probe retry.py — automatic fresh-WebContent retry Watches host.log , leaves an active probe757 attempt alone, answers the browser's occasional “stop loading the page?” prompt with No ( Left → Cross ), and only after a confirmed tail/tableB miss sends Circle → Cross to…",
-   "stars": 145,
+   "stars": 146,
    "url": "https://github.com/MotoSquid/PS5-14.00-Debug-Menu",
-   "score": 8.0
+   "score": 8.24
   },
   {
    "id": "BreadJS/elnino@",
@@ -357,9 +386,9 @@
    "tag": "",
    "pre": false,
    "date": "2026-12-19T22:02:52Z",
-   "desc": "PS5 Jailbreak for 14.00, 14.10, 14.22 and 14.23. 14.20 is still WIP https://breadjs.github.io/elnino/",
+   "desc": "PS5 Jailbreak for 14.00, 14.10, 14.20, 14.22 and 14.23. is still WIP https://breadjs.github.io/elnino/",
    "notes": "",
-   "stars": 342,
+   "stars": 402,
    "url": "https://github.com/BreadJS/elnino",
    "score": 12.0
   },
@@ -451,20 +480,6 @@
    "score": 6.52
   },
   {
-   "id": "Darkatek7/ProsperoSunshine@v1.0.0-rc.3",
-   "kind": "update",
-   "repo": "Darkatek7/ProsperoSunshine",
-   "cid": "prosperosunshine",
-   "name": "ProsperoSunshine (Moonlight)",
-   "tag": "v1.0.0-rc.3",
-   "pre": true,
-   "date": "2026-12-17T20:51:05Z",
-   "notes": "Pre-release. The stable download stays 0.9.4. Try this one if you want the changes below and can report back. Data on an M.2 or USB drive ( 89) - In the app, Settings → Data location moves the host's identity, pairings and settings to the M.2 SSD or USB extended storage, and back. This data can survive a console reset there. After a reset, you can take over the folder again,…",
-   "url": "https://github.com/Darkatek7/ProsperoSunshine/releases/tag/v1.0.0-rc.3",
-   "stars": 132,
-   "score": 0.0
-  },
-  {
    "id": "Press5elect/OGBox@v1.1.4",
    "kind": "update",
    "repo": "Press5elect/OGBox",
@@ -489,8 +504,8 @@
    "date": "2026-12-16T20:57:02Z",
    "notes": "- PS5: add support for SELF decryption on firmware 14.23 - Fix file transfers and directory listings in active mode (PORT) - Fix hang when switching from active to passive mode in the same session - Only accept PORT addresses that belong to the connected client (prevents FTP bounce attacks) - Allow append command to create files that do not exist - Fix corrupted uploads…",
    "url": "https://github.com/ps5-payload-dev/ftpsrv/releases/tag/v0.23",
-   "stars": 279,
-   "score": 1.9
+   "stars": 280,
+   "score": 2.1
   },
   {
    "id": "X1NONs/PrefBar@v0.4.0",
@@ -531,9 +546,9 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 678,
+   "stars": 680,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
-   "score": 10.2
+   "score": 10.6
   },
   {
    "id": "Press5elect/Crux2@v1.0.28",
@@ -605,9 +620,9 @@
    "date": "2026-12-10T14:34:18Z",
    "desc": "100% Offline PS5 homescreen WebKit autoloader (3.00–13.60) with Wobkot Relapse, Poops fallback & Payload Manager",
    "notes": "PS5-LiteJB v1.0.3 Speed & Responsiveness - Virtually instantaneous launch: Eliminated the post-jailbreak pause when staging payloads, making the transition from exploit completion to your payload chain or Payload Manager feel near-instant. Credit to rdmrocha for the launch method used here, from their ps5-webkit-autoloader implementation. Sorry for missing the attribution…",
-   "stars": 265,
+   "stars": 267,
    "url": "https://github.com/Edigax/PS5-LiteJB",
-   "score": 10.0
+   "score": 10.4
   },
   {
    "id": "Marice/ps5-exporter@v0.3.2",
@@ -622,21 +637,6 @@
    "url": "https://github.com/Marice/ps5-exporter/releases/tag/v0.3.2",
    "stars": 16,
    "score": 1.0
-  },
-  {
-   "id": "niakw/nanoFIREWALL-Encore@v0.1.3",
-   "kind": "new",
-   "repo": "niakw/nanoFIREWALL-Encore",
-   "cid": "",
-   "name": "nanoFIREWALL-Encore",
-   "tag": "v0.1.3",
-   "pre": false,
-   "date": "2026-12-08T22:57:40Z",
-   "desc": "nanoFirewall Encore — Native firewall for jailbroken PlayStation 5 (PS5, FW 13.60): IPv4/IPv6 IPFW filtering, Internet isolation, allowlists, blocklists, route protection & nanoDNS support. Fondamental project for the ps5 scene, keep it alive, together. Should be used by all.…",
-   "notes": "nanoFirewall Encore v0.1.3 — Safe Startup, Offline Recovery and Stable Payload Manager Updates PlayStation 5 — firmware 13.60. Previous stable release: v0.1.2. This update builds on the previously supported shutdown cancellation and startup-only block wan option. Full change log since v0.1.2 Standalone ELF and complete installation resources - The standalone ELF now embeds the…",
-   "stars": 39,
-   "url": "https://github.com/niakw/nanoFIREWALL-Encore",
-   "score": 5.56
   },
   {
    "id": "niakw/nanoDNS-Encore@v0.4-13.60.5",
@@ -706,9 +706,9 @@
    "date": "2026-12-06T18:15:24Z",
    "desc": "VI patches for PS5",
    "notes": "Patches Gore - Explosion dismemberment: explosions used to only sometimes take off an arm or a leg and most of the time the body just flies away whole. Now every explosion near a person blows arms, legs and heads off : rockets, grenades, cars blowing up. - Works on the living and on dead bodies , and together with Gore dead bodies . No criminal profile - Always Professional:…",
-   "stars": 1406,
+   "stars": 1408,
    "url": "https://github.com/ZiZc3/VI-Patch",
-   "score": 13.2
+   "score": 13.6
   },
   {
    "id": "MisterTemaki/snes9xPS5@v2.12",
@@ -749,8 +749,8 @@
    "date": "2026-12-04T16:31:30Z",
    "notes": "Prerelease: the render thread now runs on a PS5 Pro, and the Vulkan back end is built at -O3 — up to ~19% faster in play on a PS5 Pro, with tighter frame pacing and less driver memory. Base PS5 is unchanged. Before you update - Build a new title folder with this builder and copy it over the old one. Your saves and settings are kept. - The first start prepares the shaders…",
    "url": "https://github.com/heydemoura/PS5_Longshot/releases/tag/v0.2.1",
-   "stars": 286,
-   "score": 0.0
+   "stars": 287,
+   "score": 0.2
   },
   {
    "id": "soniciso1/ps5-linux@v2026.12.03-all8-13-pro",
@@ -821,7 +821,7 @@
    "date": "2026-12-02T17:41:35Z",
    "notes": "Full Changelog : https://github.com/jamesst20/ps5-y2jb-installer/compare/v1.4.0...v1.4.1 Changed - The fake-sign-in payload ( np-fake-signin-ps5.elf v1.4) now ships with the application instead of being downloaded from etawen.dev, whose release links sit behind a Cloudflare challenge that made the download fail for many users.",
    "url": "https://github.com/jamesst20/ps5-y2jb-installer/releases/tag/v1.4.1",
-   "stars": 245,
+   "stars": 244,
    "score": 1.0
   },
   {
@@ -879,7 +879,7 @@
    "date": "2026-11-29T13:48:48Z",
    "notes": "PS5SX2 2.62 (build vk-285-355) - Performance improvements: up to 10% faster in our tests. - NFS shares list their games again (broken in 2.60 and 2.61), and a game on a share can get a home screen tile. - Up to 86 home screen game tiles (was 10). Restart the console once after updating, so the new disc helper (171r) runs. - New settings: Shelf at 120 Hz (settings for all…",
    "url": "https://github.com/Swordpdf/PS5SX2/releases/tag/vk-285-355",
-   "stars": 1751,
+   "stars": 1752,
    "score": 1.0
   },
   {
@@ -1009,7 +1009,7 @@
    "date": "2026-11-19T22:44:29Z",
    "notes": "",
    "url": "https://github.com/ps5-payload-dev/elfldr/releases/tag/v0.28",
-   "stars": 225,
+   "stars": 224,
    "score": 1.5
   },
   {
@@ -1082,8 +1082,8 @@
    "date": "2026-11-15T07:24:29Z",
    "notes": "Prospero Manager v1.2.1 A polish update on top of v1.2: logos for payloads and repositories, a clearer and safer PKG install , games recognised by what is inside their folder, and better behaviour when the network changes or goes away. See the full changelog here: Changelog If you encounter any issues, please report them through GitHub or in our Discord server! ✨ Highlights 📦…",
    "url": "https://github.com/notmaj0r/ProsperoMgr/releases/tag/v1.2.1",
-   "stars": 427,
-   "score": 1.0
+   "stars": 429,
+   "score": 1.4
   },
   {
    "id": "saawant12/orbit-play-ps5@v0.8.1",
@@ -1218,7 +1218,7 @@
    ],
    [
     "2026-12-23",
-    254
+    255
    ]
   ],
   "fthdgn-gh/alembic": [
@@ -1320,7 +1320,7 @@
    ],
    [
     "2026-12-23",
-    700
+    701
    ]
   ],
   "mistertemaki/fbneo-ps5": [
@@ -1456,7 +1456,7 @@
    ],
    [
     "2026-12-23",
-    713
+    714
    ]
   ],
   "elripalda/gta4-ps5": [
@@ -1524,7 +1524,7 @@
    ],
    [
     "2026-12-23",
-    3605
+    3608
    ]
   ],
   "aarvsn/ps5droid": [
@@ -1592,7 +1592,7 @@
    ],
    [
     "2026-12-23",
-    427
+    429
    ]
   ],
   "ps5-payload-dev/ftpsrv": [
@@ -1626,7 +1626,7 @@
    ],
    [
     "2026-12-23",
-    279
+    280
    ]
   ],
   "drakmor/shadowmountplus": [
@@ -1660,7 +1660,7 @@
    ],
    [
     "2026-12-23",
-    1819
+    1828
    ]
   ],
   "x1nons/prefbar": [
@@ -1762,7 +1762,7 @@
    ],
    [
     "2026-12-23",
-    1751
+    1752
    ]
   ],
   "gasb07/ps4mount": [
@@ -2000,7 +2000,7 @@
    ],
    [
     "2026-12-23",
-    460
+    475
    ]
   ],
   "saawant12/orbit-play-ps5": [
@@ -2544,7 +2544,7 @@
    ],
    [
     "2026-12-23",
-    78
+    79
    ]
   ],
   "ps5-payload-dev/elfldr": [
@@ -2578,7 +2578,7 @@
    ],
    [
     "2026-12-23",
-    225
+    224
    ]
   ],
   "mihawk-99/ps5_retroarch": [
@@ -2714,7 +2714,7 @@
    ],
    [
     "2026-12-23",
-    245
+    244
    ]
   ],
   "x-f1reball-x/hearbridge-ps5": [
@@ -2850,7 +2850,7 @@
    ],
    [
     "2026-12-23",
-    286
+    287
    ]
   ],
   "grimmtroll2285-dot/titan": [
@@ -3020,7 +3020,7 @@
    ],
    [
     "2026-12-23",
-    234
+    235
    ]
   ],
   "darkatek7/prosperosunshine": [
@@ -3122,7 +3122,7 @@
    ],
    [
     "2026-12-23",
-    800
+    802
    ]
   ],
   "mihawk/ps5_lichii": [
@@ -3428,7 +3428,7 @@
    ],
    [
     "2026-12-23",
-    23
+    26
    ]
   ],
   "elmonomalvad0/portworld-ps5": [
@@ -3496,7 +3496,7 @@
    ],
    [
     "2026-12-23",
-    23
+    25
    ]
   ],
   "lilpez/lpz-framegen": [
@@ -3530,7 +3530,7 @@
    ],
    [
     "2026-12-23",
-    678
+    680
    ]
   ],
   "diyforfun/sono-ps5": [
@@ -3802,7 +3802,7 @@
    ],
    [
     "2026-12-23",
-    39
+    40
    ]
   ],
   "zizc3/vi-patch": [
@@ -3836,7 +3836,7 @@
    ],
    [
     "2026-12-23",
-    1406
+    1408
    ]
   ],
   "soniciso1/ps5-linux": [
@@ -3904,7 +3904,7 @@
    ],
    [
     "2026-12-23",
-    265
+    267
    ]
   ],
   "illusionyy/ps-patch-system": [
@@ -4216,7 +4216,7 @@
    ],
    [
     "2026-12-23",
-    145
+    146
    ]
   ],
   "mihawk-99/ps5_mariachii": [
@@ -4234,7 +4234,7 @@
    ],
    [
     "2026-12-23",
-    261
+    270
    ]
   ],
   "motosquid/ps5-kraken-jailbreak": [
@@ -4252,7 +4252,7 @@
    ],
    [
     "2026-12-23",
-    94
+    99
    ]
   ],
   "maxjivi05/ps5-tools": [
@@ -4272,7 +4272,7 @@
    ],
    [
     "2026-12-23",
-    342
+    402
    ]
   ],
   "eduruiz/ps5-home": [
@@ -4628,8 +4628,8 @@
    "2026-11-19T18:17:15Z"
   ],
   "darkatek7/prosperosunshine": [
-   "v1.0.0-rc.3",
-   "2026-12-17T20:51:05Z"
+   "test-1.0.0-rc.3-fw1423-1",
+   "2026-12-23T06:40:33Z"
   ],
   "darkatek7/prosperothemes": [
    "01.000.043",
@@ -5616,8 +5616,8 @@
    "2026-11-29T19:43:38Z"
   ],
   "press5elect/psswanstation": [
-   "build32",
-   "2026-12-22T13:57:08Z"
+   "build33",
+   "2026-12-23T08:31:26Z"
   ],
   "primetimefluff/tekken-tag-tournament2-ps5": [
    "01.000.059",
@@ -5648,12 +5648,12 @@
    "2026-11-12T00:18:30Z"
   ],
   "quer3q/kraken-mount": [
-   "v0.6.1",
-   "2026-12-22T15:35:56Z"
+   "v0.6.2",
+   "2026-12-23T09:34:36Z"
   ],
   "quer3q/ps5-dump-forge": [
-   "v0.7.1",
-   "2026-12-22T15:15:32Z"
+   "v0.7.2",
+   "2026-12-23T10:30:33Z"
   ],
   "rafaelngp/pico8-ps5": [
    "v0.1.2",
