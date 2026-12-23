@@ -1,7 +1,35 @@
 {
  "_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: para destacar algo usa destacados.json.",
- "updated": "2026-12-23T13:45:36Z",
+ "updated": "2026-12-23T20:41:45Z",
  "items": [
+  {
+   "id": "drakmor/ShadowMountPlus@1.7beta14",
+   "kind": "update",
+   "repo": "drakmor/ShadowMountPlus",
+   "cid": "shadowmountplus",
+   "name": "ShadowMountPlus",
+   "tag": "1.7beta14",
+   "pre": true,
+   "date": "2026-12-23T19:38:55Z",
+   "notes": "- Added alphabetical library sorting - Added Install All PKGs for local, USB and SMB folders with automatic installation order (base → update → DLC). - Added direct installation of local patches and DLC. - Fixed background scanning conflicts with application launches and game switching. - Fixed backport retries and FakeLib merging. - Improved game transfers with free space…",
+   "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta14",
+   "stars": 1841,
+   "score": 4.0
+  },
+  {
+   "id": "VivaLaVent/ps5-bazzite-deck@v3.5.20",
+   "kind": "update",
+   "repo": "VivaLaVent/ps5-bazzite-deck",
+   "cid": "bazzite",
+   "name": "Bazzite Deck (Steam como en la Steam Deck)",
+   "tag": "v3.5.20",
+   "pre": false,
+   "date": "2026-12-23T14:53:00Z",
+   "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new Changes since v3.5.19. The loader is the same. - Bluetooth on the Slim ( 265): with v3.5.17 to v3.5.19 a controller could connect and then stop reacting…",
+   "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.20",
+   "stars": 703,
+   "score": 1.8
+  },
   {
    "id": "quer3q/ps5-dump-forge@v0.7.2",
    "kind": "update",
@@ -13,8 +41,8 @@
    "date": "2026-12-23T10:30:33Z",
    "notes": "New - PS5 payload: support for firmware up to 14.42. - Edit and retry ( 88). A failed build in the Queue can go back to Build with the same source and choices. Delete the source comes back off. - Install from the Queue . A finished FPKG has an Install button. - Filter in the picker . Type part of a name to find a file or folder. Fixes - PS4 updates dumped as a folder ( 126).…",
    "url": "https://github.com/quer3q/ps5-dump-forge/releases/tag/v0.7.2",
-   "stars": 714,
-   "score": 1.4
+   "stars": 718,
+   "score": 2.2
   },
   {
    "id": "niakw/nanoFIREWALL-Encore@v0.1.4",
@@ -42,8 +70,8 @@
    "date": "2026-12-23T09:34:36Z",
    "notes": "New - Support for firmware up to 14.42. - The empty Library has a Rescan button. - UI audit and fixes Fixes - Update pressed during a scan now waits up to a minute for the scan to end. Before, it failed with \"a scan or build is in progress\" ( 177). - Settings: \"Saved\" and \"Save failed\" stay in view wherever you have scrolled, and one invalid number no longer stops the switches…",
    "url": "https://github.com/quer3q/kraken-mount/releases/tag/v0.6.2",
-   "stars": 802,
-   "score": 1.6
+   "stars": 812,
+   "score": 3.6
   },
   {
    "id": "Press5elect/PSSwanStation@build33",
@@ -56,8 +84,8 @@
    "date": "2026-12-23T08:31:26Z",
    "notes": "PSSwanStation build 33 New in build 33 Most of this build comes from reading the whole code for faults, and from comparing the emulator with recordings of a console. Added - More of the texture packs made for newer DuckStation releases (issue 9; Vulkan, \"HD Texture Packs\" on): pictures named texupload-… , and those with STP4 or STP8 in their names, for textures drawn…",
    "url": "https://github.com/Press5elect/PSSwanStation/releases/tag/build33",
-   "stars": 41,
-   "score": 6.0
+   "stars": 42,
+   "score": 6.2
   },
   {
    "id": "Darkatek7/ProsperoSunshine@test-1.0.0-rc.3-fw1423-1",
@@ -70,8 +98,8 @@
    "date": "2026-12-23T06:40:33Z",
    "notes": "A test build for issue 95 (firmware 14.23), not a release. If your host starts, stay on the version you have. The SDK's start-up code that earlier builds were linked with doesn't know firmware 14.20 and newer, and ends them there without a message or a log. This build has two changes on top of the current main (1.0.0-rc.3 plus the haptic fixes for 91 and 92): - Newer start-up…",
    "url": "https://github.com/Darkatek7/ProsperoSunshine/releases/tag/test-1.0.0-rc.3-fw1423-1",
-   "stars": 132,
-   "score": 0.0
+   "stars": 133,
+   "score": 0.2
   },
   {
    "id": "elripalda/Porpoise-Dolphin-Emulator-for-PS5@v5.1",
@@ -98,9 +126,9 @@
    "date": "2026-12-23T03:10:25Z",
    "desc": "Independent NX2 emulator built from scratch for PS5. NOT a fork of Lichii or any Yuzu-derived project.",
    "notes": "PS5 and PS5 Pro · Prerelease · 01.000.004 · Français · Previous release notes ✨ Alpha 1.3 at a Glance Category Highlights --- ⌨️ On-Screen Keyboard Brand-new Jardin Keyboard ( swkbd HLE) built into Mariachii’s SDF UI engine — type character names, save labels, and in-game text directly with your DualSense over a live game backdrop. 📊 Upgraded Overlay Two selectable themes (…",
-   "stars": 270,
+   "stars": 279,
    "url": "https://github.com/mihawk-99/PS5_Mariachii",
-   "score": 15.0
+   "score": 16.0
   },
   {
    "id": "abrocoma/PS5-CachyOS@kernel-7.3.10-pc8fe6",
@@ -113,8 +141,8 @@
    "date": "2026-12-23T01:23:25Z",
    "notes": "Kernel 7.3.10-pc8fe6 for existing installs: run Update PS5 CachyOS (or update-kernel.sh ). The current image still has 7.3.8-pc8fe5; run the updater after installing it. New - Linux 7.3.10 (was 7.3.8). - Rest mode on more system software versions: the wake code was reworked upstream by Borchev ( 99) and now has entries for 3.00-13.60. - Tested here on a launch model with…",
    "url": "https://github.com/abrocoma/PS5-CachyOS/releases/tag/kernel-7.3.10-pc8fe6",
-   "stars": 127,
-   "score": 1.0
+   "stars": 128,
+   "score": 1.2
   },
   {
    "id": "diyforfun/Sono-PS5@v0.1.9",
@@ -162,20 +190,6 @@
    "score": 4.04
   },
   {
-   "id": "drakmor/ShadowMountPlus@1.7beta13",
-   "kind": "update",
-   "repo": "drakmor/ShadowMountPlus",
-   "cid": "shadowmountplus",
-   "name": "ShadowMountPlus",
-   "tag": "1.7beta13",
-   "pre": true,
-   "date": "2026-12-22T16:50:10Z",
-   "notes": "What's Changed Support FW 14.00-14.42 Fix Spanish traslation. by @aIA78 in https://github.com/drakmor/ShadowMountPlus/pull/211 Fix Brazilian Portuguese translation by @pristmc-code in https://github.com/drakmor/ShadowMountPlus/pull/220 Fix pl PL translation by @m-stefanski in https://github.com/drakmor/ShadowMountPlus/pull/250 Full Changelog :…",
-   "url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta13",
-   "stars": 1828,
-   "score": 3.8
-  },
-  {
    "id": "bornaradusin/PC5@v2.7.2",
    "kind": "update",
    "repo": "bornaradusin/PC5",
@@ -188,20 +202,6 @@
    "url": "https://github.com/bornaradusin/PC5/releases/tag/v2.7.2",
    "stars": 255,
    "score": 1.2
-  },
-  {
-   "id": "VivaLaVent/ps5-bazzite-deck@v3.5.19",
-   "kind": "update",
-   "repo": "VivaLaVent/ps5-bazzite-deck",
-   "cid": "bazzite",
-   "name": "Bazzite Deck (Steam como en la Steam Deck)",
-   "tag": "v3.5.19",
-   "pre": false,
-   "date": "2026-12-22T16:25:21Z",
-   "notes": "I currently don't have a PS5 to test on. Every release is tested by the community before it reaches Stable. If PS5 Bazzite Deck is useful to you, a donation on Ko-fi would help me get a console again. Thank you! What's new On top of v3.5.12, with v3.5.13 to v3.5.18. The loader is the same as v3.5.12's. - PS5 Pro, before you update: one Pro had no Bluetooth with v3.5.17. It…",
-   "url": "https://github.com/VivaLaVent/ps5-bazzite-deck/releases/tag/v3.5.19",
-   "stars": 701,
-   "score": 1.4
   },
   {
    "id": "gasb07/NeoEnabler@v0.9.0-experimental",
@@ -242,8 +242,8 @@
    "date": "2026-12-21T14:48:11Z",
    "notes": "What's new in 1.5.1 - Sony LDAC support: 48 kHz stereo up to 990 kbps with adaptive bitrate (thanks to @johnneerdael). - LHDC v5 support: 48 kHz stereo with adaptive bitrate on compatible headsets (thanks to @johnneerdael). - AVDTP & codec fixes: scan all Audio Sink SEPs during discover, detect LDAC/LHDC even when the headset initiates the connection, and keep your saved codec…",
    "url": "https://github.com/X-F1REBALL-X/HearBridge-PS5/releases/tag/v1.5.1",
-   "stars": 327,
-   "score": 1.0
+   "stars": 328,
+   "score": 1.2
   },
   {
    "id": "rimidalv333/longshot-oberon@v4.0.2",
@@ -256,9 +256,9 @@
    "date": "2026-12-21T13:50:30Z",
    "desc": "Port of Longshot targeting 0400486024 rev 1.1.1 NS2 for Oberon APU optimised for RDNA2-class GPU (compute shaders) and a stable 30 (up to 60 with framegen) on PS5. Build on Linux/Windows/MacOS - No copyrighted files included",
    "notes": "A small update aimed at frame generation: no more jelly up close, and less input delay. What's new - No more jelly up close or in crawl holes with Lossless. When the camera gets close to Link's head, or Link crawls through a hole, the game fades out what would fill the screen but still keeps it in its depth and motion. The guide used that motion to move the walls you see,…",
-   "stars": 235,
+   "stars": 242,
    "url": "https://github.com/rimidalv333/longshot-oberon",
-   "score": 10.4
+   "score": 11.8
   },
   {
    "id": "MotoSquid/PS5-Kraken-Jailbreak@v1.1.0",
@@ -271,9 +271,9 @@
    "date": "2026-12-21T13:08:29Z",
    "desc": "Kraken — community-friendly PS5 14.00–14.10 jailbreak with the Inkjet web launcher and AniketosHEN",
    "notes": "🦑 Inkjet 1.1-alpha — PS5 14.00 tested package stack Kraken now documents the tested PS5 14.00 package stack and includes the local patches/artifacts used on retail hardware. 14.10 still has the existing probe path, but these package builds are validated on 14.00 only . PACKAGES in this build - Inkjet / Kraken launcher — probe757 for 14.00 and probe1410 for 14.10; multi-target…",
-   "stars": 99,
+   "stars": 101,
    "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak",
-   "score": 8.96
+   "score": 9.44
   },
   {
    "id": "MisterTemaki/fbneo-ps5@v2.6",
@@ -300,8 +300,8 @@
    "date": "2026-12-21T08:52:09Z",
    "notes": "- PS4 updates that need a newer firmware than your console has are now held back, like PS5 updates already were. After updating, some PS4 games (No Man's Sky 07.16, Fallout 4 1.46) failed to start with CE-100096-6 on firmware 13.60, because Sony lists them as needing 14.00 or newer. PatchDL now shows this on the game card and offers the newest older patch from Orbis Patches…",
    "url": "https://github.com/knutwurst/ps5-patchdl/releases/tag/v0.3.18",
-   "stars": 475,
-   "score": 4.6
+   "stars": 484,
+   "score": 5.0
   },
   {
    "id": "streetpea/chiaki-ng@weekly-canary-release-75b46121e5dc667fad7de253c823a439a94b1316",
@@ -314,8 +314,8 @@
    "date": "2026-12-21T01:38:13Z",
    "notes": "Weekly Test Build",
    "url": "https://github.com/chiaki-ng/chiaki-ng/releases/tag/weekly-canary-release-75b46121e5dc667fad7de253c823a439a94b1316",
-   "stars": 3608,
-   "score": 0.8
+   "stars": 3610,
+   "score": 1.2
   },
   {
    "id": "kh-mitya/ghostcontrol-8bitdo@v0.8",
@@ -373,9 +373,9 @@
    "date": "2026-12-19T22:50:14Z",
    "desc": "PS5 14.00: Debug Settings physical write, kernel R/W, ELF64/elfldr v0.28 TCP 9021 loader, source-rebuilt AniketosHEN v0.04w live (single-send auto-spawn, clean reloads).",
    "notes": "PS5 14.00 — probe retry.py + easy tester server Two helper tools for the PS5 14.00 jailbreak path: scripts/probe retry.py — automatic fresh-WebContent retry Watches host.log , leaves an active probe757 attempt alone, answers the browser's occasional “stop loading the page?” prompt with No ( Left → Cross ), and only after a confirmed tail/tableB miss sends Circle → Cross to…",
-   "stars": 146,
+   "stars": 148,
    "url": "https://github.com/MotoSquid/PS5-14.00-Debug-Menu",
-   "score": 8.24
+   "score": 8.72
   },
   {
    "id": "BreadJS/elnino@",
@@ -388,7 +388,7 @@
    "date": "2026-12-19T22:02:52Z",
    "desc": "PS5 Jailbreak for 14.00, 14.10, 14.20, 14.22 and 14.23. is still WIP https://breadjs.github.io/elnino/",
    "notes": "",
-   "stars": 402,
+   "stars": 454,
    "url": "https://github.com/BreadJS/elnino",
    "score": 12.0
   },
@@ -403,9 +403,9 @@
    "date": "2026-12-18T18:06:45Z",
    "desc": "Native Discord enabler for Jailbroken PS5s",
    "notes": "What's New in 1.0.4 (26.12.18b) New Features & Fixes - Coordinated SceShellUI restarts (ps5-shellui-coord): Autoloaded payloads now coalesce into a single debounced SceShellUI reload with a 1-second warning toast, serialized PT ATTACH locking across cooperating payloads, and intentional-kill tracking so peer reloads never trip crash-loop guards. - Startup update check: Checks…",
-   "stars": 137,
+   "stars": 138,
    "url": "https://github.com/geodox/ps5-discord-ng",
-   "score": 9.48
+   "score": 9.72
   },
   {
    "id": "cobanov/PS5LM@v0.12.0",
@@ -461,8 +461,8 @@
    "date": "2026-12-17T22:10:57Z",
    "notes": "Keep the games you own playable: Alembic dumps an installed or disc game while it runs and turns it straight into an image, a folder or a package. 0.8.5 merges a game's update into the game, and installs PS5 update packages as they are. New in 0.8.5 - Experimental: Convert → Options → Game update merges a game's update (its dump folder, image or package) into the game, so you…",
    "url": "https://github.com/fthdgn-gh/Alembic/releases/tag/v0.8.5",
-   "stars": 101,
-   "score": 1.0
+   "stars": 102,
+   "score": 1.2
   },
   {
    "id": "thenayr/vivr@vr-v0.2.6-beta.1",
@@ -475,9 +475,9 @@
    "date": "2026-12-17T20:53:42Z",
    "desc": "VIVR - VR for VI: play the game in PS VR2 on a jailbroken PS5 / PS5 Pro (FW 13.60). Stereo 3D at 90 Hz, head tracking, eye-tracked foveated sharpening, in-game menu, flight stick and G29 wheel support. Experimental.",
    "notes": "Test build for issue 9. If you don’t see this problem, stay on stable v0.2.5. When the HUD appears, the game can overwrite the motion data used for frame generation. This beta detects damaged samples and repeats the current real frame with matching stereo depth until the data is clean again. Motion may look less smooth during that fallback. The cause at 720p is still…",
-   "stars": 83,
+   "stars": 85,
    "url": "https://github.com/thenayr/vivr",
-   "score": 6.52
+   "score": 7.0
   },
   {
    "id": "Press5elect/OGBox@v1.1.4",
@@ -546,9 +546,9 @@
    "date": "2026-12-16T02:20:56Z",
    "desc": "Frame generation for PPSA38500 on a jailbroken PS5: 30 - 60 FPS with MihawkGen + Guard and Lossless Scaling!",
    "notes": "Our own frame generation engine is here: XRS. 30 → 60 FPS on a base PS5, and with XRS Sync frame generation adds no extra frame of delay. What's new - XRS (Beta) : the new default engine, made for this game from its own motion data. Its own handling for car shadows, the character, the HUD and the map. - XRS Sync : removes the frame of input lag that frame generation usually…",
-   "stars": 680,
+   "stars": 682,
    "url": "https://github.com/Lilpez/LPZ-Framegen",
-   "score": 10.6
+   "score": 11.0
   },
   {
    "id": "Press5elect/Crux2@v1.0.28",
@@ -575,9 +575,9 @@
    "date": "2026-12-15T17:27:17Z",
    "desc": "Swap upscalers (FSR 3.1.6 / PSSR / BYO FSR 4 & DLSS K) and add 4K HDR x2/x3 FG on jailbroken PS5 [.elf]",
    "notes": "",
-   "stars": 99,
+   "stars": 100,
    "url": "https://github.com/HSgod/Prism5",
-   "score": 5.96
+   "score": 6.2
   },
   {
    "id": "lazyboy6791/PS5HomeScreenManager@v2.4",
@@ -605,9 +605,9 @@
    "date": "2026-12-13T21:54:38Z",
    "desc": "Port World: an PS5 port of a static recompilation, aiming at 1:1 quality at 60 fps",
    "notes": "Port World 1.0 — the Port World compiler, a PS5 app that builds the game on the console from your own copy of the game (version 1.9.0, as a single .nup file). - Install PortWorld-Compiler-1.0.pkg , open it, give it your .nup , press Build (about 21–27 minutes), then Install . - Works from the controller or from a web browser on your computer or phone. - 1:1 with the original:…",
-   "stars": 194,
+   "stars": 196,
    "url": "https://github.com/elmonomalvad0/PortWorld-PS5",
-   "score": 8.0
+   "score": 8.4
   },
   {
    "id": "Edigax/PS5-LiteJB@v1.0.3",
@@ -664,8 +664,8 @@
    "date": "2026-12-08T07:05:21Z",
    "notes": "What's Changed patch-web: keep UTF-8 bytes in HTML escaper (fixes non-ASCII patch names) by @CBOfeng in https://github.com/illusionyy/ps-patch-system/pull/39 Fix PS5 ShellCore hooks across firmware versions (1.xx-2.xx, 7.xx) by @drakmor in https://github.com/illusionyy/ps-patch-system/pull/43 patch-server: event log, socket retry, shorter shellcore wait by @mario-ttide in…",
    "url": "https://github.com/illusionyy/ps-patch-system/releases/tag/48007192576",
-   "stars": 545,
-   "score": 6.0
+   "stars": 546,
+   "score": 6.2
   },
   {
    "id": "Herbrax/Chiral-FTP@v1.3",
@@ -678,8 +678,8 @@
    "date": "2026-12-07T13:22:52Z",
    "notes": "Chiral-FTP 1.3 [](https://github.com/Herbrax/chiral-ftp/releases/tag/v1.3) [](https://github.com/Herbrax/chiral-ftp/stargazers) Chiral-FTP now runs on the Nintendo Switch 2 , as homebrew from hbmenu under kaiHEN. That makes seven platforms: Windows, Mac, Linux, Android, Nintendo Switch, Nintendo Switch 2 and PS5. New: Nintendo Switch 2 - The whole app, as on the Switch: the…",
    "url": "https://github.com/Herbrax/Chiral-FTP/releases/tag/v1.3",
-   "stars": 22,
-   "score": 2.5
+   "stars": 23,
+   "score": 2.7
   },
   {
    "id": "MisterTemaki/genplusgxPS5@v2.4.0",
@@ -749,8 +749,8 @@
    "date": "2026-12-04T16:31:30Z",
    "notes": "Prerelease: the render thread now runs on a PS5 Pro, and the Vulkan back end is built at -O3 — up to ~19% faster in play on a PS5 Pro, with tighter frame pacing and less driver memory. Base PS5 is unchanged. Before you update - Build a new title folder with this builder and copy it over the old one. Your saves and settings are kept. - The first start prepares the shaders…",
    "url": "https://github.com/heydemoura/PS5_Longshot/releases/tag/v0.2.1",
-   "stars": 287,
-   "score": 0.2
+   "stars": 288,
+   "score": 0.4
   },
   {
    "id": "soniciso1/ps5-linux@v2026.12.03-all8-13-pro",
@@ -879,8 +879,8 @@
    "date": "2026-11-29T13:48:48Z",
    "notes": "PS5SX2 2.62 (build vk-285-355) - Performance improvements: up to 10% faster in our tests. - NFS shares list their games again (broken in 2.60 and 2.61), and a game on a share can get a home screen tile. - Up to 86 home screen game tiles (was 10). Restart the console once after updating, so the new disc helper (171r) runs. - New settings: Shelf at 120 Hz (settings for all…",
    "url": "https://github.com/Swordpdf/PS5SX2/releases/tag/vk-285-355",
-   "stars": 1752,
-   "score": 1.0
+   "stars": 1753,
+   "score": 1.2
   },
   {
    "id": "mihawk-99/PS5_MihawkOS@v10.0.0-alpha-10",
@@ -950,9 +950,9 @@
    "date": "2026-11-26T03:48:23Z",
    "desc": "A native recreation of the PlayStation 3 XMB experience on jailbroken PlayStation 5 consoles, featuring classic animations, wave backgrounds and customizable categories.",
    "notes": "XMB5 v1.0 Beta The classic PlayStation 3 experience, reimagined for PlayStation 5. Introducing the first public release of XMB5, a native recreation of the iconic PS3 Cross Media Bar (XMB) for jailbroken PS5 consoles. Features - Native XMB-style Home interface. - Classic PS3 navigation and animations. - PS3-inspired cold boot experience. - Animated wave backgrounds with…",
-   "stars": 46,
+   "stars": 47,
    "url": "https://github.com/mushidani/XMB5",
-   "score": 5.84
+   "score": 6.08
   },
   {
    "id": "grimmtroll2285-dot/TITAN@fix12",
@@ -1009,7 +1009,7 @@
    "date": "2026-11-19T22:44:29Z",
    "notes": "",
    "url": "https://github.com/ps5-payload-dev/elfldr/releases/tag/v0.28",
-   "stars": 224,
+   "stars": 225,
    "score": 1.5
   },
   {
@@ -1082,8 +1082,8 @@
    "date": "2026-11-15T07:24:29Z",
    "notes": "Prospero Manager v1.2.1 A polish update on top of v1.2: logos for payloads and repositories, a clearer and safer PKG install , games recognised by what is inside their folder, and better behaviour when the network changes or goes away. See the full changelog here: Changelog If you encounter any issues, please report them through GitHub or in our Discord server! ✨ Highlights 📦…",
    "url": "https://github.com/notmaj0r/ProsperoMgr/releases/tag/v1.2.1",
-   "stars": 429,
-   "score": 1.4
+   "stars": 430,
+   "score": 1.6
   },
   {
    "id": "saawant12/orbit-play-ps5@v0.8.1",
@@ -1110,8 +1110,8 @@
    "date": "2026-11-13T21:24:31Z",
    "notes": "What's new Your pkgs stay where you put them - PS4Mount no longer moves anything on your drive. Games, updates and add-ons are used from the folder they are in, in any folder of the drive, with any file name. - Each drive is read once when it is connected, and each pkg is read only once. Games are grouped with their own updates and add-ons on their own. - Libraries organized…",
    "url": "https://github.com/gasb07/ps4mount/releases/tag/v0.8.0",
-   "stars": 268,
-   "score": 2.5
+   "stars": 269,
+   "score": 2.7
   },
   {
    "id": "premohq/PS5-ECAM@es-de-1",
@@ -1252,7 +1252,7 @@
    ],
    [
     "2026-12-23",
-    101
+    102
    ]
   ],
   "bps2414/lineup": [
@@ -1320,7 +1320,7 @@
    ],
    [
     "2026-12-23",
-    701
+    703
    ]
   ],
   "mistertemaki/fbneo-ps5": [
@@ -1456,7 +1456,7 @@
    ],
    [
     "2026-12-23",
-    714
+    718
    ]
   ],
   "elripalda/gta4-ps5": [
@@ -1524,7 +1524,7 @@
    ],
    [
     "2026-12-23",
-    3608
+    3610
    ]
   ],
   "aarvsn/ps5droid": [
@@ -1592,7 +1592,7 @@
    ],
    [
     "2026-12-23",
-    429
+    430
    ]
   ],
   "ps5-payload-dev/ftpsrv": [
@@ -1660,7 +1660,7 @@
    ],
    [
     "2026-12-23",
-    1828
+    1841
    ]
   ],
   "x1nons/prefbar": [
@@ -1762,7 +1762,7 @@
    ],
    [
     "2026-12-23",
-    1752
+    1753
    ]
   ],
   "gasb07/ps4mount": [
@@ -1796,7 +1796,7 @@
    ],
    [
     "2026-12-23",
-    268
+    269
    ]
   ],
   "holdmysocks/ps5-tailscale": [
@@ -1932,7 +1932,7 @@
    ],
    [
     "2026-12-23",
-    22
+    23
    ]
   ],
   "gasb07/neoenabler": [
@@ -2000,7 +2000,7 @@
    ],
    [
     "2026-12-23",
-    475
+    484
    ]
   ],
   "saawant12/orbit-play-ps5": [
@@ -2204,7 +2204,7 @@
    ],
    [
     "2026-12-23",
-    41
+    42
    ]
   ],
   "press5elect/psflycast": [
@@ -2578,7 +2578,7 @@
    ],
    [
     "2026-12-23",
-    224
+    225
    ]
   ],
   "mihawk-99/ps5_retroarch": [
@@ -2748,7 +2748,7 @@
    ],
    [
     "2026-12-23",
-    327
+    328
    ]
   ],
   "sub0x00001/octet": [
@@ -2850,7 +2850,7 @@
    ],
    [
     "2026-12-23",
-    287
+    288
    ]
   ],
   "grimmtroll2285-dot/titan": [
@@ -3020,7 +3020,7 @@
    ],
    [
     "2026-12-23",
-    235
+    242
    ]
   ],
   "darkatek7/prosperosunshine": [
@@ -3054,7 +3054,7 @@
    ],
    [
     "2026-12-23",
-    132
+    133
    ]
   ],
   "abrocoma/ps5-cachyos": [
@@ -3088,7 +3088,7 @@
    ],
    [
     "2026-12-23",
-    127
+    128
    ]
   ],
   "quer3q/kraken-mount": [
@@ -3122,7 +3122,7 @@
    ],
    [
     "2026-12-23",
-    802
+    812
    ]
   ],
   "mihawk/ps5_lichii": [
@@ -3462,7 +3462,7 @@
    ],
    [
     "2026-12-23",
-    194
+    196
    ]
   ],
   "cloudiny/dkb-ps5-recomp": [
@@ -3530,7 +3530,7 @@
    ],
    [
     "2026-12-23",
-    680
+    682
    ]
   ],
   "diyforfun/sono-ps5": [
@@ -3700,7 +3700,7 @@
    ],
    [
     "2026-12-23",
-    46
+    47
    ]
   ],
   "swordpdf/ps5-mvfg": [
@@ -3938,7 +3938,7 @@
    ],
    [
     "2026-12-23",
-    545
+    546
    ]
   ],
   "grzegorz2047/trinityxsx": [
@@ -4006,7 +4006,7 @@
    ],
    [
     "2026-12-23",
-    137
+    138
    ]
   ],
   "thenayr/vivr": [
@@ -4040,7 +4040,7 @@
    ],
    [
     "2026-12-23",
-    83
+    85
    ]
   ],
   "kh-mitya/ghostcontrol-8bitdo": [
@@ -4194,7 +4194,7 @@
    ],
    [
     "2026-12-23",
-    99
+    100
    ]
   ],
   "motosquid/ps5-14.00-debug-menu": [
@@ -4216,7 +4216,7 @@
    ],
    [
     "2026-12-23",
-    146
+    148
    ]
   ],
   "mihawk-99/ps5_mariachii": [
@@ -4234,7 +4234,7 @@
    ],
    [
     "2026-12-23",
-    270
+    279
    ]
   ],
   "motosquid/ps5-kraken-jailbreak": [
@@ -4252,7 +4252,7 @@
    ],
    [
     "2026-12-23",
-    99
+    101
    ]
   ],
   "maxjivi05/ps5-tools": [
@@ -4272,7 +4272,7 @@
    ],
    [
     "2026-12-23",
-    402
+    454
    ]
   ],
   "eduruiz/ps5-home": [
@@ -4348,8 +4348,8 @@
    "2026-12-22T14:59:31Z"
   ],
   "apazplayertv/apazplayer-ps5": [
-   "v1.0.32",
-   "2026-12-23T03:12:49Z"
+   "v1.0.33",
+   "2026-12-23T15:42:46Z"
   ],
   "bawertl/bgh-universal-ps5-game-hub": [
    "v1.1.32",
@@ -4692,8 +4692,8 @@
    "2026-12-22T07:01:45Z"
   ],
   "dragonscales123/fable-2-recompps5": [
-   "v1.005.004",
-   "2026-12-05T05:33:37Z"
+   "v1.007.005",
+   "2026-12-23T17:06:20Z"
   ],
   "dragonscales123/lostodysseyrecompps5": [
    "v1.002.067",
@@ -4712,8 +4712,8 @@
    "2026-08-04T18:27:26Z"
   ],
   "drakmor/shadowmountplus": [
-   "1.7beta13",
-   "2026-12-22T16:50:10Z"
+   "1.7beta14",
+   "2026-12-23T19:38:55Z"
   ],
   "earthonion/garlic-save-companion": [
    "01.000.012",
@@ -5260,8 +5260,8 @@
    "2026-11-17T00:47:41Z"
   ],
   "lowbit/leonida-enhanced-edition": [
-   "v2.1.1",
-   "2026-12-22T21:27:17Z"
+   "test-2.2.0-2",
+   "2026-12-23T08:06:10Z"
   ],
   "lowbit/ps5-doom": [
    "v1.1.1",
@@ -5464,8 +5464,8 @@
    "2026-10-28T22:56:29Z"
   ],
   "mr-native/pswloader": [
-   "v1.4-PRE3.1",
-   "2026-12-20T11:48:30Z"
+   "v1.4",
+   "2026-12-23T19:35:01Z"
   ],
   "mrrobotto512/flex": [
    "v0.9.2",
@@ -5552,12 +5552,12 @@
    "2026-11-23T20:15:42Z"
   ],
   "phantomptr/ps5term": [
-   "00.001.005",
-   "2026-11-13T13:48:05Z"
+   "00.001.007",
+   "2026-12-23T19:01:25Z"
   ],
   "phantomptr/ps5upload": [
-   "v13.1.56",
-   "2026-12-23T02:21:45Z"
+   "v13.1.57",
+   "2026-12-23T19:25:46Z"
   ],
   "phi1ow/mkwii-ps5": [
    "v1.0.0-rc1",
@@ -5636,8 +5636,8 @@
    "2026-12-16T20:57:02Z"
   ],
   "pulsardesk/pulsar-embedded": [
-   "v0.8.1",
-   "2026-12-20T22:59:53Z"
+   "v0.9.0",
+   "2026-12-23T17:54:51Z"
   ],
   "punktfunk/client-ps5": [
    "test-pr44-2",
@@ -5660,8 +5660,8 @@
    "2026-10-02T21:17:14Z"
   ],
   "rafaelngp/psbox-cloud-gaming": [
-   "v1.9.8",
-   "2026-12-18T06:22:54Z"
+   "v1.9.9",
+   "2026-12-23T06:33:39Z"
   ],
   "reallesiedd/fileden": [
    "v0.0.1",
@@ -5792,8 +5792,8 @@
    "2026-10-18T10:19:27Z"
   ],
   "soyjxck/dod3-recomp": [
-   "v0.8.11-alpha",
-   "2026-12-19T16:11:21Z"
+   "v0.8.12-alpha",
+   "2026-12-23T19:24:51Z"
   ],
   "speed-y/nuvio-pro-ps5": [
    "v0.3.0-alpha.1",
@@ -5828,12 +5828,12 @@
    "2026-12-21T01:38:13Z"
   ],
   "strongt1me/ps5-cooling-system-center-pro": [
-   "v2.15.2",
-   "2026-12-19T21:25:17Z"
+   "v2.17.0",
+   "2026-12-23T18:54:59Z"
   ],
   "strongt1me/ps5-medic-ui-tool": [
-   "v0.6.5",
-   "2026-12-18T21:40:13Z"
+   "v0.7.0",
+   "2026-12-23T19:00:42Z"
   ],
   "stupiditytries/stremibrew": [
    "v1.0",
@@ -5860,8 +5860,8 @@
    "2026-10-09T00:32:18Z"
   ],
   "sysophelper-droid/ps5pcgl": [
-   "v1.4.7",
-   "2026-12-19T16:19:12Z"
+   "v1.4.8",
+   "2026-12-23T13:48:31Z"
   ],
   "tenno6/ps5-twitch-ng": [
    "v7.7.15",
@@ -6016,8 +6016,8 @@
    "2026-11-28T15:02:21Z"
   ],
   "vivalavent/ps5-bazzite-deck": [
-   "v3.5.19",
-   "2026-12-22T16:25:21Z"
+   "v3.5.20",
+   "2026-12-23T14:53:00Z"
   ],
   "vivalavent/ps5mc": [
    "1.2",
@@ -6056,8 +6056,8 @@
    "2026-11-13T00:27:16Z"
   ],
   "xxbneutzernamexx/ps5-cleanup": [
-   "v1.8",
-   "2026-12-13T15:24:13Z"
+   "v1.9",
+   "2026-12-23T17:23:52Z"
   ],
   "xxzer0modzxx/ps5multiman": [
    "v01.00",
@@ -6202,8 +6202,8 @@
    "2026-12-22T14:59:31Z"
   ],
   "apazplayertv/apazplayer-ps5": [
-   "v1.0.32",
-   "2026-12-23T03:12:49Z"
+   "v1.0.33",
+   "2026-12-23T15:42:46Z"
   ],
   "bawertl/bgh-universal-ps5-game-hub": [
    "v1.1.32",
@@ -6482,8 +6482,8 @@
    "2026-11-19T18:17:15Z"
   ],
   "darkatek7/prosperosunshine": [
-   "v1.0.0-rc.3",
-   "2026-12-17T20:51:05Z"
+   "test-1.0.0-rc.3-fw1423-1",
+   "2026-12-23T06:40:33Z"
   ],
   "darkatek7/prosperothemes": [
    "01.000.043",
@@ -6546,8 +6546,8 @@
    "2026-12-22T07:01:45Z"
   ],
   "dragonscales123/fable-2-recompps5": [
-   "v1.005.004",
-   "2026-12-05T05:33:37Z"
+   "v1.007.005",
+   "2026-12-23T17:06:20Z"
   ],
   "dragonscales123/lostodysseyrecompps5": [
    "v1.002.067",
@@ -6566,8 +6566,8 @@
    "2026-08-04T18:27:26Z"
   ],
   "drakmor/shadowmountplus": [
-   "1.7beta13",
-   "2026-12-22T16:50:10Z"
+   "1.7beta14",
+   "2026-12-23T19:38:55Z"
   ],
   "earthonion/garlic-save-companion": [
    "01.000.012",
@@ -7114,8 +7114,8 @@
    "2026-11-17T00:47:41Z"
   ],
   "lowbit/leonida-enhanced-edition": [
-   "v2.1.1",
-   "2026-12-22T21:27:17Z"
+   "test-2.2.0-2",
+   "2026-12-23T08:06:10Z"
   ],
   "lowbit/ps5-doom": [
    "v1.1.1",
@@ -7318,8 +7318,8 @@
    "2026-10-28T22:56:29Z"
   ],
   "mr-native/pswloader": [
-   "v1.4-PRE3.1",
-   "2026-12-20T11:48:30Z"
+   "v1.4",
+   "2026-12-23T19:35:01Z"
   ],
   "mrrobotto512/flex": [
    "v0.9.2",
@@ -7406,12 +7406,12 @@
    "2026-11-23T20:15:42Z"
   ],
   "phantomptr/ps5term": [
-   "00.001.005",
-   "2026-11-13T13:48:05Z"
+   "00.001.007",
+   "2026-12-23T19:01:25Z"
   ],
   "phantomptr/ps5upload": [
-   "v13.1.56",
-   "2026-12-23T02:21:45Z"
+   "v13.1.57",
+   "2026-12-23T19:25:46Z"
   ],
   "phi1ow/mkwii-ps5": [
    "v1.0.0-rc1",
@@ -7470,8 +7470,8 @@
    "2026-11-29T19:43:38Z"
   ],
   "press5elect/psswanstation": [
-   "build32",
-   "2026-12-22T13:57:08Z"
+   "build33",
+   "2026-12-23T08:31:26Z"
   ],
   "primetimefluff/tekken-tag-tournament2-ps5": [
    "01.000.059",
@@ -7490,8 +7490,8 @@
    "2026-12-16T20:57:02Z"
   ],
   "pulsardesk/pulsar-embedded": [
-   "v0.8.1",
-   "2026-12-20T22:59:53Z"
+   "v0.9.0",
+   "2026-12-23T17:54:51Z"
   ],
   "punktfunk/client-ps5": [
    "test-pr44-2",
@@ -7502,20 +7502,20 @@
    "2026-11-12T00:18:30Z"
   ],
   "quer3q/kraken-mount": [
-   "v0.6.1",
-   "2026-12-22T15:35:56Z"
+   "v0.6.2",
+   "2026-12-23T09:34:36Z"
   ],
   "quer3q/ps5-dump-forge": [
-   "v0.7.1",
-   "2026-12-22T15:15:32Z"
+   "v0.7.2",
+   "2026-12-23T10:30:33Z"
   ],
   "rafaelngp/pico8-ps5": [
    "v0.1.2",
    "2026-10-02T21:17:14Z"
   ],
   "rafaelngp/psbox-cloud-gaming": [
-   "v1.9.8",
-   "2026-12-18T06:22:54Z"
+   "v1.9.9",
+   "2026-12-23T06:33:39Z"
   ],
   "reallesiedd/fileden": [
    "v0.0.1",
@@ -7646,8 +7646,8 @@
    "2026-10-18T10:19:27Z"
   ],
   "soyjxck/dod3-recomp": [
-   "v0.8.11-alpha",
-   "2026-12-19T16:11:21Z"
+   "v0.8.12-alpha",
+   "2026-12-23T19:24:51Z"
   ],
   "speed-y/nuvio-pro-ps5": [
    "v0.3.0-alpha.1",
@@ -7682,12 +7682,12 @@
    "2026-12-21T01:38:13Z"
   ],
   "strongt1me/ps5-cooling-system-center-pro": [
-   "v2.15.2",
-   "2026-12-19T21:25:17Z"
+   "v2.17.0",
+   "2026-12-23T18:54:59Z"
   ],
   "strongt1me/ps5-medic-ui-tool": [
-   "v0.6.5",
-   "2026-12-18T21:40:13Z"
+   "v0.7.0",
+   "2026-12-23T19:00:42Z"
   ],
   "stupiditytries/stremibrew": [
    "v1.0",
@@ -7714,8 +7714,8 @@
    "2026-10-09T00:32:18Z"
   ],
   "sysophelper-droid/ps5pcgl": [
-   "v1.4.7",
-   "2026-12-19T16:19:12Z"
+   "v1.4.8",
+   "2026-12-23T13:48:31Z"
   ],
   "tenno6/ps5-twitch-ng": [
    "v7.7.15",
@@ -7870,8 +7870,8 @@
    "2026-11-28T15:02:21Z"
   ],
   "vivalavent/ps5-bazzite-deck": [
-   "v3.5.19",
-   "2026-12-22T16:25:21Z"
+   "v3.5.20",
+   "2026-12-23T14:53:00Z"
   ],
   "vivalavent/ps5mc": [
    "1.2",
@@ -7910,8 +7910,8 @@
    "2026-11-13T00:27:16Z"
   ],
   "xxbneutzernamexx/ps5-cleanup": [
-   "v1.8",
-   "2026-12-13T15:24:13Z"
+   "v1.9",
+   "2026-12-23T17:23:52Z"
   ],
   "xxzer0modzxx/ps5multiman": [
    "v01.00",
@@ -7991,445 +7991,446 @@
   ]
  },
  "pop": {
-  "02dnot/jelly5": 354,
-  "0iy/opengoal-ps5": 91,
-  "0xz3n0x/bluev": 137,
-  "aarvsn/ps5droid": 246,
-  "abasow/onix-hub": 193,
-  "abhi245y/dcord": 191,
-  "abhi245y/ps5lm-plus": 116,
-  "abhi245y/spot5": 319,
-  "actuallyssstaris/projectcadence": 79,
-  "adriend1102/ps5nas": 267,
-  "animatian112/ytps5-sponsorblock": 2165,
-  "anime0t4ku/prospero-hi-fi": 123,
-  "anostraca/patch-radar-ps5": 2343,
-  "apazplayertv/apazplayer-ps5": 104,
-  "bawertl/bgh-universal-ps5-game-hub": 70,
-  "bilawalriaz/nuvio-ps5-homebrew": 158,
-  "bizkut/ps5-forever": 70,
-  "bizkut/ps5-runescape": 28,
-  "bizkut/savagewindrecomp": 228,
-  "blackbearrevived/prosperolichess": 592,
-  "blackbearrevived/prosperolight": 1283,
-  "blackbearrevived/prosperopuzzles": 114,
-  "blackbearrevived/prosperoradio": 718,
-  "blackbearrevived/ps5-fsr4": 163,
-  "blackbearrevived/ps5-homebrew-ui": 184,
-  "blackbearrevived/ps5-opengl": 135,
-  "blackbearrevived/ps5-yamagi-quake2": 205,
-  "blaze414/ps5-theme": 427,
-  "blitzrecomp/newblitz": 695,
-  "bornaradusin/blur5": 142,
-  "bornaradusin/emby5": 159,
-  "bornaradusin/home5": 65,
-  "bornaradusin/pc5": 848,
-  "bps2414/lineup": 609,
+  "02dnot/jelly5": 398,
+  "0iy/opengoal-ps5": 93,
+  "0xz3n0x/bluev": 172,
+  "aarvsn/ps5droid": 287,
+  "abasow/onix-hub": 263,
+  "abhi245y/dcord": 238,
+  "abhi245y/ps5lm-plus": 163,
+  "abhi245y/spot5": 420,
+  "actuallyssstaris/projectcadence": 114,
+  "adriend1102/ps5nas": 281,
+  "animatian112/ytps5-sponsorblock": 2627,
+  "anime0t4ku/prospero-hi-fi": 177,
+  "anostraca/patch-radar-ps5": 2444,
+  "apazplayertv/apazplayer-ps5": 151,
+  "bawertl/bgh-universal-ps5-game-hub": 88,
+  "bilawalriaz/nuvio-ps5-homebrew": 214,
+  "bizkut/ps5-forever": 102,
+  "bizkut/ps5-runescape": 30,
+  "bizkut/savagewindrecomp": 422,
+  "blackbearrevived/prosperolichess": 618,
+  "blackbearrevived/prosperolight": 1715,
+  "blackbearrevived/prosperopuzzles": 158,
+  "blackbearrevived/prosperoradio": 779,
+  "blackbearrevived/ps5-fsr4": 224,
+  "blackbearrevived/ps5-homebrew-ui": 254,
+  "blackbearrevived/ps5-opengl": 179,
+  "blackbearrevived/ps5-yamagi-quake2": 229,
+  "blaze414/ps5-theme": 483,
+  "blitzrecomp/newblitz": 837,
+  "bornaradusin/blur5": 196,
+  "bornaradusin/emby5": 183,
+  "bornaradusin/home5": 91,
+  "bornaradusin/pc5": 1224,
+  "bps2414/lineup": 650,
   "brendongl/mw2-ps5": 17,
-  "brinootk/ps5x360": 1976,
-  "brinza666/movian_ps5": 16,
-  "bruce303lee/sudokuzen": 49,
-  "bystritskiy/ico-ps5": 107,
-  "bystritskiy/repop-ps5": 39,
-  "bystritskiy/reundr-ps5": 168,
-  "bystritskiy/reundr2-ps5": 200,
-  "bystritskiy/speedbreaker-ps5": 105,
-  "bystritskiy/xerenge-ps5": 324,
-  "callmebrado/pokopia-ps5-recomp": 1596,
-  "camdendk/ps5-oled-protector": 24,
-  "carlchina/wiliwili": 280,
-  "chadea1/bedlam2-ps5": 37,
-  "chadea1/raptorps5": 32,
-  "chaostheory1075/civrev-ps5": 21,
-  "chaostheory1075/crackdown-ps5": 74,
-  "chaostheory1075/infamous-ps5": 238,
-  "chaostheory1075/mgr-ps5": 70,
-  "chaostheory1075/mp3-ps5": 329,
-  "chaostheory1075/proto-ps5": 53,
-  "chaostheory1075/sh-ps5": 49,
-  "chaostheory1075/sr-ps5": 72,
-  "cherryduck/ps5_eccodefender": 7,
-  "chi-getsu/getsu-raider-ps5-homebrew": 51,
-  "chi-getsu/getsu-sotf-ps5-homebrew": 70,
-  "chonzytron/dead-space-2-ps5": 35,
-  "chonzytron/gears-of-war-2-ps5": 25,
-  "chrhaeusler/worldofpadman": 138,
-  "cicalooo/gtasa-ps5-recomp": 18,
-  "cobanov/ps5lm": 885,
-  "codemasterv/marvel_vs_capcom_2_ps5": 56,
-  "codemasterv/mgs-twinsnakes-ps5": 294,
-  "codemasterv/soulcalibur-ii-hd-ps5": 25,
-  "codemasterv/the_legend_of_dragoon_ps5_recomp": 21,
-  "consolecenterstudio/ps5-center": 924,
-  "cptlamarca/aot-tdc-ps5": 67,
-  "cptlamarca/grfs-ps5": 39,
-  "cptlamarca/mk9-ps5": 126,
-  "cptlamarca/recomptrophy": 35,
-  "cybervisi0n/pokeplatinum": 6467,
-  "damiantw/ps5_shipwright": 137,
-  "damiantw/sfiii-ps5": 70,
-  "dang3rzone/haul": 3778,
-  "dannyboyjaros/ps5classof09": 39,
-  "dannyboyjaros/ps5classof09theflipside": 39,
-  "dannyboyjaros/ps5classof09thereup": 46,
-  "dantaipan/ps64": 105,
-  "darkatek7/prosperosunshine": 2138,
-  "darkatek7/prosperothemes": 567,
-  "darkatek7/ps5sd": 123,
-  "darkxex/apotris-ps5": 70,
-  "darkxex/devilutionxps5": 46,
-  "darkxex/fftarecomp-ps5": 49,
-  "darkxex/prosperostore": 9223,
-  "darkxex/ps5_celeste": 60,
-  "darkxex/rekhcom-ps5": 91,
-  "darkxex/swanstationps5": 856,
-  "desstannsoftware/ps5-pkg-folderizer": 392,
-  "desstannsoftware/pscord": 273,
-  "devoldschool/conkers-bfd-recomp-ps": 165,
-  "devvnirvana/afterglow": 109,
-  "donoigabriel6-a11y/prosperoblox": 1461,
-  "dragonscales123/fable-2-recompps5": 109,
-  "dragonscales123/lostodysseyrecompps5": 93,
-  "dragonscales123/reblueps5": 72,
-  "drakmor/kstuff-lite": 605,
-  "earthonion/garlic-save-companion": 494,
-  "earthonion/garlic-savemgr": 2632,
-  "echostretch/kstuff": 723,
-  "echostretch/kstuff-lite": 2429,
-  "elripalda/dbz-budokai3-ps5": 58,
-  "elripalda/defjam-ps5": 345,
-  "elripalda/fifastreet-ps5": 56,
-  "elripalda/gta4-ps5": 1291,
-  "elripalda/nbajam-ps5": 39,
-  "elripalda/nbastreet-ps5": 65,
-  "elripalda/porpoise-dolphin-emulator-for-ps5": 1608,
-  "elripalda/skate3-ps5": 98,
-  "elripalda/svr2007-ps5": 14,
-  "elripalda/svr2008-recomp-ps5": 11,
-  "elripalda/svr2011-ps5": 39,
-  "elripalda/wwe13-ps5": 46,
-  "elripalda/wwe2k14-ps5": 46,
-  "elripalda/wweallstars-ps5": 28,
-  "epinorr/y2jb-update-blocker": 145,
-  "erickdavestech/ps5-dualsense-overlay": 2,
-  "eudanh/holybibleps5": 456,
-  "eudanh/trofy": 1523,
-  "exploitizm/mkw-pit-stop": 1325,
-  "felipemelchior/driftcheck5": 242,
-  "feliperugai/lighthouse-ps5": 12,
-  "fiqiri-arifi/mhgurecomp-ps5": 499,
-  "fthdgn-gh/alembic": 3416,
-  "fthdgn-gh/engstrom": 780,
-  "futurepr0n/psteroid5": 65,
-  "gabrielsilla/playmuth": 128,
-  "gasb07/neoenabler": 465,
-  "gasb07/ps4mount": 798,
-  "geeohgeesus/brps64": 373,
-  "geeohgeesus/smashstation-ultimate": 814,
-  "geodox/ps5-discord-ng": 3428,
-  "gezine/y2jb": 1234,
-  "gmorb/source-port-ps5": 49,
-  "gordonprosperoman/xash3d-ps5": 100,
-  "griches/jamespond2robocodrecomp": 189,
-  "griches/ps5_artswap": 329,
-  "griches/ps5_burnout3": 126,
-  "griches/ps5_devilutionx": 56,
-  "griches/ps5_doom3": 46,
-  "griches/ps5_dusklight": 161,
-  "griches/ps5_eternaldarkness": 200,
-  "griches/ps5_geometrywars2": 49,
-  "griches/ps5_ghostship": 249,
-  "griches/ps5_quake3e": 49,
-  "griches/ps5_sunshine": 149,
-  "griches/ps5_switchwaker": 130,
-  "grzegorz2047/ps5buddy": 72,
-  "grzegorz2047/trinityx360": 317,
-  "grzegorz2047/trinityxsx": 469,
-  "gummibri/clanbomber-ps5": 158,
-  "gummibri/parasite-eve-ii-pc": 189,
-  "gummibri/parasite-eve-ps5": 263,
-  "gummibri/ringout-ps5": 35,
-  "gummibri/the-3rd-birthday-recomp": 179,
-  "gummibri/voldorium": 165,
-  "handshakehackin/nuvio-maxd-releases": 772,
-  "handshakehackin/youtube-maxd": 296,
+  "brinootk/ps5x360": 2205,
+  "brinza666/movian_ps5": 18,
+  "bruce303lee/sudokuzen": 79,
+  "bystritskiy/ico-ps5": 140,
+  "bystritskiy/repop-ps5": 67,
+  "bystritskiy/reundr-ps5": 219,
+  "bystritskiy/reundr2-ps5": 280,
+  "bystritskiy/speedbreaker-ps5": 168,
+  "bystritskiy/xerenge-ps5": 382,
+  "callmebrado/pokopia-ps5-recomp": 2069,
+  "camdendk/ps5-oled-protector": 30,
+  "carlchina/wiliwili": 618,
+  "chadea1/bedlam2-ps5": 60,
+  "chadea1/raptorps5": 63,
+  "chaostheory1075/civrev-ps5": 25,
+  "chaostheory1075/crackdown-ps5": 81,
+  "chaostheory1075/infamous-ps5": 289,
+  "chaostheory1075/mgr-ps5": 116,
+  "chaostheory1075/mp3-ps5": 413,
+  "chaostheory1075/proto-ps5": 58,
+  "chaostheory1075/sh-ps5": 56,
+  "chaostheory1075/sr-ps5": 86,
+  "cherryduck/ps5_eccodefender": 11,
+  "chi-getsu/getsu-raider-ps5-homebrew": 79,
+  "chi-getsu/getsu-sotf-ps5-homebrew": 109,
+  "chonzytron/dead-space-2-ps5": 39,
+  "chonzytron/gears-of-war-2-ps5": 58,
+  "chrhaeusler/worldofpadman": 155,
+  "cicalooo/gtasa-ps5-recomp": 25,
+  "cobanov/ps5lm": 964,
+  "codemasterv/marvel_vs_capcom_2_ps5": 67,
+  "codemasterv/mgs-twinsnakes-ps5": 427,
+  "codemasterv/soulcalibur-ii-hd-ps5": 30,
+  "codemasterv/the_legend_of_dragoon_ps5_recomp": 23,
+  "consolecenterstudio/ps5-center": 952,
+  "cptlamarca/aot-tdc-ps5": 86,
+  "cptlamarca/grfs-ps5": 49,
+  "cptlamarca/mk9-ps5": 170,
+  "cptlamarca/recomptrophy": 49,
+  "cybervisi0n/pokeplatinum": 6623,
+  "damiantw/ps5_shipwright": 177,
+  "damiantw/sfiii-ps5": 102,
+  "dang3rzone/haul": 3888,
+  "dannyboyjaros/ps5classof09": 63,
+  "dannyboyjaros/ps5classof09theflipside": 63,
+  "dannyboyjaros/ps5classof09thereup": 70,
+  "dantaipan/ps64": 135,
+  "darkatek7/prosperosunshine": 2183,
+  "darkatek7/prosperothemes": 707,
+  "darkatek7/ps5sd": 170,
+  "darkxex/apotris-ps5": 102,
+  "darkxex/devilutionxps5": 74,
+  "darkxex/fftarecomp-ps5": 74,
+  "darkxex/prosperostore": 13839,
+  "darkxex/ps5_celeste": 98,
+  "darkxex/rekhcom-ps5": 116,
+  "darkxex/swanstationps5": 1052,
+  "desstannsoftware/ps5-pkg-folderizer": 499,
+  "desstannsoftware/pscord": 373,
+  "devoldschool/conkers-bfd-recomp-ps": 221,
+  "devvnirvana/afterglow": 142,
+  "donoigabriel6-a11y/prosperoblox": 1540,
+  "dragonscales123/fable-2-recompps5": 196,
+  "dragonscales123/lostodysseyrecompps5": 128,
+  "dragonscales123/reblueps5": 107,
+  "drakmor/kstuff-lite": 754,
+  "earthonion/garlic-save-companion": 627,
+  "earthonion/garlic-savemgr": 3509,
+  "echostretch/kstuff": 837,
+  "echostretch/kstuff-lite": 2897,
+  "elripalda/dbz-budokai3-ps5": 70,
+  "elripalda/defjam-ps5": 473,
+  "elripalda/fifastreet-ps5": 100,
+  "elripalda/gta4-ps5": 1542,
+  "elripalda/nbajam-ps5": 53,
+  "elripalda/nbastreet-ps5": 67,
+  "elripalda/porpoise-dolphin-emulator-for-ps5": 2020,
+  "elripalda/skate3-ps5": 147,
+  "elripalda/svr2007-ps5": 16,
+  "elripalda/svr2008-recomp-ps5": 32,
+  "elripalda/svr2011-ps5": 58,
+  "elripalda/wwe13-ps5": 56,
+  "elripalda/wwe2k14-ps5": 67,
+  "elripalda/wweallstars-ps5": 37,
+  "epinorr/y2jb-update-blocker": 152,
+  "erickdavestech/ps5-dualsense-overlay": 3,
+  "eudanh/holybibleps5": 472,
+  "eudanh/trofy": 1538,
+  "exploitizm/mkw-pit-stop": 2048,
+  "felipemelchior/driftcheck5": 315,
+  "feliperugai/lighthouse-ps5": 27,
+  "fiqiri-arifi/mhgurecomp-ps5": 518,
+  "fthdgn-gh/alembic": 3685,
+  "fthdgn-gh/engstrom": 797,
+  "futurepr0n/psteroid5": 91,
+  "gabrielsilla/playmuth": 196,
+  "gasb07/neoenabler": 516,
+  "gasb07/ps4mount": 858,
+  "geeohgeesus/brps64": 407,
+  "geeohgeesus/smashstation-ultimate": 862,
+  "geodox/ps5-discord-ng": 3510,
+  "gezine/y2jb": 1500,
+  "gmorb/source-port-ps5": 84,
+  "gordonprosperoman/xash3d-ps5": 135,
+  "griches/jamespond2robocodrecomp": 245,
+  "griches/ps5_artswap": 410,
+  "griches/ps5_burnout3": 198,
+  "griches/ps5_devilutionx": 84,
+  "griches/ps5_doom3": 72,
+  "griches/ps5_dusklight": 247,
+  "griches/ps5_eternaldarkness": 247,
+  "griches/ps5_geometrywars2": 79,
+  "griches/ps5_ghostship": 464,
+  "griches/ps5_quake3e": 74,
+  "griches/ps5_sunshine": 219,
+  "griches/ps5_switchwaker": 189,
+  "grzegorz2047/ps5buddy": 102,
+  "grzegorz2047/trinityx360": 380,
+  "grzegorz2047/trinityxsx": 546,
+  "gummibri/clanbomber-ps5": 205,
+  "gummibri/parasite-eve-ii-pc": 263,
+  "gummibri/parasite-eve-ps5": 329,
+  "gummibri/ringout-ps5": 72,
+  "gummibri/the-3rd-birthday-recomp": 226,
+  "gummibri/voldorium": 214,
+  "handshakehackin/nuvio-maxd-releases": 980,
+  "handshakehackin/youtube-maxd": 410,
   "haydengriffin/lamplight-ps5": 16,
-  "haydengriffin/prism-ps5": 7,
-  "heni0xyz/sims-2-ps5": 18,
-  "herbrax/chiral-ftp": 437,
-  "hexreaper711/hixflix": 102,
-  "hexreaper711/splinter-cell-blacklist-ps5": 30,
-  "heydemoura/eglantineps5": 1248,
-  "heydemoura/prosperoeden": 1563,
-  "heydemoura/ps5-forwarder-manager": 228,
-  "heydemoura/ps5_longshot": 317,
-  "hitagila/sonic-dream-team-ps5": 60,
-  "holdmysocks/mcla-recomp": 331,
-  "holdmysocks/ps5-tailscale": 389,
-  "hsgod/vicetuner": 58174,
-  "hulkhogan420/ps5-volbridge": 562,
-  "idlesauce/ps5-remoteplay-get-pin": 278,
-  "igorwojda/ps5-disk-space-analyzer": 193,
-  "illusionyy/ps-patch-system": 1985,
-  "iswebro/console-shelf-ps5": 105,
-  "itsblurf/poords4": 1079,
-  "itsplk/ps5-payload-manager": 55093,
-  "itsplk/ps5-pkg-manager": 1104,
-  "jamesst20/ps5-y2jb-installer": 1605,
-  "jet2230/ps5-al-quran": 1324,
-  "jjburtenshaw/cannonball-ps5": 65,
-  "jjburtenshaw/chihirostation-ps5": 58,
-  "jjburtenshaw/cyclestation-ps5": 135,
-  "jjburtenshaw/daytonausa-ps5": 777,
-  "jjburtenshaw/megastation-ps5": 163,
-  "jjburtenshaw/odinstation-ps5": 139,
-  "jjburtenshaw/outrunners-ps5": 95,
-  "jjburtenshaw/redstation-ps5": 187,
-  "jjburtenshaw/supermodel-ps5": 740,
-  "jjburtenshaw/turbostation-ps5": 109,
-  "jjburtenshaw/ymirstation-ps5": 154,
-  "jmelovich/ps5-gyroaim": 67,
-  "jmelovich/steam-link-ps5": 242,
-  "jpemendonca/omnipad-ce": 3847,
-  "kaizerfcm/iwbtg-remastered-tribute-edition": 49,
+  "haydengriffin/prism-ps5": 9,
+  "heni0xyz/sims-2-ps5": 21,
+  "herbrax/chiral-ftp": 475,
+  "hexreaper711/hixflix": 126,
+  "hexreaper711/splinter-cell-blacklist-ps5": 35,
+  "heydemoura/eglantineps5": 1579,
+  "heydemoura/prosperoeden": 1756,
+  "heydemoura/ps5-forwarder-manager": 289,
+  "heydemoura/ps5_longshot": 349,
+  "hitagila/sonic-dream-team-ps5": 70,
+  "holdmysocks/mcla-recomp": 347,
+  "holdmysocks/ps5-tailscale": 473,
+  "hsgod/vicetuner": 58678,
+  "hulkhogan420/ps5-volbridge": 579,
+  "idlesauce/ps5-remoteplay-get-pin": 300,
+  "igorwojda/ps5-disk-space-analyzer": 275,
+  "illusionyy/ps-patch-system": 2188,
+  "iswebro/console-shelf-ps5": 156,
+  "itsblurf/bfpilot": 119,
+  "itsblurf/poords4": 1263,
+  "itsplk/ps5-payload-manager": 58944,
+  "itsplk/ps5-pkg-manager": 1301,
+  "jamesst20/ps5-y2jb-installer": 1750,
+  "jet2230/ps5-al-quran": 1357,
+  "jjburtenshaw/cannonball-ps5": 116,
+  "jjburtenshaw/chihirostation-ps5": 125,
+  "jjburtenshaw/cyclestation-ps5": 179,
+  "jjburtenshaw/daytonausa-ps5": 820,
+  "jjburtenshaw/megastation-ps5": 203,
+  "jjburtenshaw/odinstation-ps5": 169,
+  "jjburtenshaw/outrunners-ps5": 133,
+  "jjburtenshaw/redstation-ps5": 203,
+  "jjburtenshaw/supermodel-ps5": 779,
+  "jjburtenshaw/turbostation-ps5": 147,
+  "jjburtenshaw/ymirstation-ps5": 191,
+  "jmelovich/ps5-gyroaim": 107,
+  "jmelovich/steam-link-ps5": 429,
+  "jpemendonca/omnipad-ce": 4001,
+  "kaizerfcm/iwbtg-remastered-tribute-edition": 79,
   "kamb205/tna-impact-reloaded-ps5": 7,
-  "kauansilvalopes/estante": 95,
-  "kauansilvalopes/trophy": 224,
-  "kauansilvalopes/vitrine": 86,
-  "kernelforgelabs/prosperoeden-switch-ui": 553,
-  "khalifa007/capymobile": 123,
-  "knutwurst/ps5-patchdl": 3154,
-  "kongatime/call-of-duty-3-ps5-port": 156,
-  "kongatime/dantes-inferno-ps5-port": 130,
-  "kongatime/kid-icarus-uprising-ps5-port": 224,
-  "kongatime/sm64coopdx-ps5-edition": 289,
-  "kongatime/spider-man-edge-of-time-ps5": 133,
-  "kongatime/the-darkness-recomp-ps5": 14,
-  "kongatime/tron-evolution-ps5-port": 14,
-  "kongatime/wario-land-shake-it-ps5": 25,
-  "kongatime/xbc-recomp-ps5-port": 30,
-  "kpkev/winbrew-11": 471,
-  "kvaps/prosperoweb": 651,
-  "kvaps/syobon-action-ps5": 67,
-  "larazadelsol/wings-app": 158,
-  "lavavex/nfs-blackbox-ps5": 312,
-  "lazyboy6791/ps5homescreenmanager": 1418,
-  "leetlamer/pstube": 304,
-  "leolobato/prospero-disk": 163,
-  "lightningmods/etahen": 1635,
-  "lilpez/lpz-framegen": 55216,
-  "lineage-shell/lineage-ps2-for-ps5": 39,
-  "lowbit/leonida-enhanced-edition": 3626,
-  "lowbit/ps5-doom": 193,
-  "lowbit/ps5-openrct2": 63,
-  "lozazamastro/cd-player": 95,
-  "lozazamastro/pixel-museum": 31964,
-  "lozazamastro/stremio-plus": 464,
-  "lozazamastro/thesimpsonsgame-ps5-builder": 205,
-  "lucasliet/battleship-remix": 2846,
-  "m0s4ysh3ll0/mediathek-ps5": 312,
-  "m9k/zork-i-ii-iii-ps5": 170,
-  "marcelorsdd/openpsapp": 127,
-  "marice/a2-racer-2-ps5": 53,
-  "marice/jsrf-ps5": 74,
-  "marice/oliseplayer": 107,
-  "marice/ps5-elivier-explorer": 121,
-  "marice/ps5-exporter": 319,
-  "marice/ps5-payloader": 165,
-  "marice/ps5-signal-companion": 128,
-  "marice/rush2-ps5": 44,
-  "marice/screentester5": 49,
-  "marice/stk-ps5": 135,
-  "marice/wave-race-64-ps5": 63,
-  "mastershivnath007/earthritu-ps5": 1228,
-  "mastersword64/gta6-fm": 1019,
-  "mateo-cogeanu/prosperocraft": 779,
-  "maxjivi05/ps5-tools": 3291,
-  "megacadedev/naughtybearrecomp": 88,
-  "melvindevries/retro-rewind-ps5-patcher": 70,
-  "mihawk-99/ps5_mariachii": 9439,
-  "mihawk-99/ps5_mihawkos": 678,
-  "mihawk-99/ps5_retroarch": 4056,
-  "mihawk-99/ps5_vkquake": 72,
-  "miladrtx/breeze": 455,
-  "mistertemaki/beetlepceps5": 182,
-  "mistertemaki/fbneo-ps5": 833,
-  "mistertemaki/genplusgxps5": 565,
-  "mistertemaki/mediaplayerclassicps5": 623,
-  "mistertemaki/snes9xps5": 880,
-  "mistertemaki/stellaps5": 112,
-  "moddedlonewolf/gta-vice-city-stories-reloaded-ps5": 70,
-  "mooboomaboo/super-odyssey-ps5": 692,
-  "mortaljinx/mortalfin": 46,
-  "mortaljinx/seedee5": 51,
-  "mounirhero/chromium-ps5": 3685,
-  "mounirhero/droid-station-5": 1402,
-  "mounirhero/ytms": 648,
-  "mpereiraesaa/prospero-win": 261,
-  "mr-native/pswloader": 18811,
-  "mrrobotto512/flex": 667,
-  "mrrobotto512/guzic": 418,
-  "mshivam019/ac-ps5": 93,
-  "mshivam019/dusklight-ps5": 93,
-  "mshivam019/fh-ps5": 114,
-  "mshivam019/la-ps5": 137,
-  "mshivam019/morrowind-ps5": 107,
-  "mshivam019/naruto-ps5": 91,
-  "mshivam019/tmm64-ps5": 182,
-  "mshivam019/ww-ps5": 133,
-  "mucahidkambur/eglantineps5": 31,
-  "nazky/unleashedrecomp-prospero": 88,
-  "nikay99/ps5mg": 63,
-  "notmaj0r/cheatrunner": 1232,
-  "notmaj0r/prosperomgr": 2390,
-  "odobgames/amongus-ps5": 404,
-  "odobgames/roblox-ps5": 1804,
-  "opencloudgaming/opennow-ps5": 478,
-  "owendswang/ps5-web-file-manager": 19418,
-  "papyszoo/botw-bettervr-ps5": 252,
-  "papyszoo/photo-splat-vr": 46,
-  "phantomptr/ps5term": 72,
-  "phantomptr/ps5upload": 24955,
-  "phi1ow/mkwii-ps5": 105,
-  "playkaraoke/ps5-playkaraoke-player": 126,
-  "plutobox/ps5-broguece": 42,
-  "plutobox/ps5-crawl": 46,
-  "plutobox/ps5-nethack": 42,
-  "portablelle/codex-ps5": 93,
-  "premohq/playtendoh": 3721,
-  "premohq/ps5-ecam": 3369,
-  "press5elect/crux2": 473,
-  "press5elect/lcs": 11,
-  "press5elect/ogbox": 1259,
-  "press5elect/psflycast": 1592,
-  "press5elect/psgopher": 93,
-  "press5elect/psswanstation": 715,
-  "primetimefluff/tekken-tag-tournament2-ps5": 137,
-  "ps5-linux/ps5-linux-loader": 595,
-  "ps5-payload-dev/elfldr": 2229,
-  "ps5-payload-dev/ftpsrv": 3568,
-  "pulsardesk/pulsar-embedded": 1463,
-  "punktfunk/client-ps5": 126,
-  "quatrixone/prosperoai": 198,
-  "quer3q/kraken-mount": 12211,
-  "quer3q/ps5-dump-forge": 9034,
-  "rafaelngp/pico8-ps5": 84,
-  "rafaelngp/psbox-cloud-gaming": 3504,
-  "reallesiedd/fileden": 312,
-  "redhotballbag/furry5zx-ps5": 58,
-  "redhotballbag/lantern-miner-ps5": 58,
-  "redhotballbag/suds-and-sorcery": 192,
-  "richie133/fceuxs5": 207,
-  "richie133/flashpointps5": 23,
-  "richie133/friday-night-funkin-codename-ps5-port": 60,
-  "richie133/kamtape-ps5": 123,
-  "richie133/seekerps5": 418,
-  "rikleigh/parallax-browser": 450,
-  "rodri0x/ps5-airplay": 129,
-  "roieeedouek/torbox-ps5": 562,
-  "ryonsagain/homebrew-mania-ps5": 250,
-  "s0liton/ripperps": 177,
-  "s0liton/rommps": 1208,
-  "saawant12/orbit-play-ps5": 779,
-  "sainsaji/evo-player-ps5": 893,
-  "sainsaji/ps5-audio-passthrough-research": 81,
-  "samclay8/cbfd-recompiled-ps5": 112,
-  "samclay8/dk64-rekongpiled-ps5": 147,
-  "saschb2b/mega-man-battle-network-cyberworld-endless": 2186,
-  "savageforengland-hue/chrono-cross-ps5": 26,
-  "savageforengland-hue/triggered-chrono-recomphd2d": 28,
-  "secondcoat/second-coat-london": 1577,
-  "seregonwar/pbs-payload": 135,
-  "seregonwar/zftpd": 1143,
-  "shabbypenguin/pokemmo-prospero": 133,
-  "shadow1363/mcvr": 784,
-  "shadow1363/wheelsupport": 264,
-  "shwan-ps5/pulse": 119,
-  "skarift/jewelcase": 63,
-  "smoxa/ps5-new-overlay": 305,
-  "soyjxck/dod3-recomp": 3563,
-  "speed-y/nuvio-pro-ps5": 698,
-  "spolaryzowany/disc-dumper-ps5": 204,
-  "stl1te/medievaltennis": 86,
-  "stonedmodder/prospero-menu": 30,
-  "stonedmodder/pshare": 102,
-  "stonedmodder/vita5": 114,
-  "stormy-dev/openmcm2-ps5": 8,
-  "streetpea/chiaki-ng": 21706,
-  "strongt1me/ps5-cooling-system-center-pro": 798,
-  "strongt1me/ps5-medic-ui-tool": 123,
-  "stupiditytries/stremibrew": 25,
-  "sub0x00001/octet": 149,
-  "suckerpunchjj/px360": 324,
-  "swordpdf/ps5-fgng": 54611,
-  "swordpdf/ps5sx2": 4881,
-  "synopiia/psxs5": 446,
-  "sysophelper-droid/ps5pcgl": 6105,
-  "tenno6/ps5-twitch-ng": 217,
-  "tertiumndatur/ps5-cloud-play": 123,
-  "thatguykalvin/prosperotv": 1064,
-  "thatretireddude/tokenstation5": 70,
-  "theghostonline1/ghost-play": 356,
-  "theghostonline1/ghost-stream": 356,
-  "theghostonline1/ghost-vr": 1267,
-  "thelinkin3000/slipstreamce": 800,
-  "therealretro/mupen64plus-ps5": 375,
-  "thesmokesession-bit/crimsonskies-ps5": 20,
-  "thesmokesession-bit/frequency-remaster": 51,
-  "thesmokesession-bit/perfect-eye": 396,
-  "thesmokesession-bit/smw-ps5": 177,
-  "thesmokesession-bit/tmnt4-ps5": 14,
-  "tibelchior/claw-ps5": 9,
-  "tibelchior/daytonausa2-ps5": 13,
-  "tibelchior/dirt2-ps5": 14,
+  "kauansilvalopes/estante": 121,
+  "kauansilvalopes/trophy": 282,
+  "kauansilvalopes/vitrine": 119,
+  "kernelforgelabs/prosperoeden-switch-ui": 697,
+  "khalifa007/capymobile": 156,
+  "knutwurst/ps5-patchdl": 3604,
+  "kongatime/call-of-duty-3-ps5-port": 214,
+  "kongatime/dantes-inferno-ps5-port": 198,
+  "kongatime/kid-icarus-uprising-ps5-port": 277,
+  "kongatime/sm64coopdx-ps5-edition": 371,
+  "kongatime/spider-man-edge-of-time-ps5": 184,
+  "kongatime/the-darkness-recomp-ps5": 18,
+  "kongatime/tron-evolution-ps5-port": 18,
+  "kongatime/wario-land-shake-it-ps5": 30,
+  "kongatime/xbc-recomp-ps5-port": 37,
+  "kpkev/winbrew-11": 555,
+  "kvaps/prosperoweb": 821,
+  "kvaps/syobon-action-ps5": 107,
+  "larazadelsol/wings-app": 214,
+  "lavavex/nfs-blackbox-ps5": 441,
+  "lazyboy6791/ps5homescreenmanager": 1771,
+  "leetlamer/pstube": 328,
+  "leolobato/prospero-disk": 219,
+  "lightningmods/etahen": 1880,
+  "lilpez/lpz-framegen": 55478,
+  "lineage-shell/lineage-ps2-for-ps5": 51,
+  "lowbit/leonida-enhanced-edition": 4386,
+  "lowbit/ps5-doom": 223,
+  "lowbit/ps5-openrct2": 93,
+  "lozazamastro/cd-player": 144,
+  "lozazamastro/pixel-museum": 42562,
+  "lozazamastro/stremio-plus": 597,
+  "lozazamastro/thesimpsonsgame-ps5-builder": 308,
+  "lucasliet/battleship-remix": 3451,
+  "m0s4ysh3ll0/mediathek-ps5": 501,
+  "m9k/zork-i-ii-iii-ps5": 182,
+  "marcelorsdd/openpsapp": 133,
+  "marice/a2-racer-2-ps5": 86,
+  "marice/jsrf-ps5": 114,
+  "marice/oliseplayer": 133,
+  "marice/ps5-elivier-explorer": 189,
+  "marice/ps5-exporter": 363,
+  "marice/ps5-payloader": 247,
+  "marice/ps5-signal-companion": 175,
+  "marice/rush2-ps5": 70,
+  "marice/screentester5": 74,
+  "marice/stk-ps5": 163,
+  "marice/wave-race-64-ps5": 98,
+  "mastershivnath007/earthritu-ps5": 1253,
+  "mastersword64/gta6-fm": 1045,
+  "mateo-cogeanu/prosperocraft": 1129,
+  "maxjivi05/ps5-tools": 3445,
+  "megacadedev/naughtybearrecomp": 95,
+  "melvindevries/retro-rewind-ps5-patcher": 126,
+  "mihawk-99/ps5_mariachii": 11512,
+  "mihawk-99/ps5_mihawkos": 727,
+  "mihawk-99/ps5_retroarch": 4431,
+  "mihawk-99/ps5_vkquake": 105,
+  "miladrtx/breeze": 578,
+  "mistertemaki/beetlepceps5": 203,
+  "mistertemaki/fbneo-ps5": 903,
+  "mistertemaki/genplusgxps5": 605,
+  "mistertemaki/mediaplayerclassicps5": 781,
+  "mistertemaki/snes9xps5": 941,
+  "mistertemaki/stellaps5": 147,
+  "moddedlonewolf/gta-vice-city-stories-reloaded-ps5": 98,
+  "mooboomaboo/super-odyssey-ps5": 776,
+  "mortaljinx/mortalfin": 74,
+  "mortaljinx/seedee5": 79,
+  "mounirhero/chromium-ps5": 3791,
+  "mounirhero/droid-station-5": 1433,
+  "mounirhero/ytms": 816,
+  "mpereiraesaa/prospero-win": 375,
+  "mr-native/pswloader": 19025,
+  "mrrobotto512/flex": 851,
+  "mrrobotto512/guzic": 429,
+  "mshivam019/ac-ps5": 130,
+  "mshivam019/dusklight-ps5": 133,
+  "mshivam019/fh-ps5": 182,
+  "mshivam019/la-ps5": 210,
+  "mshivam019/morrowind-ps5": 161,
+  "mshivam019/naruto-ps5": 121,
+  "mshivam019/tmm64-ps5": 263,
+  "mshivam019/ww-ps5": 212,
+  "mucahidkambur/eglantineps5": 39,
+  "nazky/unleashedrecomp-prospero": 128,
+  "nikay99/ps5mg": 98,
+  "notmaj0r/cheatrunner": 1412,
+  "notmaj0r/prosperomgr": 2702,
+  "odobgames/amongus-ps5": 441,
+  "odobgames/roblox-ps5": 1869,
+  "opencloudgaming/opennow-ps5": 585,
+  "owendswang/ps5-web-file-manager": 20287,
+  "papyszoo/botw-bettervr-ps5": 312,
+  "papyszoo/photo-splat-vr": 74,
+  "phantomptr/ps5term": 156,
+  "phantomptr/ps5upload": 58734,
+  "phi1ow/mkwii-ps5": 170,
+  "playkaraoke/ps5-playkaraoke-player": 154,
+  "plutobox/ps5-broguece": 65,
+  "plutobox/ps5-crawl": 67,
+  "plutobox/ps5-nethack": 63,
+  "portablelle/codex-ps5": 123,
+  "premohq/playtendoh": 4405,
+  "premohq/ps5-ecam": 3662,
+  "press5elect/crux2": 515,
+  "press5elect/lcs": 20,
+  "press5elect/ogbox": 1333,
+  "press5elect/psflycast": 1673,
+  "press5elect/psgopher": 126,
+  "press5elect/psswanstation": 859,
+  "primetimefluff/tekken-tag-tournament2-ps5": 205,
+  "ps5-linux/ps5-linux-loader": 686,
+  "ps5-payload-dev/elfldr": 2595,
+  "ps5-payload-dev/ftpsrv": 4299,
+  "pulsardesk/pulsar-embedded": 1528,
+  "punktfunk/client-ps5": 175,
+  "quatrixone/prosperoai": 259,
+  "quer3q/kraken-mount": 14352,
+  "quer3q/ps5-dump-forge": 10722,
+  "rafaelngp/pico8-ps5": 114,
+  "rafaelngp/psbox-cloud-gaming": 3049,
+  "reallesiedd/fileden": 434,
+  "redhotballbag/furry5zx-ps5": 79,
+  "redhotballbag/lantern-miner-ps5": 86,
+  "redhotballbag/suds-and-sorcery": 205,
+  "richie133/fceuxs5": 263,
+  "richie133/flashpointps5": 25,
+  "richie133/friday-night-funkin-codename-ps5-port": 86,
+  "richie133/kamtape-ps5": 179,
+  "richie133/seekerps5": 432,
+  "rikleigh/parallax-browser": 578,
+  "rodri0x/ps5-airplay": 143,
+  "roieeedouek/torbox-ps5": 728,
+  "ryonsagain/homebrew-mania-ps5": 331,
+  "s0liton/ripperps": 221,
+  "s0liton/rommps": 1444,
+  "saawant12/orbit-play-ps5": 838,
+  "sainsaji/evo-player-ps5": 1134,
+  "sainsaji/ps5-audio-passthrough-research": 109,
+  "samclay8/cbfd-recompiled-ps5": 156,
+  "samclay8/dk64-rekongpiled-ps5": 193,
+  "saschb2b/mega-man-battle-network-cyberworld-endless": 2534,
+  "savageforengland-hue/chrono-cross-ps5": 30,
+  "savageforengland-hue/triggered-chrono-recomphd2d": 56,
+  "secondcoat/second-coat-london": 1724,
+  "seregonwar/pbs-payload": 149,
+  "seregonwar/zftpd": 1227,
+  "shabbypenguin/pokemmo-prospero": 168,
+  "shadow1363/mcvr": 839,
+  "shadow1363/wheelsupport": 275,
+  "shwan-ps5/pulse": 156,
+  "skarift/jewelcase": 95,
+  "smoxa/ps5-new-overlay": 330,
+  "soyjxck/dod3-recomp": 4172,
+  "speed-y/nuvio-pro-ps5": 769,
+  "spolaryzowany/disc-dumper-ps5": 262,
+  "stl1te/medievaltennis": 137,
+  "stonedmodder/prospero-menu": 46,
+  "stonedmodder/pshare": 118,
+  "stonedmodder/vita5": 158,
+  "stormy-dev/openmcm2-ps5": 10,
+  "streetpea/chiaki-ng": 23682,
+  "strongt1me/ps5-cooling-system-center-pro": 137,
+  "strongt1me/ps5-medic-ui-tool": 177,
+  "stupiditytries/stremibrew": 30,
+  "sub0x00001/octet": 156,
+  "suckerpunchjj/px360": 401,
+  "swordpdf/ps5-fgng": 55392,
+  "swordpdf/ps5sx2": 5451,
+  "synopiia/psxs5": 493,
+  "sysophelper-droid/ps5pcgl": 6349,
+  "tenno6/ps5-twitch-ng": 235,
+  "tertiumndatur/ps5-cloud-play": 168,
+  "thatguykalvin/prosperotv": 1257,
+  "thatretireddude/tokenstation5": 126,
+  "theghostonline1/ghost-play": 402,
+  "theghostonline1/ghost-stream": 395,
+  "theghostonline1/ghost-vr": 1336,
+  "thelinkin3000/slipstreamce": 989,
+  "therealretro/mupen64plus-ps5": 412,
+  "thesmokesession-bit/crimsonskies-ps5": 35,
+  "thesmokesession-bit/frequency-remaster": 53,
+  "thesmokesession-bit/perfect-eye": 550,
+  "thesmokesession-bit/smw-ps5": 235,
+  "thesmokesession-bit/tmnt4-ps5": 32,
+  "tibelchior/claw-ps5": 11,
+  "tibelchior/daytonausa2-ps5": 31,
+  "tibelchior/dirt2-ps5": 16,
   "tibelchior/mdk-ps5": 7,
-  "tibelchior/motoracer-ps5": 2,
+  "tibelchior/motoracer-ps5": 4,
   "tibelchior/motorhead-glide-ps5": 9,
   "tibelchior/nfs-ps5": 7,
-  "tibelchior/outrun2006-ps5": 12,
-  "tibelchior/revolt-ps5": 21,
-  "tibelchior/scudrace-ps5": 14,
-  "tibelchior/segarally-ps5": 10,
-  "tibelchior/unrealgold-ps5": 30,
+  "tibelchior/outrun2006-ps5": 29,
+  "tibelchior/revolt-ps5": 25,
+  "tibelchior/scudrace-ps5": 27,
+  "tibelchior/segarally-ps5": 28,
+  "tibelchior/unrealgold-ps5": 32,
   "tibelchior/ut2004-ps5": 9,
-  "tibelchior/ut3-ps5": 5,
-  "tibelchior/ut99-ps5": 11,
+  "tibelchior/ut3-ps5": 26,
+  "tibelchior/ut99-ps5": 16,
   "tristinbaker/mm6-ps5": 4,
-  "tsuramatsu1/psp5": 537,
-  "tsvetomirgt/symphonystation5": 44,
-  "unicxrn/twispero": 107,
-  "venezuelanbiggie24/machete-ps5sd-img-and-vid": 93,
-  "venezuelanbiggie24/machetesvg-ps5-save-manager": 119,
-  "vibe-code-jesus/ps5browser-releases": 571,
-  "vivalavent/ps5mc": 219,
-  "viviandsx/regie5": 51,
-  "wamphyre/ymirps5": 238,
-  "willindiana/navi5": 130,
-  "x-f1reball-x/hearbridge-ps5": 1866,
-  "x1nons/prefbar": 888,
-  "xen-made/orion-media-center": 914,
-  "xnos666/reskate-ps5": 37,
-  "xxbneutzernamexx/ps5-cleanup": 2193,
-  "xxzer0modzxx/ps5multiman": 494,
+  "tsuramatsu1/psp5": 606,
+  "tsvetomirgt/symphonystation5": 70,
+  "unicxrn/twispero": 149,
+  "venezuelanbiggie24/machete-ps5sd-img-and-vid": 133,
+  "venezuelanbiggie24/machetesvg-ps5-save-manager": 172,
+  "vibe-code-jesus/ps5browser-releases": 802,
+  "vivalavent/ps5mc": 240,
+  "viviandsx/regie5": 77,
+  "wamphyre/ymirps5": 303,
+  "willindiana/navi5": 175,
+  "x-f1reball-x/hearbridge-ps5": 2002,
+  "x1nons/prefbar": 940,
+  "xen-made/orion-media-center": 1087,
+  "xnos666/reskate-ps5": 49,
+  "xxbneutzernamexx/ps5-cleanup": 3054,
+  "xxzer0modzxx/ps5multiman": 616,
   "yahballon/4wins": 21,
-  "yahballon/ps5gbax": 105,
-  "yahballon/ps5gbcx": 49,
-  "yaibakamikaze/izunarecomp": 154,
-  "yaibakamikaze/ninjas-dawn-ps5": 212,
-  "youss17x/bounce-tales-ps5": 56,
-  "youss17x/forgotten-warrior-ps5": 44,
-  "youss17x/sp-fl-27-ps5": 1572,
-  "zizc3/hydroid": 539,
-  "zizc3/infinity-blade-ps5": 273,
-  "zizc3/liveshell": 380,
-  "zizc3/ruffle-flash-ps5": 59,
-  "zizc3/vi-patch": 146815,
-  "zizc3/vlc": 660,
-  "zizc3/xps360": 515,
-  "zizc3/xpsemu": 543,
-  "zomavich-netizen/arcade-ps5": 172
+  "yahballon/ps5gbax": 133,
+  "yahballon/ps5gbcx": 56,
+  "yaibakamikaze/izunarecomp": 200,
+  "yaibakamikaze/ninjas-dawn-ps5": 289,
+  "youss17x/bounce-tales-ps5": 102,
+  "youss17x/forgotten-warrior-ps5": 67,
+  "youss17x/sp-fl-27-ps5": 1650,
+  "zizc3/hydroid": 788,
+  "zizc3/infinity-blade-ps5": 387,
+  "zizc3/liveshell": 426,
+  "zizc3/ruffle-flash-ps5": 70,
+  "zizc3/vi-patch": 148027,
+  "zizc3/vlc": 709,
+  "zizc3/xps360": 616,
+  "zizc3/xpsemu": 596,
+  "zomavich-netizen/arcade-ps5": 233
  },
- "pop_t": "2026-12-23T05:59:07Z",
+ "pop_t": "2026-12-23T20:41:45Z",
  "dlh": {
   "02dnot/jelly5": [
    [
@@ -8494,7 +8495,7 @@
    ],
    [
     "2026-12-23",
-    12845
+    12889
    ]
   ],
   "bornaradusin/emby5": [
@@ -8560,7 +8561,7 @@
    ],
    [
     "2026-12-23",
-    8089
+    8113
    ]
   ],
   "bornaradusin/pc5": [
@@ -8626,7 +8627,7 @@
    ],
    [
     "2026-12-23",
-    20563
+    20939
    ]
   ],
   "bps2414/lineup": [
@@ -8692,7 +8693,7 @@
    ],
    [
     "2026-12-23",
-    10290
+    10331
    ]
   ],
   "brinootk/ps5x360": [
@@ -8758,7 +8759,7 @@
    ],
    [
     "2026-12-23",
-    98635
+    98864
    ]
   ],
   "cobanov/ps5lm": [
@@ -8824,7 +8825,7 @@
    ],
    [
     "2026-12-23",
-    7758
+    7837
    ]
   ],
   "drakmor/shadowmountplus": [
@@ -8890,7 +8891,7 @@
    ],
    [
     "2026-12-23",
-    328656
+    330968
    ]
   ],
   "echostretch/kstuff": [
@@ -8956,7 +8957,7 @@
    ],
    [
     "2026-12-23",
-    100818
+    100932
    ]
   ],
   "elripalda/gta4-ps5": [
@@ -9022,7 +9023,7 @@
    ],
    [
     "2026-12-23",
-    35115
+    35366
    ]
   ],
   "elripalda/porpoise-dolphin-emulator-for-ps5": [
@@ -9088,7 +9089,7 @@
    ],
    [
     "2026-12-23",
-    63860
+    64272
    ]
   ],
   "erickdavestech/ps5-dualsense-overlay": [
@@ -9154,7 +9155,7 @@
    ],
    [
     "2026-12-23",
-    150
+    151
    ]
   ],
   "fthdgn-gh/alembic": [
@@ -9220,7 +9221,7 @@
    ],
    [
     "2026-12-23",
-    61062
+    61331
    ]
   ],
   "gasb07/neoenabler": [
@@ -9286,7 +9287,7 @@
    ],
    [
     "2026-12-23",
-    7397
+    7448
    ]
   ],
   "gasb07/ps4mount": [
@@ -9352,7 +9353,7 @@
    ],
    [
     "2026-12-23",
-    22284
+    22344
    ]
   ],
   "gezine/y2jb": [
@@ -9418,7 +9419,7 @@
    ],
    [
     "2026-12-23",
-    134375
+    134641
    ]
   ],
   "herbrax/chiral-ftp": [
@@ -9484,7 +9485,7 @@
    ],
    [
     "2026-12-23",
-    5779
+    5817
    ]
   ],
   "heydemoura/prosperoeden": [
@@ -9550,7 +9551,7 @@
    ],
    [
     "2026-12-23",
-    20026
+    20219
    ]
   ],
   "holdmysocks/ps5-tailscale": [
@@ -9616,7 +9617,7 @@
    ],
    [
     "2026-12-23",
-    5357
+    5441
    ]
   ],
   "idlesauce/ps5-remoteplay-get-pin": [
@@ -9682,7 +9683,7 @@
    ],
    [
     "2026-12-23",
-    6866
+    6888
    ]
   ],
   "illusionyy/ps-patch-system": [
@@ -9748,7 +9749,7 @@
    ],
    [
     "2026-12-23",
-    57565
+    57768
    ]
   ],
   "itsblurf/bfpilot": [
@@ -9814,7 +9815,7 @@
    ],
    [
     "2026-12-23",
-    15591
+    15840
    ]
   ],
   "itsplk/ps5-pkg-manager": [
@@ -9880,7 +9881,7 @@
    ],
    [
     "2026-12-23",
-    25313
+    25510
    ]
   ],
   "karnerf/smplusgui": [
@@ -10012,7 +10013,7 @@
    ],
    [
     "2026-12-23",
-    23071
+    23521
    ]
   ],
   "lavavex/rpcs3-ps5": [
@@ -10144,7 +10145,7 @@
    ],
    [
     "2026-12-23",
-    163227
+    163472
    ]
   ],
   "lowbit/ps5-doom": [
@@ -10210,7 +10211,7 @@
    ],
    [
     "2026-12-23",
-    8581
+    8611
    ]
   ],
   "marice/ps5-exporter": [
@@ -10276,7 +10277,7 @@
    ],
    [
     "2026-12-23",
-    3210
+    3254
    ]
   ],
   "mihawk-99/ps5_mihawkos": [
@@ -10342,7 +10343,7 @@
    ],
    [
     "2026-12-23",
-    44251
+    44300
    ]
   ],
   "mihawk-99/ps5_retroarch": [
@@ -10408,7 +10409,7 @@
    ],
    [
     "2026-12-23",
-    124116
+    124491
    ]
   ],
   "mistertemaki/beetlepceps5": [
@@ -10474,7 +10475,7 @@
    ],
    [
     "2026-12-23",
-    2716
+    2737
    ]
   ],
   "mistertemaki/fbneo-ps5": [
@@ -10540,7 +10541,7 @@
    ],
    [
     "2026-12-23",
-    9680
+    9750
    ]
   ],
   "mistertemaki/genplusgxps5": [
@@ -10606,7 +10607,7 @@
    ],
    [
     "2026-12-23",
-    9935
+    9975
    ]
   ],
   "mistertemaki/snes9xps5": [
@@ -10672,7 +10673,7 @@
    ],
    [
     "2026-12-23",
-    18771
+    18832
    ]
   ],
   "mucahidkambur/eglantineps5": [
@@ -10738,7 +10739,7 @@
    ],
    [
     "2026-12-23",
-    9185
+    9193
    ]
   ],
   "notmaj0r/cheatrunner": [
@@ -10804,7 +10805,7 @@
    ],
    [
     "2026-12-23",
-    58584
+    58764
    ]
   ],
   "notmaj0r/prosperomgr": [
@@ -10870,7 +10871,7 @@
    ],
    [
     "2026-12-23",
-    95601
+    95913
    ]
   ],
   "premohq/ps5-ecam": [
@@ -10936,7 +10937,7 @@
    ],
    [
     "2026-12-23",
-    35209
+    35502
    ]
   ],
   "press5elect/crux2": [
@@ -11002,7 +11003,7 @@
    ],
    [
     "2026-12-23",
-    6970
+    7012
    ]
   ],
   "press5elect/ogbox": [
@@ -11068,7 +11069,7 @@
    ],
    [
     "2026-12-23",
-    15965
+    16039
    ]
   ],
   "press5elect/psflycast": [
@@ -11134,7 +11135,7 @@
    ],
    [
     "2026-12-23",
-    19838
+    19919
    ]
   ],
   "press5elect/psswanstation": [
@@ -11200,7 +11201,7 @@
    ],
    [
     "2026-12-23",
-    18890
+    19034
    ]
   ],
   "ps5-linux/ps5-linux-loader": [
@@ -11266,7 +11267,7 @@
    ],
    [
     "2026-12-23",
-    18548
+    18639
    ]
   ],
   "ps5-payload-dev/elfldr": [
@@ -11332,7 +11333,7 @@
    ],
    [
     "2026-12-23",
-    49352
+    49718
    ]
   ],
   "ps5-payload-dev/ftpsrv": [
@@ -11398,7 +11399,7 @@
    ],
    [
     "2026-12-23",
-    132417
+    133148
    ]
   ],
   "quer3q/ps5-dump-forge": [
@@ -11464,7 +11465,7 @@
    ],
    [
     "2026-12-23",
-    127110
+    128798
    ]
   ],
   "seregonwar/zftpd": [
@@ -11530,7 +11531,7 @@
    ],
    [
     "2026-12-23",
-    46463
+    46547
    ]
   ],
   "smoxa/ps5-new-overlay": [
@@ -11596,7 +11597,7 @@
    ],
    [
     "2026-12-23",
-    6987
+    7012
    ]
   ],
   "stonedmodder/pshare": [
@@ -11662,7 +11663,7 @@
    ],
    [
     "2026-12-23",
-    3222
+    3238
    ]
   ],
   "streetpea/chiaki-ng": [
@@ -11728,7 +11729,7 @@
    ],
    [
     "2026-12-23",
-    637331
+    639307
    ]
   ],
   "swordpdf/ps5sx2": [
@@ -11794,7 +11795,7 @@
    ],
    [
     "2026-12-23",
-    309985
+    310555
    ]
   ],
   "synopiia/psxs5": [
@@ -11860,7 +11861,7 @@
    ],
    [
     "2026-12-23",
-    20225
+    20272
    ]
   ],
   "therealretro/mupen64plus-ps5": [
@@ -11926,7 +11927,7 @@
    ],
    [
     "2026-12-23",
-    10745
+    10782
    ]
   ],
   "tsuramatsu1/psp5": [
@@ -11992,7 +11993,7 @@
    ],
    [
     "2026-12-23",
-    13974
+    14043
    ]
   ],
   "vivalavent/ps5-bazzite-deck": [
@@ -12058,7 +12059,7 @@
    ],
    [
     "2026-12-23",
-    17628
+    15849
    ]
   ],
   "zizc3/ruffle-flash-ps5": [
@@ -12124,7 +12125,7 @@
    ],
    [
     "2026-12-23",
-    2280
+    2291
    ]
   ],
   "zizc3/vlc": [
@@ -12190,7 +12191,7 @@
    ],
    [
     "2026-12-23",
-    20455
+    20504
    ]
   ],
   "zizc3/xpsemu": [
@@ -12256,7 +12257,7 @@
    ],
    [
     "2026-12-23",
-    35147
+    35200
    ]
   ],
   "zx0cf1/retropapaps5-beta": [
@@ -12388,7 +12389,7 @@
    ],
    [
     "2026-12-23",
-    1564
+    1578
    ]
   ],
   "zizc3/liveshell": [
@@ -12454,7 +12455,7 @@
    ],
    [
     "2026-12-23",
-    13976
+    14022
    ]
   ],
   "aarvsn/ps5droid": [
@@ -12520,7 +12521,7 @@
    ],
    [
     "2026-12-23",
-    2041
+    2082
    ]
   ],
   "abrocoma/ps5-cachyos": [
@@ -12586,7 +12587,7 @@
    ],
    [
     "2026-12-23",
-    650
+    698
    ]
   ],
   "darkatek7/prosperosunshine": [
@@ -12652,7 +12653,7 @@
    ],
    [
     "2026-12-23",
-    14356
+    14401
    ]
   ],
   "drakmor/kstuff-lite": [
@@ -12718,7 +12719,7 @@
    ],
    [
     "2026-12-23",
-    35545
+    35694
    ]
   ],
   "epinorr/y2jb-update-blocker": [
@@ -12784,7 +12785,7 @@
    ],
    [
     "2026-12-23",
-    3450
+    3457
    ]
   ],
   "heydemoura/ps5_longshot": [
@@ -12850,7 +12851,7 @@
    ],
    [
     "2026-12-23",
-    16755
+    16787
    ]
   ],
   "holdmysocks/mcla-recomp": [
@@ -12916,7 +12917,7 @@
    ],
    [
     "2026-12-23",
-    15823
+    15839
    ]
   ],
   "jamesst20/ps5-y2jb-installer": [
@@ -12982,7 +12983,7 @@
    ],
    [
     "2026-12-23",
-    53852
+    53997
    ]
   ],
   "mihawk/ps5_lichii": [
@@ -13114,7 +13115,7 @@
    ],
    [
     "2026-12-23",
-    97742
+    99883
    ]
   ],
   "rodri0x/ps5-airplay": [
@@ -13180,7 +13181,7 @@
    ],
    [
     "2026-12-23",
-    1101
+    1115
    ]
   ],
   "saawant12/orbit-play-ps5": [
@@ -13246,7 +13247,7 @@
    ],
    [
     "2026-12-23",
-    8277
+    8336
    ]
   ],
   "sub0x00001/octet": [
@@ -13312,7 +13313,7 @@
    ],
    [
     "2026-12-23",
-    2226
+    2233
    ]
   ],
   "x-f1reball-x/hearbridge-ps5": [
@@ -13378,7 +13379,7 @@
    ],
    [
     "2026-12-23",
-    16477
+    16613
    ]
   ],
   "x1nons/prefbar": [
@@ -13444,7 +13445,7 @@
    ],
    [
     "2026-12-23",
-    8714
+    8766
    ]
   ],
   "drakmor/nanodns": [
@@ -13510,7 +13511,7 @@
    ],
    [
     "2026-12-23",
-    62180
+    63051
    ]
   ],
   "echostretch/kstuff-lite": [
@@ -13576,7 +13577,7 @@
    ],
    [
     "2026-12-23",
-    250690
+    251158
    ]
   ],
   "0iy/opengoal-ps5": [
@@ -13594,7 +13595,7 @@
    ],
    [
     "2026-12-23",
-    1277
+    1278
    ]
   ],
   "0xz3n0x/bluev": [
@@ -13612,7 +13613,7 @@
    ],
    [
     "2026-12-23",
-    1988
+    2003
    ]
   ],
   "abasow/onix-hub": [
@@ -13630,7 +13631,7 @@
    ],
    [
     "2026-12-23",
-    2381
+    2411
    ]
   ],
   "abhi245y/dcord": [
@@ -13648,7 +13649,7 @@
    ],
    [
     "2026-12-23",
-    2271
+    2291
    ]
   ],
   "abhi245y/ps5lm-plus": [
@@ -13666,7 +13667,7 @@
    ],
    [
     "2026-12-23",
-    4775
+    4795
    ]
   ],
   "abhi245y/spot5": [
@@ -13684,7 +13685,7 @@
    ],
    [
     "2026-12-23",
-    6866
+    6909
    ]
   ],
   "actuallyssstaris/projectcadence": [
@@ -13702,7 +13703,7 @@
    ],
    [
     "2026-12-23",
-    1061
+    1076
    ]
   ],
   "animatian112/ytps5-sponsorblock": [
@@ -13720,7 +13721,7 @@
    ],
    [
     "2026-12-23",
-    51883
+    52081
    ]
   ],
   "anime0t4ku/prospero-hi-fi": [
@@ -13738,7 +13739,7 @@
    ],
    [
     "2026-12-23",
-    2600
+    2623
    ]
   ],
   "bawertl/bgh-universal-ps5-game-hub": [
@@ -13756,7 +13757,7 @@
    ],
    [
     "2026-12-23",
-    470
+    478
    ]
   ],
   "bilawalriaz/nuvio-ps5-homebrew": [
@@ -13774,7 +13775,7 @@
    ],
    [
     "2026-12-23",
-    7014
+    7038
    ]
   ],
   "bizkut/ps5-forever": [
@@ -13792,7 +13793,7 @@
    ],
    [
     "2026-12-23",
-    3792
+    3806
    ]
   ],
   "bizkut/ps5-runescape": [
@@ -13810,7 +13811,7 @@
    ],
    [
     "2026-12-23",
-    316
+    317
    ]
   ],
   "bizkut/savagewindrecomp": [
@@ -13828,7 +13829,7 @@
    ],
    [
     "2026-12-23",
-    3518
+    3601
    ]
   ],
   "blackbearrevived/prosperolight": [
@@ -13846,7 +13847,7 @@
    ],
    [
     "2026-12-23",
-    18483
+    18668
    ]
   ],
   "blackbearrevived/prosperopuzzles": [
@@ -13864,7 +13865,7 @@
    ],
    [
     "2026-12-23",
-    609
+    628
    ]
   ],
   "blackbearrevived/ps5-fsr4": [
@@ -13882,7 +13883,7 @@
    ],
    [
     "2026-12-23",
-    1046
+    1072
    ]
   ],
   "blackbearrevived/ps5-homebrew-ui": [
@@ -13900,7 +13901,7 @@
    ],
    [
     "2026-12-23",
-    1527
+    1557
    ]
   ],
   "blackbearrevived/ps5-opengl": [
@@ -13918,7 +13919,7 @@
    ],
    [
     "2026-12-23",
-    844
+    863
    ]
   ],
   "blitzrecomp/newblitz": [
@@ -13936,7 +13937,7 @@
    ],
    [
     "2026-12-23",
-    4902
+    4963
    ]
   ],
   "bornaradusin/blur5": [
@@ -13954,7 +13955,7 @@
    ],
    [
     "2026-12-23",
-    2262
+    2285
    ]
   ],
   "bornaradusin/home5": [
@@ -13972,7 +13973,7 @@
    ],
    [
     "2026-12-23",
-    2145
+    2156
    ]
   ],
   "brinza666/movian_ps5": [
@@ -13990,7 +13991,7 @@
    ],
    [
     "2026-12-23",
-    174
+    175
    ]
   ],
   "bruce303lee/sudokuzen": [
@@ -14008,7 +14009,7 @@
    ],
    [
     "2026-12-23",
-    961
+    974
    ]
   ],
   "bystritskiy/ico-ps5": [
@@ -14026,7 +14027,7 @@
    ],
    [
     "2026-12-23",
-    786
+    800
    ]
   ],
   "bystritskiy/repop-ps5": [
@@ -14044,7 +14045,7 @@
    ],
    [
     "2026-12-23",
-    1374
+    1386
    ]
   ],
   "bystritskiy/reundr-ps5": [
@@ -14062,7 +14063,7 @@
    ],
    [
     "2026-12-23",
-    4260
+    4282
    ]
   ],
   "bystritskiy/reundr2-ps5": [
@@ -14080,7 +14081,7 @@
    ],
    [
     "2026-12-23",
-    5627
+    5661
    ]
   ],
   "bystritskiy/speedbreaker-ps5": [
@@ -14098,7 +14099,7 @@
    ],
    [
     "2026-12-23",
-    3310
+    3337
    ]
   ],
   "bystritskiy/xerenge-ps5": [
@@ -14116,7 +14117,7 @@
    ],
    [
     "2026-12-23",
-    1853
+    1878
    ]
   ],
   "callmebrado/pokopia-ps5-recomp": [
@@ -14134,7 +14135,7 @@
    ],
    [
     "2026-12-23",
-    7037
+    7240
    ]
   ],
   "carlchina/wiliwili": [
@@ -14152,7 +14153,7 @@
    ],
    [
     "2026-12-23",
-    5603
+    5748
    ]
   ],
   "chadea1/bedlam2-ps5": [
@@ -14170,7 +14171,7 @@
    ],
    [
     "2026-12-23",
-    694
+    704
    ]
   ],
   "chadea1/raptorps5": [
@@ -14188,7 +14189,7 @@
    ],
    [
     "2026-12-23",
-    1199
+    1212
    ]
   ],
   "chaostheory1075/civrev-ps5": [
@@ -14206,7 +14207,7 @@
    ],
    [
     "2026-12-23",
-    186
+    188
    ]
   ],
   "chaostheory1075/crackdown-ps5": [
@@ -14224,7 +14225,7 @@
    ],
    [
     "2026-12-23",
-    1215
+    1218
    ]
   ],
   "chaostheory1075/infamous-ps5": [
@@ -14242,7 +14243,7 @@
    ],
    [
     "2026-12-23",
-    2389
+    2411
    ]
   ],
   "chaostheory1075/mgr-ps5": [
@@ -14260,7 +14261,7 @@
    ],
    [
     "2026-12-23",
-    2270
+    2290
    ]
   ],
   "chaostheory1075/mp3-ps5": [
@@ -14278,7 +14279,7 @@
    ],
    [
     "2026-12-23",
-    5649
+    5685
    ]
   ],
   "chaostheory1075/proto-ps5": [
@@ -14296,7 +14297,7 @@
    ],
    [
     "2026-12-23",
-    986
+    988
    ]
   ],
   "chaostheory1075/sh-ps5": [
@@ -14314,7 +14315,7 @@
    ],
    [
     "2026-12-23",
-    548
+    551
    ]
   ],
   "chaostheory1075/sr-ps5": [
@@ -14332,7 +14333,7 @@
    ],
    [
     "2026-12-23",
-    681
+    687
    ]
   ],
   "cherryduck/ps5_eccodefender": [
@@ -14350,7 +14351,7 @@
    ],
    [
     "2026-12-23",
-    352
+    354
    ]
   ],
   "chi-getsu/getsu-raider-ps5-homebrew": [
@@ -14368,7 +14369,7 @@
    ],
    [
     "2026-12-23",
-    781
+    793
    ]
   ],
   "chi-getsu/getsu-sotf-ps5-homebrew": [
@@ -14386,7 +14387,7 @@
    ],
    [
     "2026-12-23",
-    782
+    799
    ]
   ],
   "chonzytron/dead-space-2-ps5": [
@@ -14404,7 +14405,7 @@
    ],
    [
     "2026-12-23",
-    416
+    418
    ]
   ],
   "chonzytron/gears-of-war-2-ps5": [
@@ -14422,7 +14423,7 @@
    ],
    [
     "2026-12-23",
-    315
+    329
    ]
   ],
   "codemasterv/marvel_vs_capcom_2_ps5": [
@@ -14440,7 +14441,7 @@
    ],
    [
     "2026-12-23",
-    613
+    618
    ]
   ],
   "codemasterv/mgs-twinsnakes-ps5": [
@@ -14458,7 +14459,7 @@
    ],
    [
     "2026-12-23",
-    4463
+    4520
    ]
   ],
   "codemasterv/soulcalibur-ii-hd-ps5": [
@@ -14476,7 +14477,7 @@
    ],
    [
     "2026-12-23",
-    332
+    334
    ]
   ],
   "codemasterv/the_legend_of_dragoon_ps5_recomp": [
@@ -14494,7 +14495,7 @@
    ],
    [
     "2026-12-23",
-    369
+    370
    ]
   ],
   "cptlamarca/aot-tdc-ps5": [
@@ -14512,7 +14513,7 @@
    ],
    [
     "2026-12-23",
-    1162
+    1170
    ]
   ],
   "cptlamarca/grfs-ps5": [
@@ -14530,7 +14531,7 @@
    ],
    [
     "2026-12-23",
-    787
+    791
    ]
   ],
   "cptlamarca/mk9-ps5": [
@@ -14548,7 +14549,7 @@
    ],
    [
     "2026-12-23",
-    2161
+    2180
    ]
   ],
   "cptlamarca/recomptrophy": [
@@ -14566,7 +14567,7 @@
    ],
    [
     "2026-12-23",
-    654
+    660
    ]
   ],
   "damiantw/ps5_shipwright": [
@@ -14584,7 +14585,7 @@
    ],
    [
     "2026-12-23",
-    3617
+    3634
    ]
   ],
   "damiantw/sfiii-ps5": [
@@ -14602,7 +14603,7 @@
    ],
    [
     "2026-12-23",
-    855
+    869
    ]
   ],
   "dannyboyjaros/ps5classof09": [
@@ -14620,7 +14621,7 @@
    ],
    [
     "2026-12-23",
-    573
+    583
    ]
   ],
   "dannyboyjaros/ps5classof09theflipside": [
@@ -14638,7 +14639,7 @@
    ],
    [
     "2026-12-23",
-    476
+    486
    ]
   ],
   "dannyboyjaros/ps5classof09thereup": [
@@ -14656,7 +14657,7 @@
    ],
    [
     "2026-12-23",
-    545
+    555
    ]
   ],
   "dantaipan/ps64": [
@@ -14674,7 +14675,7 @@
    ],
    [
     "2026-12-23",
-    4162
+    4175
    ]
   ],
   "darkatek7/prosperothemes": [
@@ -14692,7 +14693,7 @@
    ],
    [
     "2026-12-23",
-    28795
+    28855
    ]
   ],
   "darkatek7/ps5sd": [
@@ -14710,7 +14711,7 @@
    ],
    [
     "2026-12-23",
-    3681
+    3701
    ]
   ],
   "darkxex/apotris-ps5": [
@@ -14728,7 +14729,7 @@
    ],
    [
     "2026-12-23",
-    1419
+    1433
    ]
   ],
   "darkxex/devilutionxps5": [
@@ -14746,7 +14747,7 @@
    ],
    [
     "2026-12-23",
-    836
+    848
    ]
   ],
   "darkxex/fftarecomp-ps5": [
@@ -14764,7 +14765,7 @@
    ],
    [
     "2026-12-23",
-    971
+    982
    ]
   ],
   "darkxex/prosperostore": [
@@ -14782,7 +14783,7 @@
    ],
    [
     "2026-12-23",
-    298398
+    300376
    ]
   ],
   "darkxex/ps5_celeste": [
@@ -14800,7 +14801,7 @@
    ],
    [
     "2026-12-23",
-    2267
+    2283
    ]
   ],
   "darkxex/rekhcom-ps5": [
@@ -14818,7 +14819,7 @@
    ],
    [
     "2026-12-23",
-    1885
+    1896
    ]
   ],
   "darkxex/swanstationps5": [
@@ -14836,7 +14837,7 @@
    ],
    [
     "2026-12-23",
-    42972
+    43056
    ]
   ],
   "desstannsoftware/ps5-pkg-folderizer": [
@@ -14854,7 +14855,7 @@
    ],
    [
     "2026-12-23",
-    16938
+    16984
    ]
   ],
   "desstannsoftware/pscord": [
@@ -14872,7 +14873,7 @@
    ],
    [
     "2026-12-23",
-    4394
+    4437
    ]
   ],
   "devoldschool/conkers-bfd-recomp-ps": [
@@ -14890,7 +14891,7 @@
    ],
    [
     "2026-12-23",
-    2025
+    2049
    ]
   ],
   "devvnirvana/afterglow": [
@@ -14908,7 +14909,7 @@
    ],
    [
     "2026-12-23",
-    4642
+    4656
    ]
   ],
   "dragonscales123/fable-2-recompps5": [
@@ -14926,7 +14927,7 @@
    ],
    [
     "2026-12-23",
-    1061
+    1098
    ]
   ],
   "dragonscales123/lostodysseyrecompps5": [
@@ -14944,7 +14945,7 @@
    ],
    [
     "2026-12-23",
-    1601
+    1616
    ]
   ],
   "dragonscales123/reblueps5": [
@@ -14962,7 +14963,7 @@
    ],
    [
     "2026-12-23",
-    1149
+    1164
    ]
   ],
   "earthonion/garlic-save-companion": [
@@ -14980,7 +14981,7 @@
    ],
    [
     "2026-12-23",
-    2526
+    2583
    ]
   ],
   "earthonion/garlic-savemgr": [
@@ -14998,7 +14999,7 @@
    ],
    [
     "2026-12-23",
-    28825
+    29201
    ]
   ],
   "elripalda/dbz-budokai3-ps5": [
@@ -15016,7 +15017,7 @@
    ],
    [
     "2026-12-23",
-    1991
+    1996
    ]
   ],
   "elripalda/defjam-ps5": [
@@ -15034,7 +15035,7 @@
    ],
    [
     "2026-12-23",
-    5512
+    5567
    ]
   ],
   "elripalda/fifastreet-ps5": [
@@ -15052,7 +15053,7 @@
    ],
    [
     "2026-12-23",
-    2906
+    2925
    ]
   ],
   "elripalda/nbajam-ps5": [
@@ -15070,7 +15071,7 @@
    ],
    [
     "2026-12-23",
-    1414
+    1420
    ]
   ],
   "elripalda/nbastreet-ps5": [
@@ -15088,7 +15089,7 @@
    ],
    [
     "2026-12-23",
-    990
+    991
    ]
   ],
   "elripalda/skate3-ps5": [
@@ -15106,7 +15107,7 @@
    ],
    [
     "2026-12-23",
-    3911
+    3932
    ]
   ],
   "elripalda/svr2007-ps5": [
@@ -15124,7 +15125,7 @@
    ],
    [
     "2026-12-23",
-    876
+    877
    ]
   ],
   "elripalda/svr2008-recomp-ps5": [
@@ -15142,7 +15143,7 @@
    ],
    [
     "2026-12-23",
-    687
+    696
    ]
   ],
   "elripalda/svr2011-ps5": [
@@ -15160,7 +15161,7 @@
    ],
    [
     "2026-12-23",
-    2731
+    2739
    ]
   ],
   "elripalda/wwe13-ps5": [
@@ -15178,7 +15179,7 @@
    ],
    [
     "2026-12-23",
-    937
+    941
    ]
   ],
   "elripalda/wwe2k14-ps5": [
@@ -15196,7 +15197,7 @@
    ],
    [
     "2026-12-23",
-    1502
+    1511
    ]
   ],
   "elripalda/wweallstars-ps5": [
@@ -15214,7 +15215,7 @@
    ],
    [
     "2026-12-23",
-    854
+    858
    ]
   ],
   "exploitizm/mkw-pit-stop": [
@@ -15232,7 +15233,7 @@
    ],
    [
     "2026-12-23",
-    15255
+    15565
    ]
   ],
   "felipemelchior/driftcheck5": [
@@ -15250,7 +15251,7 @@
    ],
    [
     "2026-12-23",
-    8099
+    8130
    ]
   ],
   "futurepr0n/psteroid5": [
@@ -15268,7 +15269,7 @@
    ],
    [
     "2026-12-23",
-    1345
+    1356
    ]
   ],
   "gabrielsilla/playmuth": [
@@ -15286,7 +15287,7 @@
    ],
    [
     "2026-12-23",
-    1420
+    1449
    ]
   ],
   "gmorb/source-port-ps5": [
@@ -15304,7 +15305,7 @@
    ],
    [
     "2026-12-23",
-    1280
+    1295
    ]
   ],
   "gordonprosperoman/xash3d-ps5": [
@@ -15322,7 +15323,7 @@
    ],
    [
     "2026-12-23",
-    3958
+    3973
    ]
   ],
   "griches/jamespond2robocodrecomp": [
@@ -15340,7 +15341,7 @@
    ],
    [
     "2026-12-23",
-    2884
+    2908
    ]
   ],
   "griches/ps5_artswap": [
@@ -15358,7 +15359,7 @@
    ],
    [
     "2026-12-23",
-    7939
+    7974
    ]
   ],
   "griches/ps5_burnout3": [
@@ -15376,7 +15377,7 @@
    ],
    [
     "2026-12-23",
-    3366
+    3397
    ]
   ],
   "griches/ps5_devilutionx": [
@@ -15394,7 +15395,7 @@
    ],
    [
     "2026-12-23",
-    1028
+    1040
    ]
   ],
   "griches/ps5_doom3": [
@@ -15412,7 +15413,7 @@
    ],
    [
     "2026-12-23",
-    1676
+    1687
    ]
   ],
   "griches/ps5_dusklight": [
@@ -15430,7 +15431,7 @@
    ],
    [
     "2026-12-23",
-    6545
+    6582
    ]
   ],
   "griches/ps5_eternaldarkness": [
@@ -15448,7 +15449,7 @@
    ],
    [
     "2026-12-23",
-    3478
+    3498
    ]
   ],
   "griches/ps5_geometrywars2": [
@@ -15466,7 +15467,7 @@
    ],
    [
     "2026-12-23",
-    1092
+    1105
    ]
   ],
   "griches/ps5_ghostship": [
@@ -15484,7 +15485,7 @@
    ],
    [
     "2026-12-23",
-    13600
+    13692
    ]
   ],
   "griches/ps5_quake3e": [
@@ -15502,7 +15503,7 @@
    ],
    [
     "2026-12-23",
-    2606
+    2617
    ]
   ],
   "griches/ps5_sunshine": [
@@ -15520,7 +15521,7 @@
    ],
    [
     "2026-12-23",
-    6226
+    6256
    ]
   ],
   "griches/ps5_switchwaker": [
@@ -15538,7 +15539,7 @@
    ],
    [
     "2026-12-23",
-    6645
+    6670
    ]
   ],
   "grzegorz2047/ps5buddy": [
@@ -15556,7 +15557,7 @@
    ],
    [
     "2026-12-23",
-    600
+    613
    ]
   ],
   "grzegorz2047/trinityx360": [
@@ -15574,7 +15575,7 @@
    ],
    [
     "2026-12-23",
-    3548
+    3575
    ]
   ],
   "grzegorz2047/trinityxsx": [
@@ -15592,7 +15593,7 @@
    ],
    [
     "2026-12-23",
-    3556
+    3589
    ]
   ],
   "gummibri/clanbomber-ps5": [
@@ -15610,7 +15611,7 @@
    ],
    [
     "2026-12-23",
-    1077
+    1097
    ]
   ],
   "gummibri/parasite-eve-ii-pc": [
@@ -15628,7 +15629,7 @@
    ],
    [
     "2026-12-23",
-    1263
+    1295
    ]
   ],
   "gummibri/parasite-eve-ps5": [
@@ -15646,7 +15647,7 @@
    ],
    [
     "2026-12-23",
-    2804
+    2832
    ]
   ],
   "gummibri/ringout-ps5": [
@@ -15664,7 +15665,7 @@
    ],
    [
     "2026-12-23",
-    185
+    201
    ]
   ],
   "gummibri/the-3rd-birthday-recomp": [
@@ -15682,7 +15683,7 @@
    ],
    [
     "2026-12-23",
-    861
+    881
    ]
   ],
   "gummibri/voldorium": [
@@ -15700,7 +15701,7 @@
    ],
    [
     "2026-12-23",
-    854
+    875
    ]
   ],
   "handshakehackin/nuvio-maxd-releases": [
@@ -15718,7 +15719,7 @@
    ],
    [
     "2026-12-23",
-    10732
+    10821
    ]
   ],
   "handshakehackin/youtube-maxd": [
@@ -15736,7 +15737,7 @@
    ],
    [
     "2026-12-23",
-    12557
+    12606
    ]
   ],
   "haydengriffin/lamplight-ps5": [
@@ -15772,7 +15773,7 @@
    ],
    [
     "2026-12-23",
-    110
+    111
    ]
   ],
   "heni0xyz/sims-2-ps5": [
@@ -15790,7 +15791,7 @@
    ],
    [
     "2026-12-23",
-    298
+    299
    ]
   ],
   "hexreaper711/hixflix": [
@@ -15808,7 +15809,7 @@
    ],
    [
     "2026-12-23",
-    1900
+    1910
    ]
   ],
   "hexreaper711/splinter-cell-blacklist-ps5": [
@@ -15826,7 +15827,7 @@
    ],
    [
     "2026-12-23",
-    870
+    872
    ]
   ],
   "heydemoura/eglantineps5": [
@@ -15844,7 +15845,7 @@
    ],
    [
     "2026-12-23",
-    29211
+    29353
    ]
   ],
   "heydemoura/ps5-forwarder-manager": [
@@ -15862,7 +15863,7 @@
    ],
    [
     "2026-12-23",
-    12960
+    12986
    ]
   ],
   "hitagila/sonic-dream-team-ps5": [
@@ -15880,7 +15881,7 @@
    ],
    [
     "2026-12-23",
-    377
+    381
    ]
   ],
   "igorwojda/ps5-disk-space-analyzer": [
@@ -15898,7 +15899,7 @@
    ],
    [
     "2026-12-23",
-    4389
+    4424
    ]
   ],
   "iswebro/console-shelf-ps5": [
@@ -15916,7 +15917,7 @@
    ],
    [
     "2026-12-23",
-    3040
+    3062
    ]
   ],
   "jjburtenshaw/cannonball-ps5": [
@@ -15934,7 +15935,7 @@
    ],
    [
     "2026-12-23",
-    775
+    797
    ]
   ],
   "jjburtenshaw/cyclestation-ps5": [
@@ -15952,7 +15953,7 @@
    ],
    [
     "2026-12-23",
-    316
+    335
    ]
   ],
   "jjburtenshaw/megastation-ps5": [
@@ -15970,7 +15971,7 @@
    ],
    [
     "2026-12-23",
-    321
+    338
    ]
   ],
   "jjburtenshaw/outrunners-ps5": [
@@ -15988,7 +15989,7 @@
    ],
    [
     "2026-12-23",
-    923
+    939
    ]
   ],
   "jjburtenshaw/turbostation-ps5": [
@@ -16006,7 +16007,7 @@
    ],
    [
     "2026-12-23",
-    217
+    233
    ]
   ],
   "jjburtenshaw/ymirstation-ps5": [
@@ -16024,7 +16025,7 @@
    ],
    [
     "2026-12-23",
-    345
+    361
    ]
   ],
   "jmelovich/ps5-gyroaim": [
@@ -16042,7 +16043,7 @@
    ],
    [
     "2026-12-23",
-    2406
+    2423
    ]
   ],
   "jmelovich/steam-link-ps5": [
@@ -16060,7 +16061,7 @@
    ],
    [
     "2026-12-23",
-    11771
+    11851
    ]
   ],
   "kaizerfcm/iwbtg-remastered-tribute-edition": [
@@ -16078,7 +16079,7 @@
    ],
    [
     "2026-12-23",
-    1103
+    1116
    ]
   ],
   "kamb205/tna-impact-reloaded-ps5": [
@@ -16114,7 +16115,7 @@
    ],
    [
     "2026-12-23",
-    3948
+    3959
    ]
   ],
   "kauansilvalopes/trophy": [
@@ -16132,7 +16133,7 @@
    ],
    [
     "2026-12-23",
-    3949
+    3974
    ]
   ],
   "kauansilvalopes/vitrine": [
@@ -16150,7 +16151,7 @@
    ],
    [
     "2026-12-23",
-    1706
+    1720
    ]
   ],
   "kernelforgelabs/prosperoeden-switch-ui": [
@@ -16168,7 +16169,7 @@
    ],
    [
     "2026-12-23",
-    13614
+    13676
    ]
   ],
   "khalifa007/capymobile": [
@@ -16186,7 +16187,7 @@
    ],
    [
     "2026-12-23",
-    3103
+    3117
    ]
   ],
   "kongatime/call-of-duty-3-ps5-port": [
@@ -16204,7 +16205,7 @@
    ],
    [
     "2026-12-23",
-    635
+    660
    ]
   ],
   "kongatime/dantes-inferno-ps5-port": [
@@ -16222,7 +16223,7 @@
    ],
    [
     "2026-12-23",
-    2007
+    2036
    ]
   ],
   "kongatime/kid-icarus-uprising-ps5-port": [
@@ -16240,7 +16241,7 @@
    ],
    [
     "2026-12-23",
-    850
+    873
    ]
   ],
   "kongatime/sm64coopdx-ps5-edition": [
@@ -16258,7 +16259,7 @@
    ],
    [
     "2026-12-23",
-    1376
+    1411
    ]
   ],
   "kongatime/spider-man-edge-of-time-ps5": [
@@ -16276,7 +16277,7 @@
    ],
    [
     "2026-12-23",
-    4513
+    4535
    ]
   ],
   "kongatime/the-darkness-recomp-ps5": [
@@ -16294,7 +16295,7 @@
    ],
    [
     "2026-12-23",
-    323
+    325
    ]
   ],
   "kongatime/tron-evolution-ps5-port": [
@@ -16312,7 +16313,7 @@
    ],
    [
     "2026-12-23",
-    93
+    95
    ]
   ],
   "kongatime/wario-land-shake-it-ps5": [
@@ -16330,7 +16331,7 @@
    ],
    [
     "2026-12-23",
-    337
+    339
    ]
   ],
   "kongatime/xbc-recomp-ps5-port": [
@@ -16348,7 +16349,7 @@
    ],
    [
     "2026-12-23",
-    287
+    290
    ]
   ],
   "kpkev/winbrew-11": [
@@ -16366,7 +16367,7 @@
    ],
    [
     "2026-12-23",
-    2087
+    2123
    ]
   ],
   "kvaps/prosperoweb": [
@@ -16384,7 +16385,7 @@
    ],
    [
     "2026-12-23",
-    12320
+    12393
    ]
   ],
   "kvaps/syobon-action-ps5": [
@@ -16402,7 +16403,7 @@
    ],
    [
     "2026-12-23",
-    2038
+    2055
    ]
   ],
   "larazadelsol/wings-app": [
@@ -16420,7 +16421,7 @@
    ],
    [
     "2026-12-23",
-    1168
+    1192
    ]
   ],
   "lavavex/nfs-blackbox-ps5": [
@@ -16438,7 +16439,7 @@
    ],
    [
     "2026-12-23",
-    8589
+    8644
    ]
   ],
   "lazyboy6791/ps5homescreenmanager": [
@@ -16456,7 +16457,7 @@
    ],
    [
     "2026-12-23",
-    14270
+    14421
    ]
   ],
   "leolobato/playden-ps5": [
@@ -16474,7 +16475,7 @@
    ],
    [
     "2026-12-23",
-    148613
+    149566
    ]
   ],
   "leolobato/prospero-disk": [
@@ -16492,7 +16493,7 @@
    ],
    [
     "2026-12-23",
-    2043
+    2067
    ]
   ],
   "lineage-shell/lineage-ps2-for-ps5": [
@@ -16510,7 +16511,7 @@
    ],
    [
     "2026-12-23",
-    294
+    299
    ]
   ],
   "lowbit/ps5-openrct2": [
@@ -16528,7 +16529,7 @@
    ],
    [
     "2026-12-23",
-    1617
+    1630
    ]
   ],
   "lozazamastro/cd-player": [
@@ -16546,7 +16547,7 @@
    ],
    [
     "2026-12-23",
-    4915
+    4936
    ]
   ],
   "lozazamastro/pixel-museum": [
@@ -16564,7 +16565,7 @@
    ],
    [
     "2026-12-23",
-    1017938
+    1022480
    ]
   ],
   "lozazamastro/stremio-plus": [
@@ -16582,7 +16583,7 @@
    ],
    [
     "2026-12-23",
-    17216
+    17273
    ]
   ],
   "lozazamastro/thesimpsonsgame-ps5-builder": [
@@ -16600,7 +16601,7 @@
    ],
    [
     "2026-12-23",
-    9218
+    9262
    ]
   ],
   "lucasliet/battleship-remix": [
@@ -16618,7 +16619,7 @@
    ],
    [
     "2026-12-23",
-    21922
+    22181
    ]
   ],
   "m0s4ysh3ll0/mediathek-ps5": [
@@ -16636,7 +16637,7 @@
    ],
    [
     "2026-12-23",
-    3621
+    3702
    ]
   ],
   "marice/a2-racer-2-ps5": [
@@ -16654,7 +16655,7 @@
    ],
    [
     "2026-12-23",
-    1169
+    1183
    ]
   ],
   "marice/jsrf-ps5": [
@@ -16672,7 +16673,7 @@
    ],
    [
     "2026-12-23",
-    1872
+    1889
    ]
   ],
   "marice/oliseplayer": [
@@ -16690,7 +16691,7 @@
    ],
    [
     "2026-12-23",
-    2031
+    2042
    ]
   ],
   "marice/ps5-elivier-explorer": [
@@ -16708,7 +16709,7 @@
    ],
    [
     "2026-12-23",
-    1508
+    1537
    ]
   ],
   "marice/ps5-payloader": [
@@ -16726,7 +16727,7 @@
    ],
    [
     "2026-12-23",
-    6847
+    6882
    ]
   ],
   "marice/ps5-signal-companion": [
@@ -16744,7 +16745,7 @@
    ],
    [
     "2026-12-23",
-    8102
+    8122
    ]
   ],
   "marice/rush2-ps5": [
@@ -16762,7 +16763,7 @@
    ],
    [
     "2026-12-23",
-    1745
+    1756
    ]
   ],
   "marice/screentester5": [
@@ -16780,7 +16781,7 @@
    ],
    [
     "2026-12-23",
-    2190
+    2201
    ]
   ],
   "marice/stk-ps5": [
@@ -16798,7 +16799,7 @@
    ],
    [
     "2026-12-23",
-    2570
+    2582
    ]
   ],
   "marice/wave-race-64-ps5": [
@@ -16816,7 +16817,7 @@
    ],
    [
     "2026-12-23",
-    2537
+    2552
    ]
   ],
   "mateo-cogeanu/prosperocraft": [
@@ -16834,7 +16835,7 @@
    ],
    [
     "2026-12-23",
-    10738
+    10888
    ]
   ],
   "megacadedev/naughtybearrecomp": [
@@ -16852,7 +16853,7 @@
    ],
    [
     "2026-12-23",
-    729
+    732
    ]
   ],
   "melvindevries/retro-rewind-ps5-patcher": [
@@ -16870,7 +16871,7 @@
    ],
    [
     "2026-12-23",
-    2107
+    2131
    ]
   ],
   "mihawk-99/ps5_vkquake": [
@@ -16888,7 +16889,7 @@
    ],
    [
     "2026-12-23",
-    1879
+    1893
    ]
   ],
   "miladrtx/breeze": [
@@ -16906,7 +16907,7 @@
    ],
    [
     "2026-12-23",
-    9556
+    9609
    ]
   ],
   "mistertemaki/mediaplayerclassicps5": [
@@ -16924,7 +16925,7 @@
    ],
    [
     "2026-12-23",
-    8448
+    8516
    ]
   ],
   "mistertemaki/stellaps5": [
@@ -16942,7 +16943,7 @@
    ],
    [
     "2026-12-23",
-    1974
+    1989
    ]
   ],
   "moddedlonewolf/gta-vice-city-stories-reloaded-ps5": [
@@ -16960,7 +16961,7 @@
    ],
    [
     "2026-12-23",
-    1016
+    1028
    ]
   ],
   "mortaljinx/mortalfin": [
@@ -16978,7 +16979,7 @@
    ],
    [
     "2026-12-23",
-    2768
+    2780
    ]
   ],
   "mortaljinx/seedee5": [
@@ -16996,7 +16997,7 @@
    ],
    [
     "2026-12-23",
-    1998
+    2010
    ]
   ],
   "mounirhero/ytms": [
@@ -17014,7 +17015,7 @@
    ],
    [
     "2026-12-23",
-    4411
+    4483
    ]
   ],
   "mpereiraesaa/prospero-win": [
@@ -17032,7 +17033,7 @@
    ],
    [
     "2026-12-23",
-    13318
+    13367
    ]
   ],
   "mrrobotto512/flex": [
@@ -17050,7 +17051,7 @@
    ],
    [
     "2026-12-23",
-    6838
+    6917
    ]
   ],
   "mshivam019/ac-ps5": [
@@ -17068,7 +17069,7 @@
    ],
    [
     "2026-12-23",
-    2416
+    2432
    ]
   ],
   "mshivam019/dusklight-ps5": [
@@ -17086,7 +17087,7 @@
    ],
    [
     "2026-12-23",
-    3204
+    3221
    ]
   ],
   "mshivam019/fh-ps5": [
@@ -17104,7 +17105,7 @@
    ],
    [
     "2026-12-23",
-    2580
+    2609
    ]
   ],
   "mshivam019/la-ps5": [
@@ -17122,7 +17123,7 @@
    ],
    [
     "2026-12-23",
-    3742
+    3773
    ]
   ],
   "mshivam019/morrowind-ps5": [
@@ -17140,7 +17141,7 @@
    ],
    [
     "2026-12-23",
-    1946
+    1969
    ]
   ],
   "mshivam019/naruto-ps5": [
@@ -17158,7 +17159,7 @@
    ],
    [
     "2026-12-23",
-    1343
+    1356
    ]
   ],
   "mshivam019/tmm64-ps5": [
@@ -17176,7 +17177,7 @@
    ],
    [
     "2026-12-23",
-    3582
+    3617
    ]
   ],
   "mshivam019/ww-ps5": [
@@ -17194,7 +17195,7 @@
    ],
    [
     "2026-12-23",
-    4189
+    4223
    ]
   ],
   "nazky/unleashedrecomp-prospero": [
@@ -17212,7 +17213,7 @@
    ],
    [
     "2026-12-23",
-    2231
+    2248
    ]
   ],
   "nikay99/ps5mg": [
@@ -17230,7 +17231,7 @@
    ],
    [
     "2026-12-23",
-    1384
+    1399
    ]
   ],
   "opencloudgaming/opennow-ps5": [
@@ -17248,7 +17249,7 @@
    ],
    [
     "2026-12-23",
-    10619
+    10665
    ]
   ],
   "papyszoo/botw-bettervr-ps5": [
@@ -17266,7 +17267,7 @@
    ],
    [
     "2026-12-23",
-    1564
+    1590
    ]
   ],
   "papyszoo/photo-splat-vr": [
@@ -17284,7 +17285,7 @@
    ],
    [
     "2026-12-23",
-    941
+    953
    ]
   ],
   "phantomptr/ps5term": [
@@ -17302,7 +17303,7 @@
    ],
    [
     "2026-12-23",
-    1254
+    1290
    ]
   ],
   "phantomptr/ps5upload": [
@@ -17320,7 +17321,7 @@
    ],
    [
     "2026-12-23",
-    349892
+    364369
    ]
   ],
   "phi1ow/mkwii-ps5": [
@@ -17338,7 +17339,7 @@
    ],
    [
     "2026-12-23",
-    2666
+    2694
    ]
   ],
   "playkaraoke/ps5-playkaraoke-player": [
@@ -17356,7 +17357,7 @@
    ],
    [
     "2026-12-23",
-    837
+    849
    ]
   ],
   "plutobox/ps5-broguece": [
@@ -17374,7 +17375,7 @@
    ],
    [
     "2026-12-23",
-    602
+    612
    ]
   ],
   "plutobox/ps5-crawl": [
@@ -17392,7 +17393,7 @@
    ],
    [
     "2026-12-23",
-    577
+    586
    ]
   ],
   "plutobox/ps5-nethack": [
@@ -17410,7 +17411,7 @@
    ],
    [
     "2026-12-23",
-    627
+    636
    ]
   ],
   "portablelle/codex-ps5": [
@@ -17428,7 +17429,7 @@
    ],
    [
     "2026-12-23",
-    4269
+    4282
    ]
   ],
   "premohq/playtendoh": [
@@ -17446,7 +17447,7 @@
    ],
    [
     "2026-12-23",
-    35209
+    35502
    ]
   ],
   "press5elect/psgopher": [
@@ -17464,7 +17465,7 @@
    ],
    [
     "2026-12-23",
-    838
+    852
    ]
   ],
   "primetimefluff/tekken-tag-tournament2-ps5": [
@@ -17482,7 +17483,7 @@
    ],
    [
     "2026-12-23",
-    2312
+    2341
    ]
   ],
   "punktfunk/client-ps5": [
@@ -17500,7 +17501,7 @@
    ],
    [
     "2026-12-23",
-    1134
+    1155
    ]
   ],
   "quatrixone/prosperoai": [
@@ -17518,7 +17519,7 @@
    ],
    [
     "2026-12-23",
-    7757
+    7783
    ]
   ],
   "rafaelngp/pico8-ps5": [
@@ -17536,7 +17537,7 @@
    ],
    [
     "2026-12-23",
-    2449
+    2462
    ]
   ],
   "rafaelngp/psbox-cloud-gaming": [
@@ -17554,7 +17555,7 @@
    ],
    [
     "2026-12-23",
-    92664
+    92469
    ]
   ],
   "reallesiedd/fileden": [
@@ -17572,7 +17573,7 @@
    ],
    [
     "2026-12-23",
-    5064
+    5116
    ]
   ],
   "redhotballbag/furry5zx-ps5": [
@@ -17590,7 +17591,7 @@
    ],
    [
     "2026-12-23",
-    300
+    309
    ]
   ],
   "redhotballbag/lantern-miner-ps5": [
@@ -17608,7 +17609,7 @@
    ],
    [
     "2026-12-23",
-    532
+    544
    ]
   ],
   "richie133/fceuxs5": [
@@ -17626,7 +17627,7 @@
    ],
    [
     "2026-12-23",
-    2362
+    2386
    ]
   ],
   "richie133/flashpointps5": [
@@ -17644,7 +17645,7 @@
    ],
    [
     "2026-12-23",
-    173
+    174
    ]
   ],
   "richie133/friday-night-funkin-codename-ps5-port": [
@@ -17662,7 +17663,7 @@
    ],
    [
     "2026-12-23",
-    405
+    416
    ]
   ],
   "richie133/kamtape-ps5": [
@@ -17680,7 +17681,7 @@
    ],
    [
     "2026-12-23",
-    1081
+    1105
    ]
   ],
   "rikleigh/parallax-browser": [
@@ -17698,7 +17699,7 @@
    ],
    [
     "2026-12-23",
-    8884
+    8939
    ]
   ],
   "roieeedouek/torbox-ps5": [
@@ -17716,7 +17717,7 @@
    ],
    [
     "2026-12-23",
-    3623
+    3694
    ]
   ],
   "s0liton/ripperps": [
@@ -17734,7 +17735,7 @@
    ],
    [
     "2026-12-23",
-    1504
+    1523
    ]
   ],
   "s0liton/rommps": [
@@ -17752,7 +17753,7 @@
    ],
    [
     "2026-12-23",
-    26586
+    26687
    ]
   ],
   "sainsaji/evo-player-ps5": [
@@ -17770,7 +17771,7 @@
    ],
    [
     "2026-12-23",
-    22093
+    22196
    ]
   ],
   "sainsaji/ps5-audio-passthrough-research": [
@@ -17788,7 +17789,7 @@
    ],
    [
     "2026-12-23",
-    2820
+    2832
    ]
   ],
   "samclay8/cbfd-recompiled-ps5": [
@@ -17806,7 +17807,7 @@
    ],
    [
     "2026-12-23",
-    1914
+    1933
    ]
   ],
   "samclay8/dk64-rekongpiled-ps5": [
@@ -17824,7 +17825,7 @@
    ],
    [
     "2026-12-23",
-    2902
+    2922
    ]
   ],
   "saschb2b/mega-man-battle-network-cyberworld-endless": [
@@ -17842,7 +17843,7 @@
    ],
    [
     "2026-12-23",
-    12140
+    12289
    ]
   ],
   "savageforengland-hue/triggered-chrono-recomphd2d": [
@@ -17860,7 +17861,7 @@
    ],
    [
     "2026-12-23",
-    431
+    443
    ]
   ],
   "secondcoat/second-coat-london": [
@@ -17878,7 +17879,7 @@
    ],
    [
     "2026-12-23",
-    11030
+    11093
    ]
   ],
   "shabbypenguin/pokemmo-prospero": [
@@ -17896,7 +17897,7 @@
    ],
    [
     "2026-12-23",
-    4074
+    4089
    ]
   ],
   "shwan-ps5/pulse": [
@@ -17914,7 +17915,7 @@
    ],
    [
     "2026-12-23",
-    1796
+    1812
    ]
   ],
   "skarift/jewelcase": [
@@ -17932,7 +17933,7 @@
    ],
    [
     "2026-12-23",
-    4107
+    4121
    ]
   ],
   "soyjxck/dod3-recomp": [
@@ -17950,7 +17951,7 @@
    ],
    [
     "2026-12-23",
-    34683
+    34944
    ]
   ],
   "stl1te/medievaltennis": [
@@ -17968,7 +17969,7 @@
    ],
    [
     "2026-12-23",
-    2261
+    2283
    ]
   ],
   "stonedmodder/prospero-menu": [
@@ -17986,7 +17987,7 @@
    ],
    [
     "2026-12-23",
-    2295
+    2302
    ]
   ],
   "stonedmodder/vita5": [
@@ -18004,7 +18005,7 @@
    ],
    [
     "2026-12-23",
-    4938
+    4957
    ]
   ],
   "strongt1me/ps5-cooling-system-center-pro": [
@@ -18022,7 +18023,7 @@
    ],
    [
     "2026-12-23",
-    5480
+    5197
    ]
   ],
   "strongt1me/ps5-medic-ui-tool": [
@@ -18040,7 +18041,7 @@
    ],
    [
     "2026-12-23",
-    685
+    708
    ]
   ],
   "stupiditytries/stremibrew": [
@@ -18058,7 +18059,7 @@
    ],
    [
     "2026-12-23",
-    429
+    431
    ]
   ],
   "suckerpunchjj/px360": [
@@ -18076,7 +18077,7 @@
    ],
    [
     "2026-12-23",
-    2420
+    2453
    ]
   ],
   "tertiumndatur/ps5-cloud-play": [
@@ -18094,7 +18095,7 @@
    ],
    [
     "2026-12-23",
-    5492
+    5511
    ]
   ],
   "thatguykalvin/prosperotv": [
@@ -18112,7 +18113,7 @@
    ],
    [
     "2026-12-23",
-    34945
+    35028
    ]
   ],
   "thatretireddude/tokenstation5": [
@@ -18130,7 +18131,7 @@
    ],
    [
     "2026-12-23",
-    1647
+    1671
    ]
   ],
   "thelinkin3000/slipstreamce": [
@@ -18148,7 +18149,7 @@
    ],
    [
     "2026-12-23",
-    12573
+    12654
    ]
   ],
   "thesmokesession-bit/frequency-remaster": [
@@ -18166,7 +18167,7 @@
    ],
    [
     "2026-12-23",
-    376
+    377
    ]
   ],
   "thesmokesession-bit/perfect-eye": [
@@ -18184,7 +18185,7 @@
    ],
    [
     "2026-12-23",
-    6413
+    6479
    ]
   ],
   "tibelchior/claw-ps5": [
@@ -18202,7 +18203,7 @@
    ],
    [
     "2026-12-23",
-    44
+    45
    ]
   ],
   "tibelchior/dirt2-ps5": [
@@ -18220,7 +18221,7 @@
    ],
    [
     "2026-12-23",
-    126
+    127
    ]
   ],
   "tibelchior/i26-ps5": [
@@ -18274,7 +18275,7 @@
    ],
    [
     "2026-12-23",
-    56
+    57
    ]
   ],
   "tibelchior/motorhead-glide-ps5": [
@@ -18328,7 +18329,7 @@
    ],
    [
     "2026-12-23",
-    106
+    108
    ]
   ],
   "tibelchior/unrealgold-ps5": [
@@ -18346,7 +18347,7 @@
    ],
    [
     "2026-12-23",
-    91
+    92
    ]
   ],
   "tibelchior/ut2004-ps5": [
@@ -18382,7 +18383,7 @@
    ],
    [
     "2026-12-23",
-    119
+    121
    ]
   ],
   "tristinbaker/mm6-ps5": [
@@ -18418,7 +18419,7 @@
    ],
    [
     "2026-12-23",
-    1948
+    1959
    ]
   ],
   "unicxrn/twispero": [
@@ -18436,7 +18437,7 @@
    ],
    [
     "2026-12-23",
-    3876
+    3894
    ]
   ],
   "venezuelanbiggie24/machete-ps5sd-img-and-vid": [
@@ -18454,7 +18455,7 @@
    ],
    [
     "2026-12-23",
-    2856
+    2873
    ]
   ],
   "venezuelanbiggie24/machetesvg-ps5-save-manager": [
@@ -18472,7 +18473,7 @@
    ],
    [
     "2026-12-23",
-    5427
+    5450
    ]
   ],
   "vibe-code-jesus/ps5browser-releases": [
@@ -18490,7 +18491,7 @@
    ],
    [
     "2026-12-23",
-    12261
+    12360
    ]
   ],
   "vivalavent/ps5mc": [
@@ -18508,7 +18509,7 @@
    ],
    [
     "2026-12-23",
-    8275
+    8284
    ]
   ],
   "viviandsx/regie5": [
@@ -18526,7 +18527,7 @@
    ],
    [
     "2026-12-23",
-    1820
+    1831
    ]
   ],
   "wamphyre/ymirps5": [
@@ -18544,7 +18545,7 @@
    ],
    [
     "2026-12-23",
-    3097
+    3125
    ]
   ],
   "willindiana/navi5": [
@@ -18562,7 +18563,7 @@
    ],
    [
     "2026-12-23",
-    1444
+    1463
    ]
   ],
   "xen-made/orion-media-center": [
@@ -18580,7 +18581,7 @@
    ],
    [
     "2026-12-23",
-    13814
+    13888
    ]
   ],
   "xnos666/reskate-ps5": [
@@ -18598,7 +18599,7 @@
    ],
    [
     "2026-12-23",
-    502
+    507
    ]
   ],
   "xxbneutzernamexx/ps5-cleanup": [
@@ -18616,7 +18617,7 @@
    ],
    [
     "2026-12-23",
-    19216
+    19585
    ]
   ],
   "xxzer0modzxx/ps5multiman": [
@@ -18634,7 +18635,7 @@
    ],
    [
     "2026-12-23",
-    4311
+    4363
    ]
   ],
   "yahballon/4wins": [
@@ -18670,7 +18671,7 @@
    ],
    [
     "2026-12-23",
-    691
+    703
    ]
   ],
   "yahballon/ps5gbcx": [
@@ -18688,7 +18689,7 @@
    ],
    [
     "2026-12-23",
-    1168
+    1171
    ]
   ],
   "yaibakamikaze/izunarecomp": [
@@ -18706,7 +18707,7 @@
    ],
    [
     "2026-12-23",
-    4491
+    4511
    ]
   ],
   "yaibakamikaze/ninjas-dawn-ps5": [
@@ -18724,7 +18725,7 @@
    ],
    [
     "2026-12-23",
-    1244
+    1277
    ]
   ],
   "youss17x/bounce-tales-ps5": [
@@ -18742,7 +18743,7 @@
    ],
    [
     "2026-12-23",
-    1129
+    1149
    ]
   ],
   "youss17x/forgotten-warrior-ps5": [
@@ -18760,7 +18761,7 @@
    ],
    [
     "2026-12-23",
-    601
+    611
    ]
   ],
   "zizc3/hydroid": [
@@ -18778,7 +18779,7 @@
    ],
    [
     "2026-12-23",
-    7505
+    7612
    ]
   ],
   "zizc3/infinity-blade-ps5": [
@@ -18796,7 +18797,7 @@
    ],
    [
     "2026-12-23",
-    3766
+    3815
    ]
   ],
   "zizc3/xps360": [
@@ -18814,7 +18815,7 @@
    ],
    [
     "2026-12-23",
-    4300
+    4343
    ]
   ],
   "zomavich-netizen/arcade-ps5": [
@@ -18832,61 +18833,61 @@
    ],
    [
     "2026-12-23",
-    3272
+    3298
    ]
   ],
   "7tg/futbol13": [
    [
     "2026-12-23",
-    1512
+    1547
    ]
   ],
   "7tg/sahin": [
    [
     "2026-12-23",
-    1964
+    1995
    ]
   ],
   "adriend1102/ps5nas": [
    [
     "2026-12-23",
-    267
+    281
    ]
   ],
   "anostraca/patch-radar-ps5": [
    [
     "2026-12-23",
-    2343
+    2444
    ]
   ],
   "apazplayertv/apazplayer-ps5": [
    [
     "2026-12-23",
-    104
+    151
    ]
   ],
   "blackbearrevived/prosperolichess": [
    [
     "2026-12-23",
-    592
+    618
    ]
   ],
   "blackbearrevived/prosperoradio": [
    [
     "2026-12-23",
-    718
+    779
    ]
   ],
   "blackbearrevived/ps5-yamagi-quake2": [
    [
     "2026-12-23",
-    205
+    229
    ]
   ],
   "blaze414/ps5-theme": [
    [
     "2026-12-23",
-    4756
+    4813
    ]
   ],
   "brendongl/mw2-ps5": [
@@ -18898,511 +18899,511 @@
   "camdendk/ps5-oled-protector": [
    [
     "2026-12-23",
-    24
+    30
    ]
   ],
   "chi-getsu/gta-sa-ps5-homebrew": [
    [
     "2026-12-23",
-    2086
+    2150
    ]
   ],
   "chrhaeusler/worldofpadman": [
    [
     "2026-12-23",
-    138
+    155
    ]
   ],
   "cicalooo/gtasa-ps5-recomp": [
    [
     "2026-12-23",
-    18
+    25
    ]
   ],
   "consolecenterstudio/ps5-center": [
    [
     "2026-12-23",
-    924
+    952
    ]
   ],
   "cybervisi0n/pokeplatinum": [
    [
     "2026-12-23",
-    25272
+    25440
    ]
   ],
   "dang3rzone/haul": [
    [
     "2026-12-23",
-    3778
+    3888
    ]
   ],
   "disco-trooper/hush": [
    [
     "2026-12-23",
-    1200
+    1225
    ]
   ],
   "donoigabriel6-a11y/prosperoblox": [
    [
     "2026-12-23",
-    1461
+    1540
    ]
   ],
   "eudanh/holybibleps5": [
    [
     "2026-12-23",
-    456
+    472
    ]
   ],
   "eudanh/trofy": [
    [
     "2026-12-23",
-    1739
+    1758
    ]
   ],
   "feliperugai/lighthouse-ps5": [
    [
     "2026-12-23",
-    12
+    27
    ]
   ],
   "fggstore/fgg-playpods": [
    [
     "2026-12-23",
-    2268
+    2281
    ]
   ],
   "fiqiri-arifi/mhgurecomp-ps5": [
    [
     "2026-12-23",
-    499
+    518
    ]
   ],
   "freefelt/transmission-ps5": [
    [
     "2026-12-23",
-    989
+    1007
    ]
   ],
   "fthdgn-gh/engstrom": [
    [
     "2026-12-23",
-    780
+    797
    ]
   ],
   "geeohgeesus/brps64": [
    [
     "2026-12-23",
-    373
+    407
    ]
   ],
   "geeohgeesus/smashstation-ultimate": [
    [
     "2026-12-23",
-    814
+    862
    ]
   ],
   "geodox/ps5-discord-ng": [
    [
     "2026-12-23",
-    3428
+    3510
    ]
   ],
   "heydemoura/ps5-memcard": [
    [
     "2026-12-23",
-    672
+    680
    ]
   ],
   "hsgod/vicetuner": [
    [
     "2026-12-23",
-    58174
+    58678
    ]
   ],
   "hulkhogan420/ps5-volbridge": [
    [
     "2026-12-23",
-    562
+    579
    ]
   ],
   "itsblurf/bfplayer": [
    [
     "2026-12-23",
-    6110
+    6125
    ]
   ],
   "itsblurf/poords4": [
    [
     "2026-12-23",
-    35883
+    36074
    ]
   ],
   "itsjokerzz/betterlan-client": [
    [
     "2026-12-23",
-    201
+    214
    ]
   ],
   "itsplk/ps5-payload-manager": [
    [
     "2026-12-23",
-    211339
+    215235
    ]
   ],
   "jet2230/ps5-al-quran": [
    [
     "2026-12-23",
-    1324
+    1357
    ]
   ],
   "jjburtenshaw/chihirostation-ps5": [
    [
     "2026-12-23",
-    58
+    125
    ]
   ],
   "jjburtenshaw/daytonausa-ps5": [
    [
     "2026-12-23",
-    777
+    820
    ]
   ],
   "jjburtenshaw/odinstation-ps5": [
    [
     "2026-12-23",
-    139
+    169
    ]
   ],
   "jjburtenshaw/redstation-ps5": [
    [
     "2026-12-23",
-    187
+    203
    ]
   ],
   "jjburtenshaw/supermodel-ps5": [
    [
     "2026-12-23",
-    740
+    779
    ]
   ],
   "jpemendonca/omnipad-ce": [
    [
     "2026-12-23",
-    5590
+    5748
    ]
   ],
   "kongatime/the-nightmare-before-christmas-ps5-port": [
    [
     "2026-12-23",
-    22
+    27
    ]
   ],
   "leetlamer/pstube": [
    [
     "2026-12-23",
-    466
+    490
    ]
   ],
   "lilpez/lpz-framegen": [
    [
     "2026-12-23",
-    55216
+    55478
    ]
   ],
   "lowbit/leonida-enhanced-edition": [
    [
     "2026-12-23",
-    3626
+    4386
    ]
   ],
   "m9k/zork-i-ii-iii-ps5": [
    [
     "2026-12-23",
-    170
+    182
    ]
   ],
   "marcelorsdd/openpsapp": [
    [
     "2026-12-23",
-    457
+    465
    ]
   ],
   "marice/ps5-homeassistant": [
    [
     "2026-12-23",
-    1245
+    1271
    ]
   ],
   "marice/ps5-smbd": [
    [
     "2026-12-23",
-    928
+    953
    ]
   ],
   "mastershivnath007/earthritu-ps5": [
    [
     "2026-12-23",
-    1228
+    1253
    ]
   ],
   "mastersword64/gta6-fm": [
    [
     "2026-12-23",
-    1019
+    1045
    ]
   ],
   "maxjivi05/ps5-tools": [
    [
     "2026-12-23",
-    3291
+    3445
    ]
   ],
   "mgoodings/prosperowake": [
    [
     "2026-12-23",
-    1008
+    1029
    ]
   ],
   "mihawk-99/ps5_mariachii": [
    [
     "2026-12-23",
-    9439
+    11512
    ]
   ],
   "mooboomaboo/super-odyssey-ps5": [
    [
     "2026-12-23",
-    692
+    776
    ]
   ],
   "mounirhero/chromium-ps5": [
    [
     "2026-12-23",
-    3685
+    3791
    ]
   ],
   "mounirhero/droid-station-5": [
    [
     "2026-12-23",
-    1404
+    1435
    ]
   ],
   "mounirhero/ps-play-3.0": [
    [
     "2026-12-23",
-    4597
+    4636
    ]
   ],
   "mr-native/pswloader": [
    [
     "2026-12-23",
-    18811
+    19025
    ]
   ],
   "mrrobotto512/guzic": [
    [
     "2026-12-23",
-    418
+    429
    ]
   ],
   "odobgames/amongus-ps5": [
    [
     "2026-12-23",
-    404
+    441
    ]
   ],
   "odobgames/roblox-ps5": [
    [
     "2026-12-23",
-    1804
+    1869
    ]
   ],
   "owendswang/ps5-web-file-manager": [
    [
     "2026-12-23",
-    77022
+    77916
    ]
   ],
   "plutobox/ps5-towelket": [
    [
     "2026-12-23",
-    525
+    530
    ]
   ],
   "press5elect/lcs": [
    [
     "2026-12-23",
-    11
+    20
    ]
   ],
   "pulsardesk/pulsar-embedded": [
    [
     "2026-12-23",
-    1463
+    1528
    ]
   ],
   "redhotballbag/suds-and-sorcery": [
    [
     "2026-12-23",
-    192
+    205
    ]
   ],
   "richie133/seekerps5": [
    [
     "2026-12-23",
-    418
+    432
    ]
   ],
   "ryonsagain/homebrew-mania-ps5": [
    [
     "2026-12-23",
-    250
+    331
    ]
   ],
   "savageforengland-hue/chrono-cross-ps5": [
    [
     "2026-12-23",
-    26
+    30
    ]
   ],
   "shadow1363/mcvr": [
    [
     "2026-12-23",
-    784
+    839
    ]
   ],
   "shadow1363/wheelsupport": [
    [
     "2026-12-23",
-    264
+    275
    ]
   ],
   "speed-y/nuvio-pro-ps5": [
    [
     "2026-12-23",
-    2872
+    2943
    ]
   ],
   "spolaryzowany/disc-dumper-ps5": [
    [
     "2026-12-23",
-    204
+    262
    ]
   ],
   "stormy-dev/openmcm2-ps5": [
    [
     "2026-12-23",
-    8
+    10
    ]
   ],
   "swordpdf/ps5-fgng": [
    [
     "2026-12-23",
-    54611
+    55392
    ]
   ],
   "sysophelper-droid/ps5pcgl": [
    [
     "2026-12-23",
-    6105
+    6349
    ]
   ],
   "tenno6/ps5-twitch-ng": [
    [
     "2026-12-23",
-    217
+    235
    ]
   ],
   "theghostonline1/ghost-play": [
    [
     "2026-12-23",
-    356
+    402
    ]
   ],
   "theghostonline1/ghost-stream": [
    [
     "2026-12-23",
-    356
+    395
    ]
   ],
   "theghostonline1/ghost-vr": [
    [
     "2026-12-23",
-    1267
+    1336
    ]
   ],
   "thesmokesession-bit/crimsonskies-ps5": [
    [
     "2026-12-23",
-    20
+    35
    ]
   ],
   "thesmokesession-bit/smw-ps5": [
    [
     "2026-12-23",
-    177
+    235
    ]
   ],
   "thesmokesession-bit/tmnt4-ps5": [
    [
     "2026-12-23",
-    14
+    32
    ]
   ],
   "tibelchior/daytonausa2-ps5": [
    [
     "2026-12-23",
-    13
+    31
    ]
   ],
   "tibelchior/outrun2006-ps5": [
    [
     "2026-12-23",
-    12
+    29
    ]
   ],
   "tibelchior/scudrace-ps5": [
    [
     "2026-12-23",
-    14
+    27
    ]
   ],
   "tibelchior/segarally-ps5": [
    [
     "2026-12-23",
-    10
+    28
    ]
   ],
   "tibelchior/ut3-ps5": [
    [
     "2026-12-23",
-    5
+    26
    ]
   ],
   "tojala1998/ps5diag": [
    [
     "2026-12-23",
-    101
+    107
    ]
   ],
   "xvvulcanvx/ps5-tabshifter": [
    [
     "2026-12-23",
-    3869
+    3888
    ]
   ],
   "youss17x/sp-fl-27-ps5": [
    [
     "2026-12-23",
-    1572
+    1650
    ]
   ],
   "zizc3/vi-patch": [
    [
     "2026-12-23",
-    146815
+    148027
    ]
   ]
  }
