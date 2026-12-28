@@ -4,6 +4,7 @@ Arranque:  python app.py   (o doble clic en "Iniciar PS5 Directo.bat")
 """
 
 import ftplib
+import functools
 import hashlib
 import http.client
 import io
@@ -15,6 +16,7 @@ import secrets
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -60,7 +62,7 @@ import pldsafe as PS  # noqa: E402
 import nanodns as ND  # noqa: E402
 import netdoctor as ND2  # noqa: E402
 
-VERSION = "3.0.2"
+VERSION = "3.0.3"
 # Repositorio de GitHub donde se publican las versiones (usuario/nombre). Si lo rellenas,
 # todas las copias buscan actualizaciones ahi sin tener que configurar nada.
 DEFAULT_REPO = "jstrdev/ps5directo"
@@ -115,7 +117,7 @@ DEFAULTS = {
     "forge_consent": False,      # el usuario ha aceptado bajar PS5 Dump Forge (programa de otro autor) la primera vez
     "forge_auto_update": False,  # bajar solo las versiones nuevas de PS5 Dump Forge (si no, avisa y pregunta)
     "tour_done": False,       # la guia de bienvenida ya se vio
-    "tour20_done": False, "spot_packs": False, "spot_ver": "", "spot_done": "", "spot_new": "", "spot_hint_x": "", "emu_vers_t": {}, "mine_del": {}, "rec_src": {}, "ps5_toasts": True, "chiaki_path": "", "rp_nick": "",     # la guia de la 2.0 (lo nuevo) ya se vio
+    "guide_ver": "", "tour20_done": False, "spot_packs": False, "spot_ver": "", "spot_done": "", "spot_new": "", "spot_hint_x": "", "emu_vers_t": {}, "mine_del": {}, "rec_src": {}, "ps5_toasts": True, "chiaki_path": "", "rp_nick": "",     # la guia de la 2.0 (lo nuevo) ya se vio
     "seen_version": "",       # ultima version cuyas novedades ya se ensenaron
     "shortcut_done": False,   # ya se creo el acceso directo del escritorio una vez
     "icon_ver": "",           # version cuyo icono ya se dejo en la cache de la ventana
@@ -164,7 +166,13 @@ def _save_json(path, obj):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, path)
+    for k in range(12):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:               # Windows: el antivirus lo tiene abierto un instante
+            if k == 11:
+                raise
+            time.sleep(0.05)
 
 
 def load_state():
@@ -201,7 +209,9 @@ def load_state():
                 j["dest"] = "/data/homebrew"
                 if j["status"] not in ("hecho", "cancelado"):
                     j["status"], j["error"] = "error", "Tenía un destino que no es seguro; lo he cambiado a /data/homebrew."
-        if j["status"] not in ("hecho", "error", "cancelado", "pausado"):
+        if (j.get("dm") or {}).get("dl") and j["status"] in ("pendiente", "comprobando", "enviando", "descomprimiendo"):
+            j["status"], j["phase"], j["error"] = "pendiente", "En cola", ""     # la consola ha seguido bajándolo sola
+        elif j["status"] not in ("hecho", "error", "cancelado", "pausado"):
             j["status"] = "error"
             j["error"] = "Se cerro el programa a medias. Pulsa Reintentar: continua donde se quedo."
     sc = SETTINGS.get("sched") or {}
@@ -269,6 +279,10 @@ def jlog(job, msg):
     with LOCK:
         job["log"].append(line)
         del job["log"][:-300]
+        if msg.startswith("📤"):          # un minuto seguido frenando la red (no la descarga): la cola da un consejo
+            m = re.match(r"📤 ([\d.]+) MB/s", msg)
+            job["net_n"] = (job.get("net_n") or 0) + 1 if "el freno es la red o la consola" in msg else 0
+            job["net_slow"] = bool(m and float(m.group(1)) < 20 and job["net_n"] >= 4)
     try:
         print("[%s] %s" % (job["id"], msg))
     except Exception:  # consola de Windows sin UTF-8
@@ -278,6 +292,24 @@ def jlog(job, msg):
 def setj(job, **kw):
     with LOCK:
         job.update(kw)
+
+
+SENT_DIR = os.path.join(DATA_DIR, "enviados")      # qué se mandó a cada carpeta de la consola (ver E.SentMemo)
+
+
+def sent_tidy(keep=200):
+    """Se quedan las listas de las últimas carpetas enviadas; las demás se borran."""
+    try:
+        fs = sorted((os.path.join(SENT_DIR, n) for n in os.listdir(SENT_DIR)), key=os.path.getmtime, reverse=True)
+        for p in fs[keep:]:
+            os.remove(p)
+    except OSError:
+        pass
+
+
+def local_of(src):
+    """Ruta en el PC de lo que se envía, o None si viene de internet."""
+    return src.path if getattr(src, "kind", "") == "file" else None
 
 
 def cfg_snapshot():
@@ -491,41 +523,52 @@ def free_space(bf, path="/data"):
 def work_root(dest):
     """Carpeta de trabajo en el mismo disco que el destino: si el destino es un USB o un disco externo, se descomprime
     allí mismo (no ocupa el disco interno y colocarlo es un simple renombrado)."""
+    disk = disk_of(dest)
+    return WORK_ROOT if disk == "/data" else disk + "/ps5directo"
+
+
+def disk_of(dest):
+    """El disco de la consola donde está esa carpeta: /mnt/usb0, /mnt/ext0… o /data (el interno)."""
     m = re.match(r"^(/mnt/(?:usb|ext)\d+)(/|$)", dest or "")
-    return (m.group(1) + "/ps5directo") if m else WORK_ROOT
+    return m.group(1) if m else "/data"
 
 
-def margin_bytes():
+def margin_bytes(disk="/data"):
+    """Espacio que se deja siempre libre. El de Ajustes es para el disco interno (la consola lo necesita para funcionar);
+    en un USB o disco externo basta con 1 GB."""
     with LOCK:
-        return max(0, int(SETTINGS.get("space_margin_gb", 25) or 0)) * GiB
+        m = max(0, int(SETTINGS.get("space_margin_gb", 25) or 0)) * GiB
+    return m if disk == "/data" else min(m, GiB)
 
 
-def start_space_watch(job, bf, cancel, what):
+def start_space_watch(job, bf, cancel, what, disk="/data"):
     """Vigila el espacio libre mientras se envia o descomprime. Si baja del margen,
     lo para todo antes de que la PS5 se quede sin sitio. Devuelve un Event para pararlo."""
     done = threading.Event()
-    margin = margin_bytes()
+    margin = margin_bytes(disk)
+    where = "la PS5" if disk == "/data" else "el disco externo (%s)" % disk
     if margin <= 0:
         return done
 
     def loop():
         low_logged = False
         while not done.wait(15):
-            free = free_space(bf)
+            free = free_space(bf, disk)
             if free is None:
                 continue
             if free < margin:
                 with LOCK:
                     left = max(0, int(job.get("total") or 0) - int(job.get("sent") or 0))
-                    job["need_bytes"] = int(max(0, left + margin - free)) or int(margin - free)
-                    job["_stop"] = ("Parado para no llenar la PS5 (%s): quedan %s libres y el margen "
+                    if disk == "/data":
+                        job["need_bytes"] = int(max(0, left + margin - free)) or int(margin - free)
+                    job["_stop"] = ("Parado para no llenar %s (%s): quedan %s libres y el margen "
                                     "es %s. Libera espacio y pulsa Reintentar; sigue donde iba."
-                                    % (what, human(free), human(margin)))
+                                    % (where, what, human(free), human(margin)))
                 jlog(job, "ESPACIO: quedan %s libres (< %s). Paro %s." % (human(free), human(margin), what))
                 cancel.set()
                 return
             if free < margin * 2 and not low_logged:
-                jlog(job, "Aviso: queda poco espacio en la PS5 (%s libres)" % human(free))
+                jlog(job, "Aviso: queda poco espacio en %s (%s libres)" % (where, human(free)))
                 low_logged = True
 
     threading.Thread(target=loop, daemon=True).start()
@@ -572,7 +615,7 @@ def stamps_check_console(job, bf, inc, srcs):
 
 def adopt_previous(job, bf, inc, names):
     """Mueve a 'inc' las partes que otros trabajos ya mandaron (completas o a medias)."""
-    root = WORK_ROOT + "/incoming"
+    root = posixpath.dirname(inc)
     try:
         dirs = [e["name"] for e in bf.listdir(root) if e.get("dir")]
     except Exception:
@@ -645,7 +688,7 @@ def send_parts_parallel(job, cfg, srcs, inc, cancel, meter, set_sent):
                     return hasher.wrap(it, off) if hasher else it
                 E.upload(cfg, remote, s.size, make,
                          lambda v, s=s: (progress(s.name, v), phase()),
-                         stop, lambda msg: jlog(job, msg))
+                         stop, lambda msg: jlog(job, msg), local=local_of(s))
                 verify_part(job, s, hasher,
                             on_bad=lambda remote=remote: E.Ftp(cfg).call(lambda f: f.delete(remote)), remote=remote)
                 progress(s.name, max(0, s.size))
@@ -712,7 +755,13 @@ def transfer_job(job, srcs, cancel):
     total = sum(s.size for s in srcs) if known else -1
     # Carpeta por conjunto de archivos (no por trabajo): si mandas luego las partes que faltaban
     # en otro trabajo, aprovecha lo que ya estaba en la consola.
-    inc = "%s/incoming/%s" % (WORK_ROOT, E.safe_name(E.set_key(srcs[0].name)) or job["id"])
+    # Los comprimidos van al disco interno (se leen de ahí al descomprimir). Un archivo suelto, al disco del destino:
+    # la consola no sabe «mover» de un disco a otro, y desde ahí colocarlo es solo cambiarle el nombre.
+    joined = E.SPLIT_RAW_RE.match(srcs[0].name).group("base") if raw_split else srcs[0].name
+    to_place = not archives and (raw_split or len(srcs) == 1) and not E.is_archive(joined)
+    dest_disk = disk_of(job.get("dest") or cfg["dest"])
+    disk = dest_disk if to_place else "/data"
+    inc = "%s/incoming/%s" % (work_root(disk + "/"), E.safe_name(E.set_key(srcs[0].name)) or job["id"])
     meter = Meter()      # descarga (lo que entra al PC)
     up = Meter()         # envio a la PS5 (lo que importa)
     stop_speed = threading.Event()
@@ -745,7 +794,7 @@ def transfer_job(job, srcs, cancel):
 
     # Comprobacion de espacio: lo que falta por enviar + margen. La descompresion la
     # vuelve a comprobar BFpilot antes de empezar (sabe lo que ocupa de verdad).
-    free = free_space(bf)
+    free = free_space(bf, disk)
     if free is not None and total > 0:
         present = 0
         try:
@@ -758,18 +807,27 @@ def transfer_job(job, srcs, cancel):
         except Exception:
             pass
         remaining = max(0, total - present)
-        margin = margin_bytes()
+        margin = margin_bytes(disk)
         if remaining + margin > free:
             stop_speed.set()
             raise no_space(job, remaining, free,
                            "No hay sitio en la PS5: faltan por enviar %s, hay %s libres y dejo %s "
                            "de margen (Ajustes). Libera espacio y pulsa Reintentar."
-                           % (human(remaining), human(free), human(margin)))
+                           % (human(remaining), human(free), human(margin)), disk)
         exact = archives_unpacked(job, archives) if archives else None
         if exact:
             # se sabe exacto lo que ocupa descomprimido: hacen falta los comprimidos y lo descomprimido a la vez
             jlog(job, "Descomprimido ocupará %s" % human(exact))
-            if remaining + exact + margin > free:
+            if dest_disk != "/data":
+                # se descomprime en el disco externo: los comprimidos ocupan en uno y el resultado en el otro
+                free_d, margin_d = free_space(bf, dest_disk), margin_bytes(dest_disk)
+                if free_d is not None and exact + margin_d > free_d:
+                    stop_speed.set()
+                    raise no_space(job, exact, free_d,
+                                   "No cabe en la PS5: descomprimido ocupa %s, hay %s libres y dejo %s de margen. "
+                                   "Libera espacio y pulsa Reintentar." % (human(exact), human(free_d), human(margin_d)),
+                                   dest_disk)
+            elif remaining + exact + margin > free:
                 stop_speed.set()
                 raise no_space(job, remaining + exact, free,
                                "No cabe en la PS5 para descomprimirlo allí: hay que enviar %s y descomprimido ocupa "
@@ -777,15 +835,14 @@ def transfer_job(job, srcs, cancel):
                                "Libera espacio, o elige «Descomprimir en el PC», que solo necesita los %s de lo "
                                "descomprimido." % (human(remaining), human(exact), human(free), human(margin),
                                                     human(exact)))
-        elif archives:
+        elif archives and dest_disk == "/data":
             est = int(total * 5)
             if free - remaining - est < margin:
                 jlog(job, "Ojo: el contenido descomprimido puede ocupar hasta ~5 veces el RAR (~%s) y no se "
                           "si cabra. Si al descomprimir baja del margen, lo paro y los RAR se quedan "
                           "en la PS5." % human(est))
-        jlog(job, "Espacio libre en la PS5: %s" % human(free))
-    watch = start_space_watch(job, bf, cancel, "el envio")
-    done_before = 0
+        jlog(job, "Espacio libre en %s: %s" % ("la PS5" if disk == "/data" else disk, human(free)))
+    watch = start_space_watch(job, bf, cancel, "el envio", disk)
     try:
         if archives or len(srcs) > 1 and not raw_split:
             # Volumenes de un archivo comprimido: cada uno a su sitio, separados
@@ -814,7 +871,7 @@ def transfer_job(job, srcs, cancel):
             it = s.stream(off, cfg, cancel, meter)
             return hasher.wrap(it, off) if hasher else it
         E.upload(cfg, remote, s.size, make,
-                 lambda n: set_sent(n), cancel, lambda msg: jlog(job, msg))
+                 lambda n: set_sent(n), cancel, lambda msg: jlog(job, msg), local=local_of(s))
         verify_part(job, s, hasher, on_bad=lambda: E.Ftp(cfg).call(lambda f: f.delete(remote)), remote=remote)
         return {"mode": "file", "path": remote, "name": s.name}
     finally:
@@ -856,7 +913,7 @@ def raw_job(job, srcs, cancel):
             target = dest + "/" + s.name
             if s.kind == "folder":
                 setj(job, phase="Enviando carpeta: %s" % s.name)
-                sent, skipped, resumed = E.upload_tree(cfg, s, target, cancel, lambda m: jlog(job, m),
+                sent, skipped, resumed = E.upload_tree(dict(cfg, _memo_dir=SENT_DIR), s, target, cancel, lambda m: jlog(job, m),
                                                        lambda v, rel: prog(v))
                 jlog(job, "Carpeta enviada: %d archivos nuevos, %d ya estaban iguales, %d continuados"
                      % (sent, skipped, resumed))
@@ -866,7 +923,7 @@ def raw_job(job, srcs, cancel):
                     send_direct_pkg(job, cfg, s, target, cancel, meter, prog)
                 else:
                     E.upload(cfg, target, s.size, lambda off, s=s: s.stream(off, cfg, cancel, meter),
-                             prog, cancel, lambda m: jlog(job, m))
+                             prog, cancel, lambda m: jlog(job, m), local=local_of(s))
             state["base"] += max(0, s.size)
             placed.append(target)
     finally:
@@ -943,11 +1000,18 @@ def record_history(job):
                 # para "Descargar de nuevo" desde el historial
                 "redo": {"lines": list(job.get("orig_lines") or job.get("lines") or []), "where": job.get("where") or "",
                          "raw": bool(job.get("raw")), "direct_pkg": bool(job.get("direct_pkg")), "fmt": job.get("fmt") or "", "comp": job.get("comp") or "",
+                         "alembic": job.get("alembic") or "",
+                         "emu": job.get("emu") or None, "rec_ver": job.get("rec_ver") or None, "exact_name": job.get("exact_name") or "",
                          "fmt_set": bool(job.get("fmt_set")), "pcdir": job.get("pcdir") or "", "keep_steps": job.get("keep_steps") or ""},
             })
             _save_json(HISTORY_FILE, hist[-500:])
         if job.get("status") == "hecho":
             torrent_cleanup(job)
+            EMU_MINE["t"] = 0.0 if job.get("emu") or job.get("rec_ver") else EMU_MINE["t"]
+            if job.get("after_put"):
+                threading.Thread(target=inst_after, args=(job,), daemon=True).start()
+            if job.get("emu_tmp"):
+                threading.Thread(target=emu_tmp_tidy, daemon=True).start()
             lt_ = job.get("learn_tid")
             if lt_:
                 threading.Thread(target=mine_learn, args=(lt_,), daemon=True).start()
@@ -1521,7 +1585,8 @@ def trash_list():
                 try:
                     out |= {r + "/" + n for n, v in E.ftp_listdir(f, r)}
                 except ftplib.all_errors:
-                    pass
+                    if disk_of(r) != "/data":       # un USB o disco que ahora no está conectado: sigue en la lista
+                        out |= {x["at"] for x in items if posixpath.dirname(x["at"]) == r}
             return out
         if roots:
             have = E.Ftp(cfg_snapshot()).call(names)
@@ -1544,13 +1609,13 @@ def trash_tidy():
         trash_delete(older_than=time.time() - days * 86400)
 
 
-def trash_make_room(need, bf=None):
-    """Si no hay sitio para `need` bytes, vacia la papelera empezando por lo mas viejo."""
-    items = sorted(trash_load(), key=lambda x: x["t"])
+def trash_make_room(need, bf=None, disk="/data"):
+    """Si no hay sitio para `need` bytes en ese disco, vacia su papelera empezando por lo mas viejo."""
+    items = sorted((x for x in trash_load() if disk_of(x["at"]) == disk), key=lambda x: x["t"])
     if not items:
         return
     try:
-        free = free_space(bf or E.BFpilot(cfg_snapshot()))
+        free = free_space(bf or E.BFpilot(cfg_snapshot()), disk)
     except Exception:
         return
     for it in items:
@@ -1558,7 +1623,7 @@ def trash_make_room(need, bf=None):
             return
         trash_delete(ids=[it["id"]])
         try:
-            free = free_space(bf or E.BFpilot(cfg_snapshot()))
+            free = free_space(bf or E.BFpilot(cfg_snapshot()), disk)
         except Exception:
             return
 
@@ -1569,6 +1634,8 @@ def fm_delete(paths, trash=False):
         rest = [p for p in paths if not trash_move(p)]
         if not rest:
             with LOCK:
+                if FMOP["busy"]:
+                    return                  # hay una copia en marcha: su progreso no se toca
                 FMOP.update(busy=False, op="delete", items_done=len(paths), items_total=len(paths), error="",
                             message="En la papelera: se puede recuperar unos días (Espacio › Papelera)")
             return
@@ -1861,19 +1928,44 @@ def fm_download(paths, dest=None, scan=True, after=None):
         total = sum(sz or 0 for _, _, sz in files)
         with LOCK:
             FMOP.update(items_total=len(files), bytes_total=total, local=root_local)
-        done = 0
+        done, chk = 0, [None]
+
+        def same(rp, local, sz):              # una sola conexión para comprobar todo lo que ya estaba bajado
+            for k in range(max(2, int(cfg.get("retries", 8)) + 1)):
+                if FM_CANCEL.is_set():
+                    raise E.Cancelled()
+                try:
+                    if chk[0] is None:
+                        chk[0] = E.Ftp(cfg).connect()
+                    return E.same_content(chk[0], rp, local, sz)
+                except ftplib.all_errors as e:      # corte suelto, o la consola sin puertos libres un momento
+                    drop()
+                    err = e
+                    time.sleep(min(10, k))
+            raise E.PipeError("Conexión con la PS5 perdida: %s" % err)
+
+        def drop():
+            f, chk[0] = chk[0], None
+            if f is not None:
+                try:
+                    f.close()
+                except Exception:
+                    pass
         for i, (rp, rel, sz) in enumerate(files):
             if FM_CANCEL.is_set():
                 raise E.Cancelled()
             with LOCK:
                 FMOP.update(current=rp, items_done=i)
             local = os.path.join(root_local, *rel.split("/"))
-            if sz is not None and os.path.isfile(local) and os.path.getsize(local) == sz:
-                done += sz
+            if sz is not None and os.path.isfile(local) and os.path.getsize(local) == sz and \
+                    same(rp, local, sz):
+                done += sz              # ya estaba bajado, y es el mismo (no solo pesa igual)
                 continue
+            drop()
             base = done
             E.ftp_download(cfg, rp, local, FM_CANCEL, lambda n: FMOP.update(bytes_done=base + n), sz)
             done = base + (sz or 0)
+        drop()
         with LOCK:
             FMOP.update(items_done=len(files), bytes_done=done,
                         message="Guardado en %s" % root_local)
@@ -2288,7 +2380,7 @@ def fm_api(p, b):
         paths = [x for x in paths if x.startswith(MEDIA_ROOT + "/") and re.search(r"(?i)\.(webm|mp4|mkv|mov)$", x)]
         if not paths:
             raise E.PipeError("Elige algún vídeo")
-        media_convert(paths)
+        media_convert(paths, best=b.get("q") == "max")
         return {}
     if p == "/api/media/download":
         paths = [fm_clean(str(x)) for x in (b.get("paths") or [])]
@@ -2508,10 +2600,17 @@ def fm_api(p, b):
         r = (h or {}).get("redo")
         if not r or not r.get("lines"):
             raise E.PipeError("No sé qué enlaces tenía esa transferencia (es de una versión anterior)")
+        if b.get("_lan"):                    # desde el móvil, solo enlaces (como en «Añadir»)
+            if any(not re.match(r"^((https?|ftp)://|magnet:\?)", str(x), re.I) for x in r["lines"]):
+                raise E.PipeError("Esa transferencia era de archivos del PC: vuelve a enviarla desde el PC")
+            r = dict(r, pcdir="")
         nj = new_job(r["lines"], "", h.get("dest") or SETTINGS["dest"], title=h.get("title"), where=r.get("where"),
                      raw=r.get("raw"), fmt=r.get("fmt"), comp=r.get("comp"), pcdir=r.get("pcdir") or "",
                      keep_steps=r.get("keep_steps") or "", direct_pkg=r.get("direct_pkg", False))
         nj["fmt_set"] = r.get("fmt_set", False)
+        if r.get("alembic") in ALEMBIC_TO:
+            nj["alembic"] = r["alembic"]
+        emu_carry(nj, r)
         with WAKE:
             JOBS.append(nj)
             WAKE.notify_all()
@@ -2694,13 +2793,15 @@ def folder_job(job, src, cancel):
     total = src.size
     jlog(job, "Carpeta con %d archivos (%s) -> %s" % (len(src.files), human(total), target))
     bf = E.BFpilot(cfg)
-    free = free_space(bf)
+    disk = disk_of(dest)
+    margin = margin_bytes(disk)
+    free = free_space(bf, disk)
     if free is not None:
-        jlog(job, "Espacio libre en la PS5: %s" % human(free))
-        if free < margin_bytes():
+        jlog(job, "Espacio libre en %s: %s" % ("la PS5" if disk == "/data" else disk, human(free)))
+        if free < margin:
             raise no_space(job, total, free,
                            "No hay sitio en la PS5: quedan %s libres y el margen es %s. Libera espacio "
-                           "y pulsa Reintentar." % (human(free), human(margin_bytes())))
+                           "y pulsa Reintentar." % (human(free), human(margin)), disk)
     if tid and job_fmt(job) and not job.get("raw"):
         # carpeta de un juego del PC -> imagen (o LZ4) con PS5 Dump Forge
         res = forge_job(job, [src], cfg, cancel, src.path, [], "", Meter())
@@ -2731,14 +2832,14 @@ def folder_job(job, src, cancel):
     setj(job, status="enviando", total=total, sent=0, phase="Comparando con lo que ya hay en la PS5")
     def plan(need):
         jlog(job, "Falta por enviar: %s" % human(need))
-        if free is not None and need > 0 and free - need < margin_bytes():
+        if free is not None and need > 0 and free - need < margin:
             raise no_space(job, need, free,
                            "No cabe en la PS5: faltan %s por enviar, hay %s libres y el margen es %s. "
-                           "Libera espacio y pulsa Reintentar." % (human(need), human(free), human(margin_bytes())))
+                           "Libera espacio y pulsa Reintentar." % (human(need), human(free), human(margin)), disk)
 
-    watch = start_space_watch(job, bf, cancel, "el envio")
+    watch = start_space_watch(job, bf, cancel, "el envio", disk)
     try:
-        sent, skipped, resumed = E.upload_tree(cfg, src, target, cancel, lambda m: jlog(job, m), progress,
+        sent, skipped, resumed = E.upload_tree(dict(cfg, _memo_dir=SENT_DIR), src, target, cancel, lambda m: jlog(job, m), progress,
                                                on_plan=plan)
     finally:
         stop_speed.set()
@@ -3521,6 +3622,7 @@ def collection_scan():
         COL.update(busy=True, error="", current="")
     items = []
     try:
+        known = lib_load().get("titles") or {}
         for root in roots:
             if root == lib and not os.path.isdir(root):
                 continue   # la carpeta de la Biblioteca se crea al bajar lo primero
@@ -3569,7 +3671,7 @@ def collection_scan():
                     kind = "image" if re.search(r"(?i)\.(exfat|ffpkg|ffpfs|ffpfsc)$", n) else (
                         "pkg" if low.endswith(".pkg") else "archive")
                     tid = E.title_id(n)
-                    t = (lib_load().get("titles") or {}).get((tid or "").upper()) or {}
+                    t = known.get((tid or "").upper()) or {}
                     items.append({"path": fp, "kind": kind, "name": n, "tid": tid, "title": t.get("title"),
                                   "size": sz, "ext": posixpath.splitext(low)[1].lstrip(".")})
             # una carpeta que no se pudo leer (disco dormido, NAS caído, permisos): se dice, para no creer que no está
@@ -3588,7 +3690,8 @@ def collection_scan():
 
 def col_icon(path):
     path = os.path.abspath(path)
-    if not any(path.startswith(os.path.abspath(r)) for r in (SETTINGS.get("pc_collection") or []) if r):
+    if not any(path.startswith(os.path.abspath(r).rstrip("\\/") + os.sep)
+               for r in [pc_library_dir()] + list(SETTINGS.get("pc_collection") or []) if r):
         return None
     fp = os.path.join(path, "sce_sys", "icon0.png")
     if os.path.isfile(fp):
@@ -3604,6 +3707,11 @@ def media_list():
     out = []
     files = E.Ftp(cfg).call(lambda f: _ftp_walk_sizes(f, MEDIA_ROOT, [], threading.Event()))
     titles = lib_load().get("titles") or {}
+    # la consola guarda una miniatura de cada una: thumbnails/video/…/X.webm.jxr, thumbnails/photo/…/X.jpg.jpeg
+    thumbs = {}
+    for p, sz in files:
+        if "/thumbnail" in p.lower() and sz and posixpath.splitext(p)[1].lower() in MEDIA_TYPES:
+            thumbs[posixpath.splitext(posixpath.basename(p))[0].lower()] = p
     for p, sz in files:
         ext = posixpath.splitext(p)[1].lower()
         low = p.lower()
@@ -3618,10 +3726,21 @@ def media_list():
                                        m.group(6) or "00") if m else ""
         out.append({"path": p, "name": name, "size": sz,
                     "video": MEDIA_TYPES[ext].startswith("video"), "hdr": ext == ".jxr",
+                    "thumb": thumbs.get(name.lower()) or "",
                     "tid": tid, "app": (titles.get(tid) or {}).get("title") or "",
                     "when": when, "folder": posixpath.basename(posixpath.dirname(p))})
-    out.sort(key=lambda x: (x["when"] or "", x["name"]), reverse=True)
-    return out[:3000]
+    # en HDR la consola guarda dos archivos de la misma captura (.jxr y, en sdr/, un .jpg): aquí es una sola, que se
+    # enseña y se envía con el .jpg (los colores son los buenos) y, al bajarla al PC, van los dos como siempre
+    sdr = {posixpath.splitext(x["name"])[0]: x for x in out if "/av_contents/sdr/" in x["path"] and not x["video"]}
+    keep = []
+    for x in out:
+        twin = sdr.get(posixpath.splitext(x["name"])[0]) if x["hdr"] else None
+        if twin is not None and twin is not x:
+            twin.update(hdr=True, pair=x["path"], size=twin["size"] + x["size"], thumb=twin["thumb"] or x["thumb"])
+        else:
+            keep.append(x)
+    keep.sort(key=lambda x: (x["when"] or "", x["name"]), reverse=True)
+    return keep[:3000]
 
 
 def _jxr_to_jpg(src, dst):
@@ -3653,44 +3772,132 @@ def _jxr_to_jpg(src, dst):
     return r.returncode == 0 and os.path.isfile(dst) and os.path.getsize(dst) > 0
 
 
+MEDIA_GET = {}          # lo que se está bajando de la consola: ruta -> {"part", "got", "ev", "err"}
+_JXR_SLOTS = threading.BoundedSemaphore(2)      # cada vista de un .jxr abre un PowerShell: de dos en dos
+
+
+def _media_fp(path):
+    import hashlib
+    return os.path.join(MEDIA_DIR, hashlib.sha1(path.encode("utf-8")).hexdigest()[:20] + posixpath.splitext(path)[1].lower())
+
+
+def media_fetch(path):
+    """Empieza (o sigue) la bajada de una captura a la caché del PC. Una sola por archivo aunque la pidan varios."""
+    fp = _media_fp(path)
+    with LOCK:
+        g = MEDIA_GET.get(path)
+        if g and not g["ev"].is_set():
+            return g
+        g = MEDIA_GET[path] = {"part": fp + ".part", "got": 0, "ev": threading.Event(), "err": None}
+
+    def run():
+        try:
+            os.makedirs(MEDIA_DIR, exist_ok=True)
+
+            def go(f):
+                g["got"] = 0
+                with open(g["part"], "wb", buffering=0) as fo:
+                    def cb(d):
+                        fo.write(d)
+                        g["got"] += len(d)
+                    f.retrbinary("RETR " + path, cb, 256 * 1024)
+            E.Ftp(cfg_snapshot()).call(go)
+            for i in range(40):          # en Windows no se puede renombrar mientras alguien lo está leyendo
+                try:
+                    os.replace(g["part"], fp)
+                    break
+                except PermissionError:
+                    if i == 39:
+                        raise
+                    time.sleep(0.25)
+        except Exception as e:
+            g["err"] = e
+        finally:
+            g["ev"].set()
+            with LOCK:
+                if MEDIA_GET.get(path) is g:
+                    del MEDIA_GET[path]
+    threading.Thread(target=run, daemon=True).start()
+    return g
+
+
+def media_stream(path):
+    """(tamaño, leer(desde, n)) de un vídeo de la consola que se puede ver mientras baja: lo ya bajado sale del PC y,
+    si se adelanta el vídeo, ese trozo se pide directamente a la consola. leer = None si ya está entero en el PC."""
+    fp = _media_fp(path)
+    if os.path.isfile(fp):
+        return os.path.getsize(fp), None
+    size = E.Ftp(cfg_snapshot()).call(lambda f: E.Ftp.size(f, path))
+    if not size:
+        raise E.PipeError("No encuentro ese vídeo en la consola")
+    g = media_fetch(path)
+
+    def read(off, n):
+        end = time.monotonic() + 40
+        last = g["got"]
+        while True:
+            if g["ev"].is_set():
+                if g["err"]:
+                    raise g["err"]
+                with open(fp, "rb") as fh:
+                    fh.seek(off)
+                    return fh.read(n)
+            if g["got"] >= min(size, off + n):
+                try:
+                    with open(g["part"], "rb") as fh:
+                        fh.seek(off)
+                        return fh.read(n)
+                except OSError:
+                    pass                          # justo ha terminado y ya tiene su nombre
+            elif off > g["got"] + 8 * 1024 * 1024:
+                return E.Ftp(cfg_snapshot()).call(lambda f: F.ftp_read(f, path, off, n))
+            if g["got"] != last:
+                last, end = g["got"], time.monotonic() + 40
+            if time.monotonic() > end:
+                raise E.PipeError("La consola ha dejado de mandar el vídeo")
+            time.sleep(0.05)
+    return size, read
+
+
 def media_cached(path, preview=False):
     """Copia local (cache) de una captura o video, para verla en el navegador. Con preview,
     una captura HDR (.jxr, que los navegadores no abren) se da convertida a JPG."""
-    import hashlib
     path = fm_clean(path)
     if not path.startswith(MEDIA_ROOT + "/"):
         raise E.PipeError("Ruta no permitida")
     ext = posixpath.splitext(path)[1].lower()
     if ext not in MEDIA_TYPES:
         raise E.PipeError("Tipo no admitido")
-    os.makedirs(MEDIA_DIR, exist_ok=True)
-    fp = os.path.join(MEDIA_DIR, hashlib.sha1(path.encode("utf-8")).hexdigest()[:20] + ext)
+    fp = _media_fp(path)
     if not os.path.isfile(fp):
-        with open(fp + ".part", "wb") as fo:
-            E.Ftp(cfg_snapshot()).call(lambda f: f.retrbinary("RETR " + path, fo.write, 1024 * 1024))
-        os.replace(fp + ".part", fp)
+        g = media_fetch(path)
+        g["ev"].wait()
+        if g["err"]:
+            raise g["err"]
     if preview and ext == ".jxr":
         jpg = fp[:-4] + "_vista.jpg"
-        if os.path.isfile(jpg) or _jxr_to_jpg(fp, jpg):
-            return jpg, "image/jpeg"
+        with _JXR_SLOTS:
+            if os.path.isfile(jpg) or _jxr_to_jpg(fp, jpg):
+                return jpg, "image/jpeg"
     return fp, MEDIA_TYPES[ext]
 FMT_LABEL = {"plain": "carpeta normal", "ffpkg": "imagen .ffpkg", "exfat": "imagen .exfat", "ffpfs": "imagen .ffpfs",
              "ffpfsc": "imagen comprimida .ffpfsc", "fpkg": "paquete .fpkg", "lz4": "carpeta LZ4",
              "lz4ffpkg": "imagen .ffpkg con LZ4", "zstd": "carpeta zstd", "zstdffpkg": "imagen .ffpkg con zstd"}
 FPKG_MAX_FW = "11.60"       # hasta aquí se pueden INSTALAR
-KRAKEN_MAX_FW = "13.60"     # hasta aquí se pueden ABRIR sin instalar con Kraken Mount (quer3q)
+KRAKEN_MAX_FW = "14.42"     # hasta aquí se pueden ABRIR sin instalar con Kraken Mount (quer3q, desde la 0.6.2)
+FPKG_NG_MAX_FW = "14.42"    # hasta aquí se instalan con kstuff-ng (EchoStretch, v1.06: de 14.00 en adelante, kstuff-14xx.elf)
 
 
 def fpkg_range():
-    """De 12.00 a 13.60: el .fpkg se instala con el kstuff nuevo (kstuff-dr 1.15, en pruebas) o se abre sin
-    instalar con Kraken Mount; lo elige el usuario (fpkg_mode)."""
+    """De 12.00 a 14.42: el .fpkg se instala con el kstuff nuevo (kstuff-ng) o se abre sin instalar con Kraken Mount; lo elige el usuario (fpkg_mode)."""
     mine = (SETTINGS.get("console_fw") or "").strip()
-    return bool(mine) and F.fw_ok(FPKG_MAX_FW, mine) is False and F.fw_ok(KRAKEN_MAX_FW, mine) is not False
+    return bool(mine) and F.fw_ok(FPKG_MAX_FW, mine) is False and F.fw_ok(FPKG_NG_MAX_FW, mine) is not False
 
 
 def fpkg_kraken():
     """True si el .fpkg se deja para Kraken Mount (sin instalar) en vez de para el Instalador de paquetes."""
-    return fpkg_range() and SETTINGS.get("fpkg_mode") != "install"
+    return (fpkg_range() and SETTINGS.get("fpkg_mode") != "install"
+            and F.fw_ok(KRAKEN_MAX_FW, (SETTINGS.get("console_fw") or "").strip()) is not False)
 
 
 def lib_load():
@@ -4226,7 +4433,7 @@ def send_local_as_is(job, cfg, path, cancel, up):
             last["v"] = v
         setj(job, sent=v, speed=up.rate())
     E.upload(cfg, target, fs.size, lambda off: fs.stream(off, cfg, cancel, lambda n: None), progress, cancel,
-             lambda m: jlog(job, m))
+             lambda m: jlog(job, m), local=path)
     setj(job, sent=fs.size)
     with LOCK:
         job["_placed_game"] = name.lower().endswith(E.IMAGE_EXTS)
@@ -4242,16 +4449,11 @@ def forge_split_archive(job, cfg, cancel, archive, cands):
     if not exe7:
         jlog(job, "Trae varias aplicaciones y para separarlas hace falta 7-Zip, que no está instalado")
         return None
-    entries, pw = None, None
-    for c in cands:
-        try:
-            entries, _ = E.list_7z(exe7, archive, c)
-            pw = c
-            break
-        except E.PipeError as e:
-            if not E._pw_error(str(e)):
-                jlog(job, str(e))
-                return None
+    try:
+        entries, pw = E.open_7z(exe7, archive, cands)
+    except E.PipeError as e:
+        jlog(job, str(e))
+        return None
     if entries is None:
         return None
     roots = sorted({e["path"][:-len("/sce_sys/param.json")] for e in entries
@@ -4280,8 +4482,9 @@ def forge_split_archive(job, cfg, cancel, archive, cands):
                                                                               human(free_pc)))
     setj(job, status="convirtiendo", pc_step="convertir", phase="Descomprimiendo %s en el PC para convertirlo" % root,
          conv_pct=0, conv_text="")
+    errf = tempfile.TemporaryFile()      # a un archivo: con miles de avisos una tubería se llena y 7-Zip se para
     proc = F.child_started(subprocess.Popen(E._7z_cmd(exe7, "x", archive, "-o" + work, root, password=pw),
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=errf,
                             creationflags=E._NOWIN))
     while proc.poll() is None:
         if cancel.is_set():
@@ -4293,8 +4496,9 @@ def forge_split_archive(job, cfg, cancel, archive, cands):
             setj(job, conv_pct=pct, conv_text="Descomprimiendo · %s de %s" % (human(done), human(total)),
                  phase="Descomprimiendo %s en el PC para convertirlo: %d%%" % (root, pct))
         time.sleep(0.5)
+    errf.seek(0)
     if proc.returncode != 0:
-        err = proc.stderr.read().decode("utf-8", "replace").strip()
+        err = errf.read().decode("utf-8", "replace").strip()
         jlog(job, "7-Zip dice: %s" % err[-400:])
         raise E.PipeError(E.explain_7z(err)[1])
     if not os.path.isfile(os.path.join(folder, "sce_sys", "param.json")):
@@ -4372,18 +4576,18 @@ def forge_job(job, srcs, cfg, cancel, src_path, created, pc_folder, up):
                               "Mira Ajustes → PS5 Dump Forge." % (FORGE_UPD.get("error") or "sin conexión"))
     if fmt == "fpkg":
         mine = (SETTINGS.get("console_fw") or "").strip()
-        if mine and F.fw_ok(KRAKEN_MAX_FW, mine) is False:
+        if mine and F.fw_ok(FPKG_NG_MAX_FW, mine) is False:
             raise E.PipeError("Los .fpkg funcionan hasta el firmware %s y tu PS5 tiene %s. Elige «Imagen .ffpkg» "
-                              "(o «Sin convertir») y pulsa Reintentar." % (KRAKEN_MAX_FW, mine))
+                              "(o «Sin convertir») y pulsa Reintentar." % (FPKG_NG_MAX_FW, mine))
         if fpkg_kraken():
             jlog(job, "En tu firmware (%s) el .fpkg no se instala, pero se abre sin instalar con Kraken Mount "
                       "(Descubrir › Mejorar tus títulos). Lo dejo en %s para que lo encuentre" % (mine, job.get("dest") or cfg["dest"]))
         elif fpkg_range():
-            jlog(job, "En tu firmware (%s) el .fpkg se instala con el kstuff nuevo (kstuff-dr 1.15, en pruebas): lo dejo "
+            jlog(job, "En tu firmware (%s) el .fpkg se instala con el kstuff nuevo (kstuff-ng): lo dejo "
                       "en /data/pkg para el Instalador de paquetes" % mine)
         else:
             jlog(job, "Ojo: los .fpkg se instalan en firmware %s o inferior con kstuff, fpkg-enable y ppr-patch, y hasta "
-                      "%s con el kstuff nuevo o abriéndolos sin instalar con Kraken Mount" % (FPKG_MAX_FW, KRAKEN_MAX_FW))
+                      "%s con kstuff-ng (o, hasta %s, abriéndolos sin instalar con Kraken Mount)" % (FPKG_MAX_FW, FPKG_NG_MAX_FW, KRAKEN_MAX_FW))
     if fmt in ("lz4", "lz4ffpkg", "zstd", "zstdffpkg") and not lz4.get("imports_ampr"):
         kind = "zstd" if fmt.startswith("zstd") else "LZ4"
         jlog(job, "Este título no usa AMPR, así que %s no sirve con él" % kind)
@@ -4438,6 +4642,8 @@ def forge_job(job, srcs, cfg, cancel, src_path, created, pc_folder, up):
     base = tid or E.safe_name(E.display_name(srcs[0].name))[:50]
     name = (base + ext) if ext else (base + "-app")
     target = dest + "/" + name
+    disk = disk_of(dest)
+    margin = margin_bytes(disk)
     keep = job.get("where") == "keep"
     if not keep:
         check_duplicates_first(job, bf, tid, exclude=target)
@@ -4453,12 +4659,12 @@ def forge_job(job, srcs, cfg, cancel, src_path, created, pc_folder, up):
             raise E.PipeError("No cabe en el PC: la %s ocupará hasta %s y en %s hay %s libres. Libera espacio, "
                               "cambia la carpeta temporal en Ajustes o elige 'Carpeta normal'."
                               % (FMT_LABEL[fmt], human(need_pc), work, human(free_pc)))
-        free = free_space(bf) if (not keep and bf.alive()) else None
+        free = free_space(bf, disk) if (not keep and bf.alive()) else None
         est = int(total * (0.5 if fmt in ("ffpfsc", "lz4", "lz4ffpkg", "zstd", "zstdffpkg") else 0.9 if fmt == "fpkg" else 1.02))
-        if free is not None and total and est + margin_bytes() > free:
+        if free is not None and total and est + margin > free:
             raise no_space(job, est, free, "Lo más probable es que no quepa en la PS5: la %s ocupará unos %s, hay "
                            "%s libres y dejo %s de margen." % (FMT_LABEL[fmt], human(est), human(free),
-                                                               human(margin_bytes())))
+                                                               human(margin)), disk)
         for p in (out, out + ".part"):
             if os.path.isdir(p):
                 shutil.rmtree(p, ignore_errors=True)
@@ -4491,11 +4697,11 @@ def forge_job(job, srcs, cfg, cancel, src_path, created, pc_folder, up):
         shutil.rmtree(work, ignore_errors=True)
         setj(job, conv_pct=100)
         return {"mode": "keep", "path": dst}
-    free = free_space(bf) if bf.alive() else None
-    if free is not None and size + margin_bytes() > free:
+    free = free_space(bf, disk) if bf.alive() else None
+    if free is not None and size + margin > free:
         raise no_space(job, size, free, "No cabe en la PS5: la %s ocupa %s, hay %s libres y dejo %s de margen. "
                        "Libera espacio y pulsa Reintentar (no se vuelve a convertir)."
-                       % (FMT_LABEL[fmt], human(size), human(free), human(margin_bytes())))
+                       % (FMT_LABEL[fmt], human(size), human(free), human(margin)), disk)
     setj(job, status="enviando", pc_step="enviar", total=size, sent=0, conv_pct=100, conv_text="",
          phase="Enviando %s" % name)
     last = {"v": 0}
@@ -4513,11 +4719,11 @@ def forge_job(job, srcs, cfg, cancel, src_path, created, pc_folder, up):
         else:
             target = resolve_existing(job, target, bf.exists, lambda t: bf.delete(t, cancel), tid)
     claim_target(job, target)
-    watch = start_space_watch(job, bf, cancel, "el envio")
+    watch = start_space_watch(job, bf, cancel, "el envio", disk)
     try:
         if os.path.isdir(out):
             src = E.FolderSource(out).probe()
-            sent, skipped, resumed = E.upload_tree(cfg, src, target, cancel, lambda m: jlog(job, m),
+            sent, skipped, resumed = E.upload_tree(dict(cfg, _memo_dir=SENT_DIR), src, target, cancel, lambda m: jlog(job, m),
                                                    lambda v, rel: progress(v))
             jlog(job, "Carpeta enviada: %d archivos nuevos, %d ya estaban, %d continuados" % (sent, skipped, resumed))
             if bf.alive():
@@ -4526,7 +4732,7 @@ def forge_job(job, srcs, cfg, cancel, src_path, created, pc_folder, up):
             fs = E.FileSource(out).probe()
             # se escribe como .ps5part y se renombra al final: ShadowMountPlus no ve una imagen a medias
             E.upload(cfg, target, fs.size, lambda off: fs.stream(off, cfg, cancel, lambda n: None),
-                     progress, cancel, lambda m: jlog(job, m))
+                     progress, cancel, lambda m: jlog(job, m), local=out)
     finally:
         watch.set()
     setj(job, sent=size)
@@ -4592,7 +4798,7 @@ def keep_on_pc_job(job, srcs, cancel):
     dest_root = keep_dir(job)
     os.makedirs(dest_root, exist_ok=True)
     names = [s.name for s in srcs]
-    folder = os.path.join(pc_temp_root(cfg), E.safe_name(E.set_key(srcs[0].name)))
+    folder = pc_job_folder(job, cfg, srcs)
     dl = Meter()
     stop_speed = threading.Event()
 
@@ -4618,7 +4824,7 @@ def keep_on_pc_job(job, srcs, cancel):
                         os.remove(c)
                     except OSError:
                         pass
-                shutil.rmtree(folder, ignore_errors=True)
+                pc_drop_folder(cfg, folder)
                 return res["path"]
             jlog(job, "No se ha convertido: lo dejo descomprimido, sin convertir")
         raw_split = (not E.is_archive(first) and len(names) > 1
@@ -4647,7 +4853,7 @@ def keep_on_pc_job(job, srcs, cancel):
                     os.remove(c)
                 except OSError:
                     pass
-            shutil.rmtree(folder, ignore_errors=True)
+            pc_drop_folder(cfg, folder)
             return dst
         if job.get("raw") or steps == "dl" or not E.is_archive(first):
             # solo bajar, o una imagen, un .pkg o un archivo suelto: se deja tal cual
@@ -4662,7 +4868,7 @@ def keep_on_pc_job(job, srcs, cancel):
                 else:
                     shutil.copy2(local[n], dst)
                 outs.append(dst)
-            shutil.rmtree(folder, ignore_errors=True)
+            pc_drop_folder(cfg, folder)
             return outs[0] if len(outs) == 1 else dest_root
         # descomprimir con 7-Zip (o tarfile para los .tar)
         name = E.safe_name(E.display_name(srcs[0].name)) or "descomprimido"
@@ -4694,14 +4900,7 @@ def keep_on_pc_job(job, srcs, cancel):
                     raise
                 pw = "?"
             if pw == "?":
-                pw = None
-                for c in cands:
-                    try:
-                        entries, _ = E.list_7z(exe, first, c)
-                        pw = c
-                        break
-                    except E.PipeError:
-                        continue
+                entries, pw = E.open_7z(exe, first, cands)
                 if pw is None:
                     raise E.PipeError("El comprimido tiene contraseña y ninguna lo abre. Escríbela en el trabajo o "
                                       "en Ajustes y pulsa Reintentar (no se vuelve a descargar).")
@@ -4713,7 +4912,6 @@ def keep_on_pc_job(job, srcs, cancel):
             only = [x for x in (job.get("only") or []) if x]
             extra = []
             if only:
-                import tempfile
                 lst = os.path.join(tempfile.gettempdir(), "ps5directo-solo-%s.txt" % job["id"])
                 with open(lst, "w", encoding="utf-8") as fh:
                     fh.write("\n".join(only))
@@ -4723,8 +4921,9 @@ def keep_on_pc_job(job, srcs, cancel):
                             any(e["path"] == x or e["path"].startswith(x.rstrip("/") + "/") for x in sel))
                 jlog(job, "Saco solo lo elegido: %d elemento(s)" % len(only))
             jlog(job, "Descomprimiendo %s en %s" % (human(total), dest_root))
+            errf = tempfile.TemporaryFile()
             proc = F.child_started(subprocess.Popen(E._7z_cmd(exe, "x", first, "-o" + work, *extra, password=pw),
-                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=errf,
                                     creationflags=E._NOWIN))
             while proc.poll() is None:
                 if cancel.is_set():
@@ -4737,7 +4936,8 @@ def keep_on_pc_job(job, srcs, cancel):
                          phase="Descomprimiendo en el PC: %d%%" % pct)
                 time.sleep(0.5)
             if proc.returncode != 0:
-                err = proc.stderr.read().decode("utf-8", "replace").strip()
+                errf.seek(0)
+                err = errf.read().decode("utf-8", "replace").strip()
                 key, msg = E.explain_7z(err)
                 jlog(job, "7-Zip dice: %s" % err[-400:])
                 if not pc_extract_fallback(job, key, first, work, pw, cfg, cancel):
@@ -4758,7 +4958,7 @@ def keep_on_pc_job(job, srcs, cancel):
                 os.remove(c)
             except OSError:
                 pass
-        shutil.rmtree(folder, ignore_errors=True)
+        pc_drop_folder(cfg, folder)
         jlog(job, "Borradas del PC las partes descargadas")
         return out
     except BaseException:
@@ -4892,9 +5092,41 @@ def grab_scan(text):
             GRAB.update(busy=False, packages=pk)
 
 
+PC_TEMP_NAME = "PS5 Directo (temporal)"
+
+
 def pc_temp_root(cfg):
+    """Carpeta de trabajo en el PC. Si eliges una en Ajustes puede ser una tuya con más cosas dentro (D:\\Juegos…), así que
+    se trabaja siempre en una subcarpeta propia: lo que hay ahí se puede borrar sin tocar nada tuyo."""
     d = (cfg.get("pc_temp_dir") or "").strip().strip('"')
-    return d or os.path.join(downloads_dir(), "PS5 Directo (temporal)")
+    if d and os.path.basename(os.path.normpath(d)).lower() == PC_TEMP_NAME.lower():
+        return d
+    return os.path.join(d or downloads_dir(), PC_TEMP_NAME)
+
+
+def pc_job_folder(job, cfg, srcs):
+    """Donde se bajan las partes de un trabajo. Hasta la 3.0.2 era directamente la carpeta de Ajustes: si se quedó algo a
+    medias allí, se sigue desde ahí."""
+    name = E.safe_name(E.set_key(srcs[0].name))
+    d = (cfg.get("pc_temp_dir") or "").strip().strip('"')
+    if d and (job.get("sent") or 0) > 0:
+        old = os.path.join(d, name)
+        if any(os.path.isfile(os.path.join(old, s.name + ".part")) for s in srcs if s.kind != "file"):
+            return old
+    return os.path.join(pc_temp_root(cfg), name)
+
+
+def pc_drop_folder(cfg, folder):
+    """Quita la carpeta de un trabajo: entera si es de las nuestras; si no, solo si se ha quedado vacía."""
+    import shutil
+    root = os.path.normcase(os.path.abspath(pc_temp_root(cfg)))
+    if os.path.normcase(os.path.abspath(folder)).startswith(root + os.sep):
+        shutil.rmtree(folder, ignore_errors=True)
+    else:
+        try:
+            os.rmdir(folder)
+        except OSError:
+            pass
 
 
 def _pcx_state(job):
@@ -5155,7 +5387,7 @@ def pc_extract_job(job, srcs, cancel):
         with LOCK:
             job["_force_plain"] = True    # si Forge tampoco puede, mas abajo sale el aviso de 7-Zip
         jlog(job, "No encuentro 7-Zip: lo intento sacar a una carpeta con PS5 Dump Forge")
-    folder = os.path.join(pc_temp_root(cfg), E.safe_name(E.set_key(srcs[0].name)))
+    folder = pc_job_folder(job, cfg, srcs)
     dl, up = Meter(), Meter()
     phase = {"dl": True}
     stop_speed = threading.Event()
@@ -5238,16 +5470,18 @@ def pc_extract_job(job, srcs, cancel):
             except Exception:
                 skip = 0
         already = sum(e["size"] for e in entries[:skip])
-        free = free_space(bf)
-        margin = margin_bytes()
+        disk = disk_of(staging)
+        free = free_space(bf, disk)
+        margin = margin_bytes(disk)
         if free is not None:
             need = total - already
             if need + margin > free:
                 raise no_space(job, need, free, "No cabe en la PS5: descomprimido ocupa %s, faltan por mandar %s, "
                                   "hay %s libres y dejo %s de margen. Libera espacio y pulsa Reintentar."
-                                  % (human(total), human(need), human(free), human(margin)))
-            jlog(job, "Espacio libre en la PS5: %s (hacen falta %s)" % (human(free), human(need)))
-        watch = start_space_watch(job, bf, cancel, "el envio")
+                                  % (human(total), human(need), human(free), human(margin)), disk)
+            jlog(job, "Espacio libre en %s: %s (hacen falta %s)" % ("la PS5" if disk == "/data" else disk,
+                                                                    human(free), human(need)))
+        watch = start_space_watch(job, bf, cancel, "el envio", disk)
 
         # 4) Descomprimir y mandar, archivo a archivo
         phase["dl"] = False
@@ -5370,13 +5604,16 @@ def ftp_place(job, info, dest, cfg):
         if games:
             for g in games:
                 src = staging + ("/" + g["root"] if g["root"] else "")
-                name = (g["tid"] + "-app") if g.get("tid") else E.safe_name(
+                name = (g["tid"] if job.get("exact_name") else g["tid"] + "-app") if g.get("tid") else E.safe_name(
                     g["root"].rsplit("/", 1)[-1] if g["root"] else hint)
                 moves.append((src, dest + "/" + name))
         else:
             moves.append((staging, dest + "/" + E.safe_name(hint)))
         placed = []
         for src, target in moves:
+            if is_dir(target) and job.get("merge_into"):
+                raise E.PipeError("BFpilot no responde y hace falta para actualizar %s sin tocar tus ajustes ni tus partidas: "
+                                  "cárgalo y pulsa Reintentar (no se vuelve a enviar)." % target)
             if is_dir(target):
                 target = resolve_existing(job, target, is_dir, lambda t: ftp_rmtree(cfg, t, threading.Event()),
                                           E.title_id(target))
@@ -5413,13 +5650,15 @@ def pc_tar_job(job, srcs, cfg, cancel, path, created, folder, up):
                 skip = 0
         except Exception:
             skip = 0
-    free = free_space(bf)
+    disk = disk_of(staging)
+    margin = margin_bytes(disk)
+    free = free_space(bf, disk)
     if free is not None:
-        jlog(job, "Espacio libre en la PS5: %s" % human(free))
-        if free < margin_bytes():
+        jlog(job, "Espacio libre en %s: %s" % ("la PS5" if disk == "/data" else disk, human(free)))
+        if free < margin:
             raise no_space(job, total, free,
                            "No hay sitio en la PS5: quedan %s libres y el margen es %s. Libera espacio "
-                           "y pulsa Reintentar." % (human(free), human(margin_bytes())))
+                           "y pulsa Reintentar." % (human(free), human(margin)), disk)
     jlog(job, "Descomprimiendo el .tar en el PC y enviando a la PS5")
     setj(job, status="enviando", total=total, sent=0, pc_step="enviar", sent_label="Leído del comprimido",
          speed_label="Velocidad (comprimido)", phase="Descomprimiendo en el PC y enviando a la PS5")
@@ -5436,7 +5675,7 @@ def pc_tar_job(job, srcs, cfg, cancel, path, created, folder, up):
 
     def on_file(n):
         _pcx_save(job, {"sig": sig, "done": n})
-    watch = start_space_watch(job, bf, cancel, "el envio")
+    watch = start_space_watch(job, bf, cancel, "el envio", disk)
     try:
         nfiles, nbytes, params = E.stream_extract_tar(path, staging, cfg, cancel, lambda m: jlog(job, m),
                                                       progress, on_file, skip)
@@ -5643,9 +5882,10 @@ def check_duplicates_first(job, bf, tid, exclude=None):
                 bf.delete(p)
             else:
                 ftp_rmtree(cfg, p, threading.Event())
-        need = int(max(0, job.get("total") or 0) * 2.1) + margin_bytes()
+        disk = disk_of(job.get("dest") or cfg["dest"])
+        need = int(max(0, job.get("total") or 0) * 2.1) + margin_bytes(disk)
         if need and trash_load():
-            trash_make_room(need, bf)
+            trash_make_room(need, bf, disk)
         with LOCK:
             job["dup_choice"] = "send"
         return
@@ -5708,10 +5948,13 @@ def archives_unpacked(job, archives):
     return total or None
 
 
-def no_space(job, need, free, msg):
-    """Error de falta de sitio, guardando cuanto habria que liberar (boton "Hacer sitio")."""
-    with LOCK:
-        job["need_bytes"] = int(max(0, need + margin_bytes() - (free or 0)))
+def no_space(job, need, free, msg, disk="/data"):
+    """Error de falta de sitio, guardando cuanto habria que liberar (boton "Hacer sitio", que mira el disco interno)."""
+    if disk == "/data":
+        with LOCK:
+            job["need_bytes"] = int(max(0, need + margin_bytes() - (free or 0)))
+    else:
+        msg = msg.replace("en la PS5", "en el disco externo (%s)" % disk, 1)
     return E.PipeError(msg)
 
 
@@ -5863,8 +6106,8 @@ def place(job, bf, staging, dest, cancel, hint_name):
 
 def bf_merge(bf, src, dst, cancel=None, job=None):
     """Mueve el contenido de src dentro de dst, sustituyendo solo los archivos que vienen en src.
-    Rápido aunque sean decenas de miles de archivos (RetroArch): se lista cada carpeta de destino una vez, cada
-    archivo se mueve con un solo renombrado, y los que había se apartan a una papelera que se borra al final
+    Rápido aunque sean decenas de miles de archivos (RetroArch): se lista cada carpeta de destino una vez, las carpetas
+    con muchos archivos se cambian enteras, el resto se mueve con un renombrado por archivo, y los que había se apartan a una papelera que se borra al final
     de una vez (borrar archivo a archivo en BFpilot es lentísimo: cada borrado es una tarea)."""
     trash = dst.rstrip("/") + "/.ps5directo-viejo-%d" % int(time.time())
     st = {"n": 0, "t": 0.0, "trash": False}
@@ -5874,6 +6117,51 @@ def bf_merge(bf, src, dst, cancel=None, job=None):
         if job is not None and time.time() - st["t"] > 1:
             st["t"] = time.time()
             setj(job, phase="Colocando en su sitio: %d archivos" % st["n"])
+
+    def same_or_less(a_dir, b_dir):
+        """¿Todo lo que hay en b_dir (y dentro) lo trae también a_dir? Entonces no hay nada tuyo que conservar."""
+        new = {e["name"]: bool(e.get("dir")) for e in bf.listdir(a_dir)}
+        for e in bf.listdir(b_dir):
+            if new.get(e["name"]) is not bool(e.get("dir")):
+                return False
+            if e.get("dir") and not same_or_less(a_dir + "/" + e["name"], b_dir + "/" + e["name"]):
+                return False
+        return True
+
+    def swap(a_dir, b_dir, new, have):
+        """Una carpeta con cientos o miles de archivos se cambia entera (dos órdenes, en vez de una por archivo): la de
+        antes va a la papelera, después de pasar a la nueva lo que solo estaba en ella. Si algo se corta, al
+        reintentar sigue donde iba y no se pierde nada. Devuelve False si no compensa o no es seguro."""
+        extra = [n for n in have if n not in new]
+        if len(new) < 100 or len(extra) * 4 > len(new) or any(new.get(n, d) is not d for n, d in have.items()):
+            return False
+        if any(d and n in new and not same_or_less(a_dir + "/" + n, b_dir + "/" + n) for n, d in have.items()):
+            return False
+        if not st["trash"]:
+            bf.mkdir(trash)
+            st["trash"] = True
+        old = trash + "/%d-%s" % (st["n"], posixpath.basename(b_dir))
+        moved, away = [], False
+        try:
+            for n in extra:                       # primero lo tuyo, a la carpeta nueva: así nunca acaba en la papelera
+                bf.rename(b_dir + "/" + n, a_dir + "/" + n)
+                moved.append(n)
+            bf.rename(b_dir, old)
+            away = True
+            bf.rename(a_dir, b_dir)
+        except Exception:
+            # se deja como estaba; si ni eso se puede (consola apagada), lo tuyo está en la nueva y se junta al reintentar
+            try:
+                if away:
+                    bf.rename(old, b_dir)
+                for n in moved:
+                    bf.rename(a_dir + "/" + n, b_dir + "/" + n)
+            except Exception:
+                pass
+            raise
+        st["n"] += len(new) - 1
+        tick()
+        return True
 
     def to_trash(b):
         if not st["trash"]:
@@ -5886,7 +6174,10 @@ def bf_merge(bf, src, dst, cancel=None, job=None):
             have = {e["name"]: bool(e.get("dir")) for e in bf.listdir(b_dir)}
         except Exception:
             have = {}
-        for e in bf.listdir(a_dir):
+        items = bf.listdir(a_dir)
+        if a_dir != src and have and swap(a_dir, b_dir, {e["name"]: bool(e.get("dir")) for e in items}, have):
+            return
+        for e in items:
             if cancel is not None and cancel.is_set():
                 raise E.Cancelled()
             name = e["name"]
@@ -5910,19 +6201,23 @@ def bf_merge(bf, src, dst, cancel=None, job=None):
             tick()
 
     walk(src, dst)
-    for x in (src, trash if st["trash"] else None):
-        if x:
-            try:
-                bf.delete(x, cancel)
-            except Exception:
-                pass
+    # la papelera de esta vez y las de actualizaciones que se cortaron (dentro solo hay archivos ya sustituidos)
+    try:
+        olds = [dst.rstrip("/") + "/" + e["name"] for e in bf.listdir(dst) if e["name"].startswith(".ps5directo-viejo-")]
+    except Exception:
+        olds = [trash] if st["trash"] else []
+    for x in [src] + olds:
+        try:
+            bf.delete(x, cancel)
+        except Exception:
+            pass
 
 
 def fix_game_perms(job, bf, target, cancel=None):
     """Tras descomprimir con BFpilot: permisos 777 (si no, la PS5 no la arranca)."""
     try:
-        if not bf.exists(target):
-            return
+        if re.search(r"(?i)\.(pkg|exfat|ffpkg|ffpfs|ffpfsc|elf|bin)$", target) or not bf.exists(target):
+            return                            # un .pkg o una imagen es un archivo: no hay carpeta que arreglar
         setj(job, phase="Arreglando permisos de %s" % posixpath.basename(target))
         changed, seen, notable = bf.fix_perms(
             target, cancel, log=lambda m: jlog(job, m),
@@ -5954,7 +6249,7 @@ def password_candidates(job, cfg):
 
 def extract_job(job, info, cancel):
     bf = E.BFpilot(cfg_snapshot())
-    watch = start_space_watch(job, bf, cancel, "la descompresion")
+    watch = start_space_watch(job, bf, cancel, "la descompresion", disk_of(job.get("dest") or cfg_snapshot()["dest"]))
     try:
         return _extract_job(job, info, cancel)
     finally:
@@ -6066,10 +6361,12 @@ def _extract_job(job, info, cancel):
             # Solo la carpeta temporal de ESTA descompresion (BFpilot la dice en "stage").
             # Antes se sumaban restos de intentos anteriores y saltaba en falso.
             stage = st.get("stage") or ""
-            if "/ps5directo/extract/" not in stage or ".bfpilot-extracting" not in stage:
+            # Desde la 0.5 BFpilot la pone en otro sitio (.../staging/extract-…), también solo para esta.
+            if not ("/ps5directo/extract/" in stage and ".bfpilot-extracting" in stage or
+                    re.search(r"/(BFpilot/|\.bfpilot-)staging/extract-", stage)):
                 return
             size = bf.du(stage) or 0
-            free = free_space(bf, stage.split("/ps5directo/extract/")[0] or "/data")
+            free = free_space(bf, disk_of(staging))
             guard["size"], guard["free"] = size, free
             # Prevision: el progreso de BFpilot cuenta lo LEIDO del RAR, no lo escrito. Un volcado en
             # carpeta va sin comprimir y puede ocupar varias veces el RAR (visto: 35 GB -> 145 GB).
@@ -6079,7 +6376,7 @@ def _extract_job(job, info, cancel):
                 worst = total * 5
                 guard["final"] = max(worst, size)
                 # lo que aun puede crecer (al menos 10 GB de colchon aunque ya pase del estimado)
-                guard["fits"] = (free - margin_bytes()) > max(worst - size, 10 * GiB)
+                guard["fits"] = (free - margin_bytes(disk_of(staging))) > max(worst - size, 10 * GiB)
         except Exception:
             pass
 
@@ -6258,6 +6555,7 @@ def alembic_convert(job, placed, cancel):
             jb = _alembic("POST", "/api/jobs", spec)
         jid = jb.get("id")
         jlog(job, "Alembic convierte %s a %s (trabajo %s)" % (name, label, jid))
+        silent = time.time()
         while True:
             if cancel.wait(2):
                 try:
@@ -6267,7 +6565,10 @@ def alembic_convert(job, placed, cancel):
                 raise E.Cancelled()
             try:
                 st = _alembic("GET", "/api/jobs/%s" % jid)
+                silent = time.time()
             except Exception:
+                if time.time() - silent > 300:       # consola apagada o Alembic cerrado: no se deja la cola parada
+                    raise E.PipeError("Alembic lleva 5 minutos sin contestar (¿se ha apagado la consola?)")
                 continue
             state = st.get("state")
             tot, done = int(st.get("total") or 0), int(st.get("done") or 0)
@@ -6343,14 +6644,445 @@ def sched_wait():
 ZDL_DIR = "/data/ps5directo/descargas"
 
 
-def zftpd_job(job, cancel):
+# ---------------------------------------------------------------------------
+# «La PS5 lo baja sola». Dos motores en la propia consola: PS5 Download Manager (http y https; varias conexiones, se
+# reanuda y descomprime también rar, 7z, con contraseña y en partes) y zftpd (magnet y ftp, y como siempre cuando es
+# el que está cargado). Si no hay ninguno, se carga PS5 Download Manager.
+# ---------------------------------------------------------------------------
+
+def zdl_job(job, cancel):
+    cfg = cfg_snapshot()
+    urls = list(dict.fromkeys(x for x in job["lines"] if re.match(r"^((https?|ftp)://|magnet:\?)", x, re.I)))
+    web = bool(urls) and all(re.match(r"^https?://", x, re.I) and not is_torrent(x) for x in urls)
+    why, started = "", bool((job.get("dm") or {}).get("dl"))
+    if web and not job.get("zdl_ids"):              # con zdl_ids ya lo empezó zftpd: lo termina él
+        dm = F.Ps5Dm(cfg["ps5_ip"])
+        use = dm.alive()
+        if not use:
+            names = [urllib.parse.unquote(u.split("?")[0].split("#")[0]).lower() for u in urls]
+            hard = bool(job.get("password")) or any(E.is_archive(n) and not n.endswith(".zip") for n in names)
+            if started or hard or not F.Zftpd(cfg["ps5_ip"]).alive():
+                setj(job, phase="Cargando PS5 Download Manager en la consola")
+                jlog(job, "Cargo PS5 Download Manager en la consola")
+                try:
+                    extra_payload("ps5dm", "send")
+                    t0 = time.time()
+                    while not cancel.is_set() and not use and time.time() - t0 < 15:
+                        use = dm.alive()
+                        if not use:
+                            time.sleep(1)
+                except Exception as e:
+                    why = str(e)
+                if not use:
+                    why = why or "se cargó, pero su web no contesta en el puerto %d" % dm.PORT
+                    jlog(job, "No pude usar PS5 Download Manager: %s" % why)
+        if cancel.is_set():
+            raise E.Cancelled()
+        if use:
+            return dm_job(job, cancel, cfg, dm, urls)
+        if started:                                  # ya había empezado con él: se sigue cuando vuelva, no desde cero
+            raise E.PipeError("PS5 Download Manager no está en marcha en la consola (%s). Cárgalo y pulsa Reintentar: "
+                              "sigue por donde iba." % why)
+    if not web and not F.Zftpd(cfg["ps5_ip"]).alive():
+        setj(job, phase="Cargando zftpd en la consola")
+        jlog(job, "Cargo zftpd en la consola (descarga los magnet y los enlaces ftp)")
+        try:
+            extra_payload("zftpd", "send")
+        except Exception as e:
+            jlog(job, "No pude cargar zftpd: %s" % e)
+    zftpd_job(job, cancel, why)
+
+
+def dm_forget(job):
+    """Quitar de la cola un trabajo en pausa o con error: también se quita lo que dejó a medias en la consola."""
+    dm = dict(job.get("dm") or {})
+    ids = [x["id"] for x in (dm.get("dl") or {}).values() if x.get("id") and not x.get("done")]
+    if not ids:
+        return
+    ip = cfg_snapshot().get("ps5_ip")
+
+    def go():
+        d = F.Ps5Dm(ip)
+        for i in ids:
+            try:
+                d.remove(i)
+            except Exception:
+                pass
+        _dm_rmdir(dm.get("dir"), 8)
+    threading.Thread(target=go, daemon=True).start()
+
+
+def _dm_rmdir(folder, tries=1):
+    """Borra la carpeta de trabajo solo si está vacía (lo que haya dentro es del usuario). Con tries > 1 se insiste: al
+    quitar una descarga, PS5 Download Manager tarda unos segundos en borrar lo que llevaba."""
+    for i in range(tries if folder else 0):
+        if i:
+            time.sleep(2)
+        try:
+            E.Ftp(cfg_snapshot()).call(lambda f: f.rmd(folder))
+            return
+        except Exception:
+            pass
+
+
+def dm_job(job, cancel, cfg, dm, urls):
+    root = work_root(job.get("dest")) + "/descargas"
+    disk = disk_of(job.get("dest"))
+    with LOCK:
+        st0 = job.setdefault("dm", {})
+        st0.setdefault("dir", "%s/%s" % (root, job["id"]))
+        dls, sets_done = st0.setdefault("dl", {}), st0.setdefault("sets", {})
+    folder = st0["dir"]
+    try:
+        E.Ftp(cfg).call(lambda f: _ftp_makedirs(f, folder))
+    except Exception as e:
+        raise E.PipeError("No pude crear %s en la consola por FTP: %s" % (folder, e))
+    first = E.display_name(urllib.parse.unquote(urls[0].split("?")[0].rstrip("/").split("/")[-1]) or "enlace")
+    setj(job, status="enviando", phase="La consola empieza a descargar", total=-1, sent=0, title=job.get("title") or first)
+    if not all(x.get("done") for x in dls.values()) or len(dls) < len(urls):
+        _dm_download(job, cancel, dm, urls, folder, dls, disk)
+    out = _dm_unpack(job, cancel, cfg, dm, folder, root, [x["name"] for x in dls.values()], sets_done)
+    _dm_rmdir(folder)
+    with LOCK:
+        job["dm"] = {}
+    try:
+        check_compat(job, [p for p in out if not p.startswith(root + "/")])
+    except Exception as e:
+        jlog(job, "No pude comprobar el firmware: %s" % e)
+    kept = all(p.startswith(root + "/") for p in out)
+    is_pkg = any(p.lower().endswith((".pkg", ".fpkg")) for p in out) and not kept
+    setj(job, status="hecho", result=out, speed=0.0,
+         phase=("Bajado por la consola: está en %s" % root if kept else
+                "Listo: ábrelo con Kraken Mount (sin instalar)" if is_pkg and fpkg_kraken() else
+                "Listo en %s: instálalo con el instalador de paquetes" % posixpath.dirname(out[0]) if is_pkg else
+                "Bajado por la consola: %s" % ", ".join(out)[:300]))
+    jlog(job, "Terminado (descargado por la consola)")
+    record_history(job)
+
+
+def _dm_download(job, cancel, dm, urls, folder, dls, disk):
+    try:
+        have = {int(d.get("id") or 0): d for d in dm.state().get("downloads") or []}
+    except Exception as e:
+        raise E.PipeError("Conexión con la PS5 perdida: PS5 Download Manager no contesta (%s)" % e)
+    for u in urls:
+        x = dls.get(u)
+        if x and x.get("done"):
+            continue
+        d = have.get(x["id"]) if x else None
+        if d and posixpath.basename(d.get("dir") or "") == job["id"]:            # sigue en su lista (aunque se haya reiniciado la consola)
+            if d.get("state") in ("paused", "failed"):
+                dm.act(x["id"], "resume" if d["state"] == "paused" else "retry")
+                jlog(job, "La consola sigue con %s" % (d.get("name") or u))
+            continue
+        i = dm.add(u, folder)
+        with LOCK:
+            dls[u] = {"id": i, "name": "", "done": False}
+        save_jobs()                                 # si el programa se cierra ahora, no se baja dos veces
+        jlog(job, "La consola descarga %s con PS5 Download Manager" % u.split("?")[0])
+    ids = {dls[u]["id"]: dls[u] for u in urls}
+    silent, sized, began = time.time(), False, time.time()
+
+    def drop():
+        for i, x in ids.items():
+            if not x.get("done"):
+                try:
+                    dm.remove(i)
+                except Exception:
+                    pass
+
+    while True:
+        if cancel.is_set():
+            if job.get("_pause"):
+                for i, x in ids.items():
+                    if not x.get("done"):
+                        try:
+                            dm.act(i, "pause")
+                        except Exception:
+                            pass
+            else:
+                drop()
+                for x in ids.values():
+                    if x.get("done") and x.get("name"):
+                        try:
+                            E.Ftp(cfg_snapshot()).call(lambda f, n=x["name"]: f.delete(folder + "/" + n))
+                        except Exception:
+                            pass
+                threading.Thread(target=_dm_rmdir, args=(folder, 8), daemon=True).start()
+                with LOCK:
+                    job["dm"] = {}
+            raise E.Cancelled()
+        try:
+            st = {int(d.get("id") or 0): d for d in dm.state().get("downloads") or []}
+            silent = time.time()
+        except Exception as e:
+            if time.time() - silent > 600:
+                raise E.PipeError("Conexión con la PS5 perdida: PS5 Download Manager lleva 10 minutos sin contestar")
+            setj(job, speed=0.0, phase="No contesta PS5 Download Manager (%s): sigo esperando…" % conn_error_text(e))
+            cancel.wait(5)
+            continue
+        for i, x in ids.items():
+            d = st.get(i)
+            if x.get("done"):
+                continue
+            if d is None or posixpath.basename(d.get("dir") or "") != job["id"]:
+                with LOCK:
+                    for u in [u for u, y in dls.items() if y is x]:
+                        dls.pop(u)
+                raise E.PipeError("La descarga ya no está en PS5 Download Manager (¿la quitaste en su web?). Reintentar la "
+                                  "empieza de nuevo.")
+            x["name"] = d.get("name") or x["name"]
+            x["size"], x["got"] = int(d.get("size") or 0), int(d.get("done") or 0)
+            if d.get("state") == "done":
+                x["done"] = True
+                save_jobs()
+            elif d.get("state") == "failed":
+                raise E.PipeError("La consola no pudo bajar %s: %s" % (x["name"] or d.get("host") or "el enlace",
+                                                                       dm.explain(d.get("error"))))
+        left = [(i, x) for i, x in ids.items() if not x.get("done")]
+        run = [st[i] for i, x in left]
+        if time.time() - began < 15 and any(d.get("state") == "paused" for d in run):
+            for d in run:                            # se reanudó antes de que terminara de pararse: se vuelve a pedir
+                if d.get("state") == "paused":
+                    try:
+                        dm.act(d["id"], "resume")
+                    except Exception:
+                        pass                         # justo ha empezado o un corte suelto: se mira otra vez en un segundo
+            cancel.wait(1)
+            continue
+        if left and all(d.get("state") == "paused" for d in run):
+            with LOCK:                               # lo han parado en la web de la consola: aquí también queda en pausa
+                job["_pause"] = True
+            jlog(job, "Pausado desde la web de PS5 Download Manager")
+            raise E.Cancelled()
+        known = all(x.get("size", 0) > 0 for x in ids.values())
+        if known and not sized:                      # ya se sabe cuánto ocupa: ¿cabe? (lo comprimido, dos veces)
+            sized = True
+            need = sum(max(0, x["size"] - x["got"]) + (x["size"] if not job.get("raw") and E.is_archive(x["name"]) else 0)
+                       for x in ids.values())
+            free = dm.free(disk)
+            if free is not None and need + margin_bytes(disk) > free:
+                drop()
+                with LOCK:
+                    for u in [u for u, y in dls.items() if not y.get("done")]:
+                        dls.pop(u)
+                raise no_space(job, need, free, "No hay sitio en la PS5: hacen falta unos %s y quedan %s libres (con el "
+                                                "margen de Ajustes)." % (human(need), human(free)), disk)
+        nd = len(ids) - len(left)
+        setj(job, total=sum(x["size"] for x in ids.values()) if known else -1, sent=sum(x.get("got", 0) for x in ids.values()),
+             speed=sum(float(d.get("speed") or 0) for d in run),
+             phase=("En espera en la cola de PS5 Download Manager" if run and all(d.get("state") == "queued" for d in run)
+                    else "La consola descarga sola: %d de %d listos" % (nd, len(ids))))
+        if not left:
+            return
+        cancel.wait(1.5)
+
+
+def _dm_unpack(job, cancel, cfg, dm, folder, root, names, sets_done):
+    """Lo que ha bajado -> dónde queda: los comprimidos se descomprimen en la consola y se colocan en el destino."""
+    out, sets = [], {}
+    for n in names:
+        sets.setdefault(E.set_key(n) if E.is_archive(n) and not job.get("raw") else "=" + n, []).append(n)
+    for k, (key, vols) in enumerate(sets.items()):
+        if cancel.is_set():
+            raise E.Cancelled()
+        got = sets_done.get(key) or {}
+        if got.get("out"):
+            _dm_drop(cfg, folder, got)
+            out += got["out"]
+            continue
+        if key.startswith("="):
+            res = [_dm_put(job, cfg, folder + "/" + vols[0], root, raw=bool(job.get("raw")))]
+        else:
+            x = "%s/x%d" % (folder, k)
+            if not got.get("x"):
+                first = E.first_volume(vols) or vols[0]
+                err = _dm_extract(job, cancel, cfg, dm, folder + "/" + first, x)
+                if err:
+                    try:
+                        ftp_rmtree(cfg, x, threading.Event())
+                    except Exception:
+                        pass
+                    # no se puede abrir allí: se queda el comprimido, no se pierde nada
+                    jlog(job, "AVISO: no pude descomprimir %s en la consola: %s. Se queda como se bajó." % (first, err))
+                    notify("warn", "Bajado, pero sin descomprimir", "%s: %s" % (job.get("title") or first, err),
+                           {"tab": "Transfers", "job": job["id"]})
+                    res = [_dm_put(job, cfg, folder + "/" + n, root, raw=True) for n in vols]
+                    with LOCK:
+                        sets_done[key] = {"out": res}
+                    out += res
+                    continue
+                with LOCK:
+                    sets_done[key] = {"x": x}
+                save_jobs()
+            base = re.sub(r"[\\/:*?\"<>|]", "_", _dm_base(vols[0])).strip(" .") or job["id"]
+            res = _dm_place(job, cfg, x, base, root)
+        with LOCK:
+            sets_done[key] = {"out": res}
+            if not key.startswith("="):
+                if cfg.get("delete_archives", True):
+                    sets_done[key]["rm"] = vols
+                else:
+                    jlog(job, "Los comprimidos se quedan en %s" % folder)
+        save_jobs()
+        _dm_drop(cfg, folder, sets_done[key])
+        out += res
+    return out
+
+
+def _dm_drop(cfg, folder, got):
+    """Borra los comprimidos de la consola, solo cuando lo de dentro ya está en su sitio y apuntado (si se corta antes, al
+    reintentar se vuelven a abrir: no se pierde nada)."""
+    if not got.get("rm"):
+        return
+    for n in got["rm"]:
+        try:
+            E.Ftp(cfg).call(lambda f, n=n: f.delete(folder + "/" + n))
+        except ftplib.error_perm:
+            pass                       # ya no estaba
+        except Exception:
+            return                     # sin conexión: se borra al retomar
+    with LOCK:
+        got.pop("rm", None)
+
+
+def _dm_base(name):
+    k = E.set_key(name)
+    return name[:len(k)] if name.lower().startswith(k) else k
+
+
+def _dm_extract(job, cancel, cfg, dm, path, to):
+    """Descomprime en la consola. Devuelve "" si fue bien o el motivo si no se puede (dañado, falta una parte…)."""
+    try:
+        ftp_rmtree(cfg, to, threading.Event())       # restos de un intento anterior cortado
+    except Exception:
+        pass
+    E.Ftp(cfg).call(lambda f: _ftp_makedirs(f, to))
+    name = posixpath.basename(path)
+    pws = [""] + [p for p in ([job.get("password")] + list(cfg.get("passwords") or [])) if p]
+    if job.get("password"):
+        pws = pws[1:]
+    if cfg.get("guess_passwords", True):
+        pws += E.password_guesses([name])
+    pws = list(dict.fromkeys(pws))
+    for pw in pws:
+        setj(job, status="descomprimiendo", phase="Descomprimiendo en la consola: %s" % name, sent=0, total=-1, speed=0.0)
+        t0 = time.time()
+        while True:
+            if cancel.is_set():
+                raise E.Cancelled()
+            try:
+                dm.extract(path, to, pw)
+                break
+            except E.PipeError as e:
+                if "another file operation" not in str(e):
+                    return str(e)
+                setj(job, phase="Esperando a que PS5 Download Manager termine otra operación de archivos")
+            except Exception as e:
+                if time.time() - t0 > 600:
+                    raise E.PipeError("Conexión con la PS5 perdida: PS5 Download Manager no contesta (%s)" % e)
+            cancel.wait(2)
+        silent = time.time()
+        while True:
+            if cancel.is_set():
+                try:
+                    dm.cancel_job()
+                except Exception:
+                    pass
+                raise E.Cancelled()
+            try:
+                j = dm.state().get("job")
+                silent = time.time()
+            except Exception:
+                if time.time() - silent > 600:
+                    raise E.PipeError("Conexión con la PS5 perdida: PS5 Download Manager lleva 10 minutos sin contestar")
+                cancel.wait(4)
+                continue
+            if not j or j.get("op") != "extract" or posixpath.basename(j.get("path") or "") != name:
+                raise E.PipeError("PS5 Download Manager se ha reiniciado mientras descomprimía %s. Pulsa Reintentar: no se "
+                                  "vuelve a bajar." % name)
+            setj(job, total=int(j.get("total") or 0) or -1, sent=int(j.get("done") or 0),
+                 phase="Descomprimiendo en la consola: %s" % name)
+            if j.get("state") != "running":
+                break
+            cancel.wait(1)
+        if j["state"] == "done":
+            jlog(job, "Descomprimido en la consola: %s" % name)
+            return ""
+        if j["state"] == "cancelled":
+            return "se canceló desde su web"
+        if j.get("code") not in ("need_password", "wrong_password"):
+            return dm.explain(j.get("error"))
+    raise E.PipeError("El comprimido tiene contraseña y ninguna lo abre. Escríbela en el trabajo o en Ajustes y pulsa "
+                      "Reintentar: no se vuelve a bajar.")
+
+
+DM_EXTRA_RX = re.compile(r"(?i)\.(txt|nfo|url|html?|jpe?g|png|md|sfv|md5|sha1|sha256)$")
+
+
+def _dm_place(job, cfg, x, base, root):
+    """Coloca lo descomprimido: una sola carpeta va con su nombre al destino (PPSA…-app, no comprimido/PPSA…-app); las
+    imágenes y los .pkg, sueltos donde los busca la consola; y lo demás, en una carpeta con el nombre del comprimido."""
+    lst = E.Ftp(cfg).call(lambda f: [(n, v.get("type")) for n, v in E.ftp_listdir(f, x) if n not in (".", "..")])
+    dirs = [n for n, t in lst if t == "dir"]
+    files = [n for n, t in lst if t != "dir"]
+    main = [n for n in files if n.lower().endswith(E.IMAGE_EXTS + (".pkg", ".fpkg"))]
+    rest = [n for n in files if n not in main]
+    if all(DM_EXTRA_RX.search(n) for n in rest) and ((len(dirs) == 1 and not main) or (main and not dirs)):
+        out = [_dm_put(job, cfg, x + "/" + n, root) for n in dirs + main]
+        if rest:                                     # los .txt y demás que venían al lado: no se borran
+            _dm_put(job, cfg, x, root, name=base + " (textos)", raw=True)
+        else:
+            _dm_rmdir(x)
+        return out
+    return [_dm_put(job, cfg, x, root, name=base)]
+
+
+def _dm_put(job, cfg, src, root, name="", raw=False):
+    """Mueve algo ya bajado a su sitio (mismo disco: es un renombrado, al momento). Nunca pisa lo que haya: si en el
+    destino ya hay algo con ese nombre, lo deja en la carpeta de descargas y avisa."""
+    name = name or posixpath.basename(src)
+    low = name.lower()
+    dest = (job.get("dest") or "/data/homebrew").rstrip("/")
+
+    def work(f):
+        isdir = _ftp_kind(f, src) == "dir"
+        if raw or not (isdir or low.endswith(E.IMAGE_EXTS + (".pkg", ".fpkg"))):
+            to = root
+        else:
+            to = pkg_dir(dest) if not isdir and low.endswith((".pkg", ".fpkg")) else dest
+        _ftp_makedirs(f, to)
+        clash = to != root and _ftp_kind(f, to + "/" + name) is not None
+        if clash:
+            to = root
+        n, stem, i = name, posixpath.splitext(name), 2
+        while _ftp_kind(f, to + "/" + n) is not None:
+            n = "%s (%d)%s" % ((name, i, "") if isdir else (stem[0], i, stem[1]))
+            i += 1
+        f.rename(src, to + "/" + n)
+        return to + "/" + n, clash
+    p, clash = E.Ftp(cfg).call(work)
+    if clash:
+        jlog(job, "AVISO: en el destino ya hay «%s»: no lo piso. Lo nuevo está en %s" % (name, p))
+        notify("warn", "Ya había uno igual en la PS5", "No he pisado «%s». Lo nuevo está en %s: muévelo desde Archivos si "
+               "quieres cambiarlo." % (name, p), {"tab": "Files"})
+    else:
+        jlog(job, "Colocado: %s" % p)
+    return p
+
+
+def zftpd_job(job, cancel, why=""):
     """«La PS5 lo baja sola»: cada enlace lo descarga zftpd en la propia consola (http, https, ftp y magnet; sigue
     donde iba si se corta). Los .zip se descomprimen alli mismo; el resto se queda tal cual en la carpeta."""
     cfg = cfg_snapshot()
     z = F.Zftpd(cfg["ps5_ip"])
     if not z.alive():
-        raise E.PipeError("zftpd no está en marcha en la consola (o no contesta en el puerto %d desde este equipo). "
-                          "Inícialo en Biblioteca › ⭐ Recomendados › zftpd (o en Payloads) y pulsa Reintentar. "
+        if why:
+            raise E.PipeError("La consola no tiene con qué descargar: no pude cargar PS5 Download Manager (%s) y tampoco está "
+                              "zftpd. Cárgalo en Descubrir › Herramientas y pulsa Reintentar, o elige «A la PS5»: esa vía no "
+                              "lo necesita." % why.rstrip(" ."))
+        raise E.PipeError("Para los magnet y los enlaces ftp hace falta zftpd en la consola y no contesta (puerto %d). "
+                          "Inícialo en Descubrir › Herramientas › zftpd y pulsa Reintentar. "
                           "Si lo que quieres es mandar el archivo desde aquí a la PS5, vuelve a Nueva transferencia y elige "
                           "«A la PS5»: esa vía no necesita zftpd." % F.Zftpd.PORT)
     urls = [x for x in job["lines"] if re.match(r"^((https?|ftp)://|magnet:\?)", x, re.I)]
@@ -6378,6 +7110,7 @@ def zftpd_job(job, cancel):
     save_jobs()
     want = set(ids.values())
     names = {}
+    silent = time.time()
     while True:
         if cancel.is_set():
             for i in want:
@@ -6390,7 +7123,10 @@ def zftpd_job(job, cancel):
             raise E.Cancelled()
         try:
             st = [d for d in z.dl_status() if int(d.get("id") or 0) in want]
+            silent = time.time()
         except Exception as e:
+            if time.time() - silent > 600:           # se suelta la cola; al volver la consola sigue solo donde iba
+                raise E.PipeError("Conexión con la PS5 perdida: zftpd lleva 10 minutos sin contestar")
             setj(job, phase="No contesta zftpd (%s): sigo esperando…" % e)
             time.sleep(5)
             continue
@@ -7016,13 +7752,15 @@ def transfer_worker():
             F.CHILD.job = job["id"]
         try:
             if job.get("where") == "zdl":
-                zftpd_job(job, cancel)
+                zdl_job(job, cancel)
                 save_jobs()
                 continue
             if job.get("cloud"):
                 cloud_fix_job(job)
             if any(is_torrent(x) for x in job["lines"]):
                 torrent_stage(job, cfg_snapshot(), cancel)
+            if job.get("emu_unpack"):
+                emu_unpack(job, cfg_snapshot(), cancel)
             srcs = probe_job(job, cancel)
             sets = split_into_sets(srcs)
             if len(sets) > 1:
@@ -7035,6 +7773,11 @@ def transfer_worker():
                                      comp=job.get("comp"), pcdir=job.get("pcdir") or "",
                                      keep_steps=job.get("keep_steps") or "")
                         nj["fmt_set"] = job.get("fmt_set", False)
+                        for kk in ("emu", "emu_tmp") + (("orig_lines",) if job.get("emu_tmp") else ()):
+                            if job.get(kk):
+                                nj[kk] = job[kk]
+                        if job.get("alembic"):
+                            nj["alembic"] = job["alembic"]      # «convertir en la PS5» vale para todos
                         nj["checks"] = {k: v for k, v in (job.get("checks") or {}).items()
                                         if k in {x.name.lower() for x in extra}}
                         nj["sources"] = describe(extra)
@@ -7082,8 +7825,9 @@ def transfer_worker():
         except Exception as e:
             msg = str(e)
             if "perdida" in msg:
-                free = free_space(E.BFpilot(cfg_snapshot()))
-                if free is not None and free < margin_bytes():
+                disk = disk_of(job.get("dest"))
+                free = free_space(E.BFpilot(cfg_snapshot()), disk)
+                if free is not None and free < margin_bytes(disk):
                     msg += " -- La PS5 solo tiene %s libres: seguramente se lleno el disco." % human(free)
             setj(job, status="error", error=msg, phase="Error", auto_retry=is_conn_lost(msg))
             jlog(job, "ERROR: %s" % msg)
@@ -7145,8 +7889,9 @@ def extract_worker():
         except Exception as e:
             msg = str(e)
             if "perdida" in msg:
-                free = free_space(E.BFpilot(cfg_snapshot()))
-                if free is not None and free < margin_bytes():
+                disk = disk_of(job.get("dest"))
+                free = free_space(E.BFpilot(cfg_snapshot()), disk)
+                if free is not None and free < margin_bytes(disk):
                     msg += " -- La PS5 solo tiene %s libres: seguramente se lleno el disco." % human(free)
             setj(job, status="error", error=msg, phase="Error", auto_retry=is_conn_lost(msg))
             jlog(job, "ERROR: %s" % msg)
@@ -7790,7 +8535,8 @@ def library_start(refresh=False):
             with LOCK:
                 LIB["error"] = "Cancelado"
         except Exception as e:
-            traceback.print_exc()
+            if not isinstance(e, E.ConsoleDown):
+                traceback.print_exc()
             with LOCK:
                 LIB["error"] = conn_error_text(e)
         finally:
@@ -7962,10 +8708,11 @@ def backup_dir(cfg=None):
 
 
 def _ftp_walk_sizes(f, root, out, cancel, limit=None):
-    """[(ruta, tamano)] de todos los archivos bajo root (vacio si no existe)."""
+    """[(ruta, tamano)] de todos los archivos bajo root (vacio si no existe). Si se corta la conexión, da error: una
+    lista a medias daría una copia de seguridad incompleta que parece buena."""
     try:
         listing = E.ftp_listdir(f, root)
-    except ftplib.all_errors:
+    except ftplib.error_perm:
         return out
     for n, v in listing:
         if cancel.is_set():
@@ -7983,12 +8730,12 @@ def _save_roots(f):
     roots = []
     try:
         users = [n for n, v in E.ftp_listdir(f, "/user/home") if v["type"] == "dir"]
-    except ftplib.all_errors:
+    except ftplib.error_perm:
         return roots
     for u in users:
         try:
             sub = {n for n, v in E.ftp_listdir(f, "/user/home/" + u) if v["type"] == "dir"}
-        except ftplib.all_errors:
+        except ftplib.error_perm:
             continue
         for d in BK_SAVE_DIRS:
             if d in sub:
@@ -8034,11 +8781,12 @@ EMU_SAVES += [
 EMU_NAMES = {e["id"]: e["name"] for e in EMU_SAVES}
 
 
-def _ftp_isdir(f, p):
+def _ftp_isdir(f, p, strict=False):
+    """strict: si se corta la conexión, error (en vez de decir que no existe)."""
     try:
         E.ftp_listdir(f, p)
         return True
-    except ftplib.all_errors:
+    except (ftplib.error_perm if strict else ftplib.all_errors):
         return False
 
 
@@ -8051,11 +8799,11 @@ def emu_save_files(f, cancel):
             continue
         base = None
         for d in e["outside"]:
-            if _ftp_isdir(f, d) and (not e["in_use"] or _ftp_isdir(f, d + "/" + e["in_use"])):
+            if _ftp_isdir(f, d, True) and (not e["in_use"] or _ftp_isdir(f, d + "/" + e["in_use"], True)):
                 base = d
                 break
         if base is None:
-            base = next((d for d in e["installed"] if _ftp_isdir(f, d)), None)
+            base = next((d for d in e["installed"] if _ftp_isdir(f, d, True)), None)
         if base is None:
             continue
         found = False
@@ -8069,7 +8817,7 @@ def emu_save_files(f, cancel):
                 for n, v in E.ftp_listdir(f, base):
                     if v["type"] == "file" and n.lower().endswith(e["loose"]):
                         out.append((e["id"], base + "/" + n, v.get("size") or 0))
-            except ftplib.all_errors:
+            except ftplib.error_perm:
                 pass
     return out
 
@@ -8085,8 +8833,8 @@ def open_titles(max_age=12 * 3600):
         return set()
 
 
-def backup_run(sections=None, label="copia", tids=None):
-    """Hace la copia en un .zip con fecha. sections: saves, config, appdb, list."""
+def backup_run(sections=None, label="copia", tids=None, allow_empty=False):
+    """Hace la copia en un .zip con fecha. sections: saves, config, appdb, list. Devuelve su ruta, o None si falla."""
     import zipfile
     cfg = cfg_snapshot()
     if sections is None:
@@ -8111,7 +8859,7 @@ def backup_run(sections=None, label="copia", tids=None):
                         continue
                     try:
                         subs = [n for n, v in E.ftp_listdir(f, r) if v["type"] == "dir" and n.upper()[:9] in want]
-                    except ftplib.all_errors:
+                    except ftplib.error_perm:
                         subs = []
                     for n in subs:
                         todo += [("saves", p, s) for p, s in _ftp_walk_sizes(f, r + "/" + n, [], BK_CANCEL)]
@@ -8132,8 +8880,12 @@ def backup_run(sections=None, label="copia", tids=None):
                     try:
                         sz = f.size(p)
                         todo.append(("appdb", p, sz or 0))
-                    except ftplib.all_errors:
+                    except ftplib.error_perm:
                         pass
+            if not todo and not allow_empty and set(sections) != {"list"}:
+                # una copia vacía no sirve y, al guardarse solo las últimas, acabaría echando a las buenas
+                raise E.PipeError("No he encontrado nada que copiar en la consola. Mira que el FTP que tienes cargado "
+                                  "deje leer /user (ftpsrv lo hace) y vuelve a probar.")
             with LOCK:
                 BK.update(total=sum(x[2] for x in todo), files=len(todo))
             manifest = {"app": "PS5 Directo", "version": VERSION, "date": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -8174,6 +8926,9 @@ def backup_run(sections=None, label="copia", tids=None):
                 f.quit()
             except Exception:
                 pass
+        skipped = manifest.get("skipped") or []
+        if todo and not manifest["files"]:
+            raise E.PipeError("La consola no ha dejado leer ningún archivo (%s)" % skipped[0]["error"])
         os.replace(tmp, final)
         keep = int(cfg.get("backup_keep") or 10)
         pre = sorted(x for x in os.listdir(out_dir) if x.startswith("PS5-antes-de-restaurar-") and x.endswith(".zip"))
@@ -8188,7 +8943,12 @@ def backup_run(sections=None, label="copia", tids=None):
             BK.update(last=final)
         save_settings()
         nf = len(manifest["files"])
-        notify("ok", "Copia de seguridad hecha", "%d archivos (%s) en %s" % (nf, human(done), final), {"tab": "Backup"})
+        if skipped:
+            notify("warn", "Copia de seguridad hecha, pero faltan %d archivos" % len(skipped),
+                   "La consola no los ha dejado leer (el primero: %s). El resto, %d archivos, en %s"
+                   % (skipped[0]["path"], nf, final), {"tab": "Backup"})
+        else:
+            notify("ok", "Copia de seguridad hecha", "%d archivos (%s) en %s" % (nf, human(done), final), {"tab": "Backup"})
         return final
     except E.Cancelled:
         with LOCK:
@@ -8197,7 +8957,8 @@ def backup_run(sections=None, label="copia", tids=None):
         traceback.print_exc()
         with LOCK:
             BK["error"] = conn_error_text(e)
-        notify("err", "No se pudo hacer la copia de seguridad", str(e))
+        notify("err", "No se pudo hacer la copia de seguridad", str(e),
+               key="bk:%s:%s" % (time.strftime("%Y-%m-%d"), str(e)[:60]) if label == "copia" else None)
     finally:
         try:
             if os.path.exists(tmp):
@@ -8263,7 +9024,11 @@ def backup_restore(path, ids, emus=None):
                   error="")
     BK_CANCEL.clear()
     try:
-        backup_run(["saves", "emu"] if emus else ["saves"], "antes-de-restaurar")
+        if not backup_run(["saves", "emu"] if emus else ["saves"], "antes-de-restaurar", allow_empty=True):
+            if BK_CANCEL.is_set():
+                raise E.Cancelled()
+            raise E.PipeError("No he podido guardar antes las partidas que tienes ahora (%s), así que no restauro nada."
+                              % (BK.get("error") or "error desconocido"))
         with LOCK:
             BK.update(busy=True, what="restore", current="Restaurando…", error="")
         with zipfile.ZipFile(path) as z:
@@ -8513,7 +9278,7 @@ def _rt_step(st, ctx):
     if do in ("standby", "restore"):
         if do == "restore" and not ctx.get("woke"):
             raise _RtSkip("la consola ya estaba encendida antes: la dejo como estaba")
-        if busy():
+        if busy() or power_busy():
             raise _RtSkip("hay trabajos en marcha: no la pongo en reposo")
         try:
             played_poll()
@@ -8701,7 +9466,7 @@ def monitor():
         except Exception:
             traceback.print_exc()
         try:
-            b = busy()
+            b = busy_any()
             with LOCK:
                 want = bool(b and SETTINGS.get("keep_awake", True))
             if want != awake:
@@ -8754,6 +9519,40 @@ def payload_list():
     return out
 
 
+FTP_PORTS = (2121, 1337)      # ftpsrv (y zftpd) / el FTP que trae etaHEN
+
+
+def _ftp_answers(cfg, port):
+    """¿Hay un FTP de verdad (que deja entrar) en ese puerto? Primero se mira si está abierto, que es rápido."""
+    if not _port_open(cfg.get("ps5_ip"), port, 1.2):
+        return False
+    try:
+        E.Ftp(dict(cfg, ftp_port=port)).connect().quit()
+        return True
+    except Exception:
+        return False
+
+
+def ftp_autoport(cfg, ports=FTP_PORTS):
+    """El FTP no contesta en el puerto de Ajustes: si contesta en otro de los conocidos (etaHEN lo lleva en el 1337),
+    se usa ese y se guarda. Devuelve True si ha encontrado uno (y lo deja puesto en cfg)."""
+    cur = int(cfg.get("ftp_port") or 2121)
+    if not cfg.get("ps5_ip"):
+        return False
+    port = next((p for p in ports if p != cur and _ftp_answers(cfg, p)), None)
+    if not port:
+        return False
+    with LOCK:
+        if E.clean_host(SETTINGS.get("ps5_ip") or "")[0] != E.clean_host(cfg["ps5_ip"])[0] \
+                or int(SETTINGS.get("ftp_port") or 2121) != cur:
+            return False              # mientras tanto se han cambiado los ajustes: mandan ellos
+        SETTINGS["ftp_port"] = port
+    cfg["ftp_port"] = port
+    save_settings()
+    print("El FTP de la consola no contesta en el puerto %d, pero sí en el %d: uso ese" % (cur, port))
+    return True
+
+
 def wait_service(pid, cfg, secs=20):
     t0 = time.time()
     while time.time() - t0 < secs:
@@ -8762,7 +9561,9 @@ def wait_service(pid, cfg, secs=20):
                 E.Ftp(cfg).connect().quit()
                 return True
             except Exception:
-                pass
+                # se acaba de cargar ftpsrv, que va en el 2121: si en Ajustes hay otro puerto (el de etaHEN), se cambia
+                if ftp_autoport(cfg, (2121,)):
+                    return True
         elif pid == "bfpilot":
             if E.BFpilot(cfg).alive():
                 return True
@@ -8825,14 +9626,15 @@ def console_status():
         run = pm.running(p["id"], procs) if ver else []
         # colgado: Payload Manager lo tiene en marcha, o su puerto acepta conexiones pero no contesta bien
         # (por ejemplo un ftpsrv cargado dos veces da "WinError 10054")
-        port = 2121 if p["id"] == "ftpsrv" else 5905
+        port = int((cfg.get("ftp_port") or 2121) if p["id"] == "ftpsrv" else (cfg.get("bf_port") or 5905))
         state = "ok" if ok else ("stuck" if (run or _port_open(cfg["ps5_ip"], port, 1.5)) else "off")
         out["items"].append({"id": p["id"], "name": p["name"], "ok": ok, "error": conn_error_text(Exception(err)) if err else "",
                              "state": state, "installed": bool(slot), "slot": (slot or {}).get("slot"),
                              "file": (slot or {}).get("filename"), "pids": [x.get("pid") for x in run],
                              "autoload": bool(slot and slot.get("slot") in autoload), "lost": LOST[p["id"]]})
     out["reachable"] = bool(ver or out["loader"] or any(i["ok"] for i in out["items"]) or
-                            _port_open(cfg["ps5_ip"], 2121, 1) or _port_open(cfg["ps5_ip"], 5905, 1))
+                            _port_open(cfg["ps5_ip"], cfg.get("ftp_port") or 2121, 1) or
+                            _port_open(cfg["ps5_ip"], cfg.get("bf_port") or 5905, 1))
     out["mac_lan"] = mac_lan_text() if (not out["reachable"] and mac_lan_blocked(cfg["ps5_ip"])) else ""
     # sin nada que conteste: ¿esta apagada, o encendida pero sin jailbreak (por ejemplo, recien reiniciada)?
     out["alive"] = True if out["reachable"] else (False if out["mac_lan"] else _host_alive(cfg["ps5_ip"]))
@@ -8891,7 +9693,32 @@ def ddp_broadcast(timeout=1.6):
     return list(found.values())
 
 
+PID_LOCKS = {}
+
+
+def _one_at_a_time(pid, fn):
+    """Cada payload se carga una sola vez aunque lo pidan a la vez el botón y la vigilancia automática: el segundo espera
+    y, si ya funciona, no lo vuelve a cargar."""
+    with LOCK:
+        lk = PID_LOCKS.setdefault(pid, threading.RLock())
+    waited = not lk.acquire(blocking=False)
+    if waited:
+        lk.acquire()
+    try:
+        if waited and _svc_ok(pid, cfg_snapshot())[0]:
+            return {"name": next((p["name"] for p in F.PAYLOADS if p["id"] == pid), pid), "tag": "", "up": True}
+        return fn()
+    finally:
+        lk.release()
+
+
 def console_fix(pid, action, auto=False, force=False):
+    if action == "autoload" or not any(p["id"] == pid for p in F.PAYLOADS):
+        return _console_fix(pid, action, auto, force)
+    return _one_at_a_time(pid, lambda: _console_fix(pid, action, auto, force))
+
+
+def _console_fix(pid, action, auto=False, force=False):
     """Arregla un payload con Payload Manager: 'start' (iniciarlo), 'install' (instalarlo e iniciarlo),
     'restart' (cerrar el que esta colgado o repetido y volver a iniciarlo) o 'autoload'.
     auto=True: lo pide PS5 Directo solo (no se repite una carga de resultado desconocido)."""
@@ -8949,6 +9776,7 @@ def console_fix(pid, action, auto=False, force=False):
                {"name": slot.get("filename") or p["name"], "filename": slot.get("filename") or "", "fw": _pls_fw()},
                force=force or action == "restart", auto=auto)
     up = wait_service(pid, cfg)
+    tried = {slot["slot"]}
     if not up and action != "install" and pid in F.NOT_INSTALLER and not _pm_known_good(slot.get("filename")):
         # cargado y su puerto sin abrir: puede ser el instalador (ftpsrv-ps5-install.elf, también el que baja el
         # repositorio de Payload Manager), que solo pone un icono. Se sube el programa de verdad y se carga ese.
@@ -8959,6 +9787,7 @@ def console_fix(pid, action, auto=False, force=False):
         r = PLS.pm_install(pm, "%s-ps5d_%s.elf" % (p["name"], re.sub(r"[^\w.-]", "_", tag or "")), data,
                            {"name": p["name"], "version": tag, "source": "github:" + p["repo"]},
                            allow_experimental=True, fw=_pls_fw(), no_ftp_ok=True)
+        tried.add(r["slot"])
         PLS.launch(r["slot"], _pm_launch_fn(pm, r["slot"]),
                    {"name": p["name"], "filename": r.get("filename") or "", "fw": _pls_fw()}, force=True, auto=auto)
         up = wait_service(pid, cfg)
@@ -8966,6 +9795,41 @@ def console_fix(pid, action, auto=False, force=False):
             with LOCK:
                 SETTINGS.setdefault("pm_prefer", {})[pid] = r.get("filename") or ""
                 save_settings()
+    if not up:
+        # esa versión no arranca en esta consola: se prueba con otra que ya esté en Payload Manager
+        old = next((x for x in pm.payloads() if F.PAYLOAD_RX[pid].search(x.get("filename") or "") and x.get("slot") not in tried
+                    and "install" not in (x.get("filename") or "").lower()), None)
+        if not old and not _svc_ok(pid, cfg)[0]:            # o con la anterior que haya guardada en este PC
+            vers = F.cached_payloads(pid, DATA_DIR)
+            prev = next((x for x in vers[1:] if x[1] not in (slot.get("filename") or "")), None)
+            if prev:
+                try:
+                    with open(prev[0], "rb") as fh:
+                        data = fh.read()
+                    r = PLS.pm_install(pm, "%s_%s.elf" % (p["name"], re.sub(r"[^\w.-]", "_", prev[1])), data,
+                                       {"name": p["name"], "version": prev[1], "source": "PC"},
+                                       allow_experimental=True, fw=_pls_fw(), no_ftp_ok=True)
+                    old = next((x for x in pm.payloads() if x.get("slot") == r.get("slot")), None)
+                except Exception as e:
+                    print("No pude subir la versión anterior de %s: %s" % (p["name"], e))
+        if old and not _svc_ok(pid, cfg)[0]:
+            for x in pm.running(pid):
+                try:
+                    pm.kill(x["pid"])
+                except Exception as e:
+                    print("No pude cerrar %s: %s" % (x.get("name"), e))
+            time.sleep(2)                    # que suelte el puerto antes de cargar la otra
+            print("%s no contesta con %s: pruebo con %s" % (p["name"], slot.get("filename"), old.get("filename")))
+            try:
+                PLS.launch(old["slot"], _pm_launch_fn(pm, old["slot"]),
+                           {"name": old.get("filename") or p["name"], "filename": old.get("filename") or "", "fw": _pls_fw()}, auto=auto)
+                up = wait_service(pid, cfg)
+            except Exception as e:
+                print("La otra versión tampoco:", e)
+            if up:
+                with LOCK:
+                    SETTINGS.setdefault("pm_prefer", {})[pid] = old.get("filename") or ""
+                    save_settings()
     try:
         test_connection(cfg)
     except Exception:
@@ -9434,8 +10298,11 @@ def console_watch():
                 on = SETTINGS.get("auto_payloads", True)
             cfg = cfg_snapshot()
             if on and cfg.get("ps5_ip") and not all(_svc_ok(x, cfg)[0] for x in ("ftpsrv", "bfpilot")):
-                if F.PayloadManager(cfg["ps5_ip"]).version():
+                if F.PayloadManager(cfg["ps5_ip"]).version() or _port_open(cfg["ps5_ip"], cfg.get("elf_port") or 9021) \
+                        or (not _svc_ok("ftpsrv", cfg)[0] and any(_port_open(cfg["ps5_ip"], p, 1) for p in FTP_PORTS)):
                     console_auto(min_gap=120)
+                else:
+                    ELF_TRIES.clear()         # no contesta nada: se ha apagado o reiniciado, se empieza de cero
             auto_resume()
             if cfg.get("ps5_ip") and (PLS.s.journal() or PLS.s.launches()):
                 try:
@@ -9477,7 +10344,7 @@ def console_watch():
         time.sleep(15)
 
 
-DISCOVER_PORTS = ((2121, "FTP"), (8084, "Payload Manager"), (5905, "BFpilot"), (9021, "cargador de ELF"),
+DISCOVER_PORTS = ((2121, "FTP"), (1337, "FTP de etaHEN"), (8084, "Payload Manager"), (5905, "BFpilot"), (9021, "cargador de ELF"),
                   (9295, "PS5"))
 
 
@@ -9621,7 +10488,31 @@ def played_poll():
                 pass
 
 
+AUTO_LOCK = threading.Lock()
+
+
+def console_kick():
+    """Se ha cortado algo a media faena: mira ya si falta un payload y lo vuelve a cargar, sin esperar a la siguiente ronda."""
+    def run():
+        time.sleep(2)
+        console_auto(min_gap=30)
+    if not AUTO_LOCK.locked() and SETTINGS.get("auto_payloads", True):
+        threading.Thread(target=run, daemon=True).start()
+
+
+E.ON_LOST = console_kick
+
+
 def console_auto(min_gap=0):
+    """_console_auto, una sola a la vez."""
+    if AUTO_LOCK.acquire(blocking=False):
+        try:
+            _console_auto(min_gap)
+        finally:
+            AUTO_LOCK.release()
+
+
+def _console_auto(min_gap=0):
     """Al abrir PS5 Directo: si falta ftpsrv o BFpilot y Payload Manager esta abierto en la consola,
     los inicia solo (solo los que no esten ya en marcha: nunca dos veces lo mismo). Si ni siquiera estan
     instalados (por ejemplo, tras restablecer la consola), los instala por la red desde su GitHub y los inicia: sin
@@ -9636,8 +10527,22 @@ def console_auto(min_gap=0):
         print("Comprobación de la consola:", e)
         return
     done = []
-    if st["pm"]["present"]:
+    if not st["pm"]["present"]:
+        done = _console_auto_elf(st, min_gap)
+    else:
         for it in st["items"]:
+            if it["state"] != "stuck":
+                STUCK.pop(it["id"], None)
+            elif it["pids"] and not console_in_use():     # colgado (tres veces seguidas y sin nada en marcha): se reinicia solo
+                n, t = STUCK.get(it["id"], (0, 0.0))
+                STUCK[it["id"]] = (n + 1, t)
+                if n + 1 >= 3 and time.time() - t > 600:
+                    STUCK[it["id"]] = (0, time.time())
+                    try:
+                        r = console_fix(it["id"], "restart", auto=True)
+                        done.append({"id": it["id"], "name": it["name"], "up": r.get("up"), "installed": False})
+                    except Exception as e:
+                        done.append({"id": it["id"], "name": it["name"], "error": str(e)})
             if it["ok"] or it["state"] != "off":
                 continue
             if min_gap and time.time() - AUTO_TRIED.get(it["id"], 0) < min_gap:
@@ -9650,11 +10555,121 @@ def console_auto(min_gap=0):
                 done.append({"id": it["id"], "name": it["name"], "up": r.get("up"), "installed": not it["installed"]})
             except Exception as e:
                 done.append({"id": it["id"], "name": it["name"], "error": str(e)})
-    CONSOLE["auto"] = {"t": time.time(), "done": done}
+        cfg = cfg_snapshot()
+        if not _svc_ok("ftpsrv", cfg)[0]:
+            ftp_autoport(cfg)           # ftpsrv no arranca, pero la consola tiene otro FTP (el de etaHEN)
+    # el motivo de un intento fallido se conserva mientras siga faltando (esta pasada puede no haber reintentado)
+    old, ids = CONSOLE["auto"] or {}, {d["id"] for d in done}
+    off = {i["id"] for i in st["items"] if not i["ok"]}
+    kept = [d for d in old.get("done") or [] if d["id"] not in ids and d["id"] in off and not d.get("up")]
+    CONSOLE["auto"] = {"t": time.time() if done or not kept else old["t"], "done": done + kept}
     if done:
         ok = [d["name"] for d in done if d.get("up")]
         if ok:
-            notify("info", "Iniciado desde Payload Manager: %s" % ", ".join(ok), "")
+            notify("info", ("Iniciado desde Payload Manager: %s" if st["pm"]["present"] else
+                            "Cargado en la consola: %s") % ", ".join(ok), "")
+
+
+STUCK = {}          # payload -> (veces seguidas que se ha visto colgado, cuándo se reinició solo)
+ELF_TRIES = {}      # payload -> veces que se ha mandado solo al cargador de ELF sin que llegase a contestar
+ELF_MAX_TRIES = 2
+
+
+def _console_auto_elf(st, min_gap=0):
+    """Sin Payload Manager (etaHEN, elfldr…): el FTP de etaHEN vale tal cual; lo que falte se manda al cargador de ELF
+    de la consola si acepta la red (9021). Como ahí no se puede mirar si ya está en marcha, no se insiste: dos veces
+    como mucho hasta que conteste (o hasta que el cargador desaparezca: la consola se ha reiniciado)."""
+    cfg = cfg_snapshot()
+    items = {i["id"]: i for i in st["items"]}
+    if "ftpsrv" in items and not items["ftpsrv"]["ok"] and ftp_autoport(cfg):
+        items["ftpsrv"].update(ok=True, state="ok")
+    done = []
+    if not st.get("loader"):
+        ELF_TRIES.clear()
+        return done
+    for pid, it in items.items():
+        if it["ok"]:
+            ELF_TRIES.pop(pid, None)
+            continue
+        if it["state"] != "off" or ELF_TRIES.get(pid, 0) >= ELF_MAX_TRIES or \
+                (min_gap and time.time() - AUTO_TRIED.get(pid, 0) < min_gap) or PLS.launch_blocked("elf:" + pid):
+            continue
+        AUTO_TRIED[pid] = time.time()
+        try:
+            F.fetch_payload(pid, DATA_DIR, log=print)
+        except Exception as e:                  # no se ha podido bajar: no se ha mandado nada, no gasta intento
+            done.append({"id": pid, "name": it["name"], "error": str(e)})
+            continue
+        ELF_TRIES[pid] = ELF_TRIES.get(pid, 0) + 1
+        try:
+            r = payload_send(pid=pid, auto=True, older=ELF_TRIES[pid] > 1)
+            done.append({"id": pid, "name": it["name"], "up": r.get("up"), "installed": False})
+        except Exception as e:
+            done.append({"id": pid, "name": it["name"], "error": str(e)})
+    return done
+
+
+def _pld_key(name):
+    """Nombre de un payload sin versión ni signos, para comparar: «OmniPad-CE_v0.9.elf» -> omnipadce."""
+    n = re.sub(r"(?i)\.(elf|bin)$", "", name or "")
+    return re.sub(r"[^a-z0-9]", "", re.split(r"[_\-. ][vV]?\d", n, maxsplit=1)[0].lower())
+
+
+def pm_installed(p, items):
+    """Lo que hay en Payload Manager de ese payload de Descubrir, el más nuevo primero."""
+    keys = {_pld_key(p.get("name")), _pld_key((p.get("repo") or "").split("/")[-1])} - {""}
+    hits = [x for x in items if {_pld_key(x.get("filename")), _pld_key(x.get("name"))} & keys]
+    return sorted(hits, key=functools.cmp_to_key(lambda a, b: F.pm_compare(F._pm_item_version(b), F._pm_item_version(a))))
+
+
+def pm_overview(cfg):
+    """(payloads, los que se cargan solos) de Payload Manager, o (None, set()) si no está abierto."""
+    try:
+        if not cfg.get("ps5_ip") or not _port_open(cfg["ps5_ip"], F.PLDMGR_PORT, 1.2):
+            return None, set()
+        pm = F.PayloadManager(cfg["ps5_ip"])
+        return pm.payloads(), {e["key"] for e in PS.parse_autoload(pm.config().get("AUTOLOAD_LIST") or "") if e["delay"] is None}
+    except Exception:
+        return None, set()
+
+
+def extra_payload_keep(pid, mode, confirm=False):
+    """Desde Descubrir, sin iniciarlo: «keep» lo deja en Payload Manager para cuando quieras; «auto» además lo pone en
+    la carga automática (si ya estaba otra versión suya, ocupa su sitio) y «noauto» lo quita de ella."""
+    p = next((x for x in F.EXTRA_PAYLOADS if x["id"] == pid), None)
+    if not p:
+        raise E.PipeError("Payload desconocido")
+    pm = pls_pm()
+    if mode == "noauto":
+        on = {e["key"] for e in PS.parse_autoload(pm.config().get("AUTOLOAD_LIST") or "")}
+        for x in pm_installed(p, pm.payloads()):
+            if x.get("slot") in on:
+                pls_autoload_remove(x["slot"])
+        return {"name": p["name"], "mode": mode}
+    path, tag = F.fetch_payload(pid, DATA_DIR, log=print)
+    with open(path, "rb") as fh:
+        data = fh.read(64 * 1024 * 1024)
+    name = "%s_%s.elf" % (p["name"].replace(" ", "_"), re.sub(r"[^\w.-]", "_", tag or ""))
+    c = PS.classify(p["name"], tag or "", name, _pls_fw())
+    if mode == "auto" and c["experimental"] and not confirm:
+        raise PS.NeedsConfirm(c)
+    r = PLS.pm_install(pm, name, data, {"name": p["name"], "version": tag, "source": "github:" + p["repo"], "fw": _pls_fw()},
+                       allow_experimental=True, fw=_pls_fw(), no_ftp_ok=True)
+    if mode == "auto":
+        if not r.get("slot"):
+            raise E.PipeError("Payload Manager no muestra %s después de instalarlo" % p["name"])
+        cur = PS.parse_autoload(pm.config().get("AUTOLOAD_LIST") or "")
+        mine = {x.get("slot") for x in pm_installed(p, pm.payloads())} - {r["slot"]}
+        old = next((e["key"] for e in cur if e["key"] in mine), None)
+        if any(e["key"] == r["slot"] for e in cur):
+            pass
+        elif old:
+            PLS.pm_set_autoload(pm, PS.join_autoload([dict(e, key=r["slot"]) if e["key"] == old else e for e in cur]),
+                                reason="nueva versión de %s (%s)" % (p["name"], tag), raw_reader=_pls_raw_text,
+                                allow_experimental=confirm, fw=_pls_fw())
+        else:
+            pls_autoload_add(r["slot"], confirm=confirm)
+    return {"name": p["name"], "tag": tag, "mode": mode, "same": bool(r.get("same"))}
 
 
 def extra_payload(pid, action, force=False):
@@ -9715,6 +10730,8 @@ def power_busy():
         out.append("%d envío%s" % (n, "" if n == 1 else "s"))
     if BK.get("busy"):
         out.append("una copia de seguridad")
+    if FMOP.get("busy"):
+        out.append("una operación en Archivos de la consola")
     try:
         if PLS.s.journal():
             out.append("un cambio de payload")
@@ -10191,7 +11208,7 @@ def ampr_scan():
                         continue
                     ver = _ampr_ver(bytes(buf))
                     tid = E.title_id(n) or n
-                    name = ((lib.get(tid) or {}).get("name") or n) if isinstance(lib.get(tid), dict) else n
+                    name = ((lib.get(tid) or {}).get("title") or n) if isinstance(lib.get(tid), dict) else n
                     out.append({"path": path, "folder": "%s/%s" % (base, n), "tid": tid, "name": name, "ver": ver,
                                 "ng": bool(ver), "size": len(buf)})
         return out
@@ -10793,6 +11810,7 @@ def rec_list(preview=False):
             new_seen = True
     if new_seen:
         save_settings()
+    pm_items, pm_auto = (None, set()) if preview else _timed("rec.pm", pm_overview, cfg)
     for c in F.CATALOG:
         it = {k: c[k] for k in ("id", "kind", "group", "name", "what", "needs", "repo", "fam", "mine", "auto_tr", "show",
                                 "guide_src", "readme_needs") if k in c}
@@ -10827,6 +11845,11 @@ def rec_list(preview=False):
         elif c["kind"] == "payload":
             p = next((x for x in F.EXTRA_PAYLOADS if x["id"] == c["id"]), None)
             it["once"] = bool(p and not p.get("port"))
+            hit = pm_installed(p, pm_items) if p and pm_items else []
+            it["pm"] = pm_items is not None
+            it["installed"] = bool(hit)
+            it["ver"] = F._pm_item_version(hit[0]) if hit else ""
+            it["auto"] = any(x.get("slot") in pm_auto for x in hit)
             if c.get("guide"):
                 it["guide"] = c["guide"]
             it["running"] = _port_open(cfg["ps5_ip"], p["port"], 1.2) if not preview and p and p.get("port") else None if preview else False
@@ -10942,7 +11965,7 @@ def recomp_install(rid, elf_mode=""):
             JOBS.append(job)
             WAKE.notify_all()
         save_jobs()
-        return {"file": name, "pkg": False, "verified": True}
+        return {"file": name, "pkg": False, "verified": True, "id": job["id"]}
     tag, assets = F.github_release(x["repo"])
     def pick(exts):
         hits = [a for a in assets if (a.get("name") or "").lower().endswith(exts) and "source" not in (a.get("name") or "").lower()]
@@ -10978,7 +12001,7 @@ def recomp_install(rid, elf_mode=""):
         JOBS.append(job)
         WAKE.notify_all()
     save_jobs()
-    return {"file": a["name"], "pkg": a["name"].lower().endswith(".pkg")}
+    return {"file": a["name"], "pkg": a["name"].lower().endswith(".pkg"), "id": job["id"]}
 
 
 PATCH_DIR = os.path.join(DATA_DIR, "parches")
@@ -11327,7 +12350,7 @@ def mine_search(q):
         for r in items:
             full = r.get("full_name") or ""
             text = " ".join([full, r.get("description") or ""] + list(r.get("topics") or []))
-            if not full or full.lower() in seen or r.get("fork") or SCENE_SKIP_RX.search(text):
+            if not full or full.lower() in seen or r.get("fork") or F.scene_skip(full, r.get("description")):
                 continue
             if qq.endswith("topics") and " ps5 " not in qq and not re.search(r"(?i)ps5|playstation ?5|prospero", text):
                 continue                          # la segunda búsqueda, solo lo que es de PS5
@@ -11695,7 +12718,8 @@ def rec_install(cid, update=False):
     repo = rec_repo(c)
     tag, assets = F.github_release(repo)
     if not tag:
-        return hit[1] if hit else ""
+        raise E.PipeError("%s no tiene ninguna versión publicada en su GitHub ahora mismo: github.com/%s/releases"
+                          % (c["name"], repo))
     REC_LATEST[repo] = (time.time(), tag)
     a = F.pick_asset(assets, c["asset"])
     if not a:
@@ -12043,6 +13067,9 @@ def ver_newer(new, cur, cid=""):
     if not new or not cur or new == cur:
         return False
     a, b = _ver_tuple(new), _ver_tuple(cur)
+    if a and b:                                      # 1.0 y 1.0.0 son la misma
+        n = max(len(a), len(b))
+        a, b = a + (0,) * (n - len(a)), b + (0,) * (n - len(b))
     if not a or not b or a == b:
         return new != cur and not (a and a == b)
     if a > b:
@@ -12120,7 +13147,7 @@ def _ftp_files(f, d):
         return None
 
 
-def emu_info(cid):
+def emu_info(cid):  # lo usa la ventana de «Instalar» y la de ajustes del emulador
     c = _emu_cat(cid)
     em = c["emu"]
 
@@ -12139,8 +13166,13 @@ def emu_info(cid):
             return [{"name": n, "size": v.get("size") if isinstance(v, dict) else None,
                      "dir": bool(isinstance(v, dict) and v.get("type") == "dir")} for n, v in lst]
         out["bios"] = (files_in(em["bios"]) or []) if em.get("bios") else []
+        if em.get("bios") == ".":                 # su carpeta es la de todo: solo cuentan los archivos de BIOS
+            out["bios"] = [x for x in out["bios"] if not x["dir"] and _ext(x["name"]) in (em.get("bios_ext") or [])]
         g = files_in(em.get("games"))
-        out["games"] = None if g is None else len([x for x in g if not x["dir"]]) + len([x for x in g if x["dir"]])
+        if g and em.get("bios") == em.get("games"):   # el firmware va en la misma carpeta que los juegos
+            g = [x for x in g if x["dir"] or _ext(x["name"]) not in (em.get("bios_ext") or [])]
+            out["bios"] = [x for x in out["bios"] if not x["dir"] and _ext(x["name"]) in (em.get("bios_ext") or [])]
+        out["games"] = None if g is None else len(g)
         for x in em.get("extra_dirs") or []:
             lst = files_in(x["dir"])
             out["extra"].append({"dir": x["dir"], "what": x["what"], "n": len(lst) if lst is not None else None})
@@ -12173,6 +13205,7 @@ def emu_info(cid):
                games_dir=em.get("games") or "", games_label=em.get("games_label") or "", exp=bool(c.get("exp")),
                needs=c.get("needs") or "", installed=bool(out["dirs"].get("app")), tid=c["tid"],
                saves=any(e["id"] == c["tid"] or c["tid"] in (e.get("also") or []) for e in EMU_SAVES),
+               exts=F.emu_formats(cid).get("games") or [], need=F.emu_formats(cid).get("need") or [],
                guide=em.get("guide") or [], ver=_emu_vers().get(cid) or "", latest=rec_latest(rec_repo(c)))
     return out
 
@@ -12417,33 +13450,425 @@ def emu_write(cid, path, text):
     return {"saved": path, "backup": path + ".bak"}
 
 
-def emu_put(cid, what, paths):
-    """Pone en la cola tus archivos del PC (BIOS, contenido, claves...) para la carpeta que toca del emulador."""
+def _emu_inside(paths):
+    """Lo que hay dentro de los comprimidos y carpetas elegidos (solo nombres): {ruta: [nombres] o None si no se puede ver}."""
+    exe, out = E.find_7z(cfg_snapshot().get("sevenzip_path")), {}
+    firsts = {}
+    for p in paths:
+        if os.path.isfile(p) and E.is_archive(os.path.basename(p)):
+            firsts.setdefault((os.path.dirname(p), E.set_key(os.path.basename(p))), {})[os.path.basename(p)] = p
+    for (d, _), orig in firsts.items():
+        names = list(orig)
+        first = E.first_volume(names) or names[0]
+        try:
+            ent = E.open_7z(exe, os.path.join(d, first), list(cfg_snapshot().get("passwords") or [])
+                            + E.password_guesses([first]))[0] if exe else None
+            got = [e["path"] for e in ent if not e["dir"]] if ent else None
+        except Exception:
+            got = None
+        for n in names:
+            out[orig[n]] = got
+    for p in paths:
+        if os.path.isdir(p):
+            got = []
+            for r, _, fs in os.walk(p):
+                got += [os.path.relpath(os.path.join(r, f), p) for f in fs]
+                if len(got) > 2000:
+                    break
+            out[p] = got
+    return out
+
+
+def _ext(n):
+    return os.path.splitext(n)[1].lower()
+
+
+def emu_check(cid, what, paths):
+    """Mira lo que has elegido antes de mandarlo: {"bad": [los que ese emulador no abre], "pack": cuántos se descomprimen
+    antes, "exts": [lo que abre]}. No bloquea nada: solo avisa."""
     c = _emu_cat(cid)
-    em = c["emu"]
-    sub = {"bios": em.get("bios"), "games": em.get("games")}.get(what)
-    if sub is None:
-        sub = next((x["dir"] for x in em.get("extra_dirs") or [] if x["dir"] == what), None)
-    if sub is None:
+    em, fm = c["emu"], F.emu_formats(cid)
+    exts = list(fm.get("games") or []) + list(fm.get("route") or {}) if what == "games" else \
+        list(em.get("bios_ext") or []) if what == "bios" else \
+        next((list(x.get("ext") or []) for x in em.get("extra_dirs") or [] if x["dir"] == what), [])
+    paths = [p for p in paths if p and os.path.exists(p)]
+    inside = {} if fm.get("arc") and what == "games" else _emu_inside(paths)
+    bad, pack = [], set()
+    for p in paths:
+        n = os.path.basename(p.rstrip("/\\"))
+        names = inside.get(p, [n])
+        if p in inside and os.path.isfile(p):
+            pack.add(E.set_key(n))
+        if names is None or not exts:            # con contraseña o sin formatos conocidos: no se opina
+            continue
+        if not any(_ext(x) in exts for x in names):
+            bad.append(n)
+    return {"bad": bad[:20], "pack": len(pack), "exts": exts, "n": len(paths)}
+
+
+def emu_put(cid, what, paths, quiet=False):
+    """Pone en la cola tus archivos del PC (BIOS, contenido, claves...) para la carpeta que toca del emulador. Si todavía se
+    está instalando, se quedan esperando y salen solos al terminar."""
+    c = _emu_cat(cid)
+    em, fm = c["emu"], F.emu_formats(cid)
+    subs = {"bios": em.get("bios"), "games": em.get("games")}
+    subs.update({x["dir"]: x["dir"] for x in em.get("extra_dirs") or []})
+    if subs.get(what) is None:
         raise E.PipeError("No sé dónde va eso")
     paths = [p for p in paths if p and os.path.exists(p)]
     if not paths:
         raise E.PipeError("No has elegido nada")
     d = E.Ftp(cfg_snapshot()).call(lambda f: emu_dirs(f, c))
-    if not d["base"]:
-        raise E.PipeError("%s no está instalado en la consola" % c["name"])
-    target = _emu_join(d["base"], sub)
-    E.Ftp(cfg_snapshot()).call(lambda f: _ftp_makedirs(f, target))
-    label = {"bios": "BIOS", "games": em.get("games_label") or "contenido"}.get(what, sub)
-    job = new_job(paths, "", target, title="%s: %s (%d)" % (c["name"], label, len(paths)), raw=True)
-    with WAKE:
-        JOBS.append(job)
-        WAKE.notify_all()
+    if not d["base"] or (not d["app"] and not quiet):
+        with LOCK:
+            j = next((j for j in JOBS if (j.get("rec_ver") or {}).get("id") == cid
+                      and j["status"] not in ("hecho", "cancelado")), None)
+            if j is not None:
+                w = j.setdefault("after_put", [])
+                w[:] = [x for x in w if not (x["what"] == what and x["paths"] == paths)]
+                w.append({"what": what, "paths": paths})
+        if j is not None:
+            save_jobs()
+            return {"waiting": True, "n": len(paths), "target": ""}
+        if not d["base"]:
+            raise E.PipeError("%s no está instalado en la consola" % c["name"])
+    groups = {}                                   # algunos traen varios sistemas: cada archivo, a su carpeta
+    route = (fm.get("route") or {}) if what == "games" else {}
+    inside = _emu_inside([p for p in paths if os.path.isfile(p)]) if route else {}     # un .7z va donde lo de dentro
+    for p in paths:
+        sub = next((route[_ext(x)] for x in inside.get(p) or [p] if _ext(x) in route), subs[what])
+        groups.setdefault(sub, []).append(p)
+    last = None
+    for sub, ps in groups.items():
+        target = _emu_join(d["base"], sub)
+        E.Ftp(cfg_snapshot()).call(lambda f, t=target: _ftp_makedirs(f, t))
+        label = {"bios": "BIOS", "games": em.get("games_label") or "contenido"}.get(what, sub)
+        job = new_job(ps, "", target, title="%s: %s (%d)" % (c["name"], label, len(ps)), raw=True)
+        job["emu"] = {"id": cid, "what": what}
+        if not (fm.get("arc") and what == "games") and any(os.path.isfile(p) and E.is_archive(os.path.basename(p)) for p in ps):
+            job["emu_unpack"] = True
+        with WAKE:
+            JOBS.append(job)
+            WAKE.notify_all()
+        last = {"id": job["id"], "target": target, "n": len(paths)}
     save_jobs()
-    return {"id": job["id"], "target": target}
+    return last
 
 
-def payload_send(pid=None, path=None, auto=False, force=False, confirm=False, mode="run"):
+def emu_carry(job, old):
+    """«Descargar de nuevo»: el trabajo nuevo sigue sabiendo de qué emulador es (si no, un .7z iría sin abrir) y qué
+    versión instala."""
+    for k in ("emu", "rec_ver", "learn_tid", "after_put", "exact_name"):
+        if old.get(k):
+            job[k] = old[k]
+    m = job.get("emu")
+    if m and not (F.emu_formats(m["id"]).get("arc") and m["what"] == "games") and \
+            any(E.is_archive(os.path.basename(x)) for x in job["lines"]):
+        job["emu_unpack"] = True
+
+
+def _emu_tmp_root():
+    return os.path.join(pc_temp_root(cfg_snapshot()), "emuladores")
+
+
+def emu_tmp_tidy():
+    """Borra del PC lo que se descomprimió para un emulador cuando ya no lo usa ningún trabajo."""
+    import shutil
+    root = _emu_tmp_root()
+    if not os.path.isdir(root):
+        return
+    with LOCK:
+        used = {j.get("emu_tmp") for j in JOBS if j["status"] != "hecho"}      # un cancelado se puede reintentar
+    for n in os.listdir(root):
+        if n not in used and re.fullmatch(r"[0-9a-f]{8}", n):          # solo las nuestras: llevan el número del trabajo
+            shutil.rmtree(os.path.join(root, n), ignore_errors=True)
+    try:
+        os.rmdir(root)
+    except OSError:
+        pass
+
+
+def emu_unpack(job, cfg, cancel):
+    """Los comprimidos se abren en el PC antes de mandarlos (el emulador no los abre) y se manda solo lo que sirve."""
+    cid, what = job["emu"]["id"], job["emu"]["what"]
+    fm, em = F.emu_formats(cid), _emu_cat(cid)["emu"]
+    want = (list(fm.get("games") or []) + list(fm.get("route") or {})) if what == "games" else \
+        list(em.get("bios_ext") or []) if what == "bios" else []
+    exe = E.find_7z(cfg.get("sevenzip_path"))
+    if not exe:
+        raise E.PipeError("Para descomprimir en el PC hace falta 7-Zip (gratis, 7-zip.org). Instálalo o pon la ruta de 7z.exe en "
+                          "Ajustes.")
+    work = os.path.join(_emu_tmp_root(), job["id"])
+    with LOCK:
+        job["emu_tmp"] = job["id"]
+        job.setdefault("orig_lines", list(job["lines"]))     # lo tuyo, no lo descomprimido (que luego se borra)
+    keep, sets, used = [], {}, set()
+    for p in job["lines"]:
+        n = os.path.basename(p)
+        if os.path.isfile(p) and E.is_archive(n):
+            sets.setdefault((os.path.dirname(p), E.set_key(n)), []).append(n)
+        else:
+            keep.append(p)
+            used.add(n.lower())
+    for k, ((d, key), names) in enumerate(sets.items()):
+        first = os.path.join(d, E.first_volume(names) or names[0])
+        base = os.path.basename(first)
+        setj(job, status="comprobando", phase="Descomprimiendo en el PC: %s" % base)
+        entries, pw = E.open_7z(exe, first, password_candidates(dict(job, sources=[{"name": base}]), cfg))
+        if entries is None:
+            raise E.PipeError("El comprimido tiene contraseña y ninguna lo abre. Escríbela en el trabajo o en Ajustes y pulsa "
+                              "Reintentar.")
+        out = os.path.join(work, str(k), E.safe_name(E.display_name(base)) or "juego")
+        os.makedirs(out, exist_ok=True)
+        total = sum(e["size"] for e in entries if not e["dir"])
+        free = shutil_free(out)
+        if free is not None and total + GiB > free:
+            raise E.PipeError("No cabe en el PC: descomprimido ocupa %s y hay %s libres en %s." % (human(total), human(free), work))
+        with tempfile.TemporaryFile() as errf:
+            proc = F.child_started(subprocess.Popen(E._7z_cmd(exe, "x", first, "-o" + out, password=pw), stdin=subprocess.DEVNULL,
+                                                    stdout=subprocess.DEVNULL, stderr=errf, creationflags=E._NOWIN))
+            while proc.poll() is None:
+                if cancel.is_set():
+                    proc.kill()
+                    proc.wait()
+                    raise E.Cancelled()
+                setj(job, phase="Descomprimiendo en el PC: %s%s" % (base, " %d%%" % min(99, _dir_size(out) * 100 // total) if total else ""))
+                time.sleep(0.5)
+            if proc.returncode != 0:
+                errf.seek(0)
+                raise E.PipeError(E.explain_7z(errf.read().decode("utf-8", "replace"))[1])
+        if fm.get("folder") and what == "games":
+            inn = os.listdir(out)
+            keep.append(os.path.join(out, inn[0]) if len(inn) == 1 and os.path.isdir(os.path.join(out, inn[0])) else out)
+            continue
+        files = [os.path.join(r, f) for r, _, fs in os.walk(out) for f in fs if not f.startswith(".")]
+        good = [p for p in files if _ext(p) not in F.EMU_JUNK]
+        if want and any(_ext(p) in want for p in good):
+            good = [p for p in good if _ext(p) in want]
+        if not good:
+            raise E.PipeError("Dentro de %s no hay nada que este emulador abra." % base)
+        ns = [os.path.basename(p).lower() for p in good]
+        if len(set(ns)) < len(ns) or used & set(ns):       # nombres repetidos (track01.bin…): cada uno en su carpeta
+            for p in files:
+                if p not in good:
+                    os.remove(p)
+            keep.append(out)
+        else:
+            keep += good
+            used |= set(ns)
+        jlog(job, "Descomprimido en el PC: %s (%d archivo(s))" % (base, len(good)))
+    with LOCK:
+        job["lines"] = keep
+        job.pop("emu_unpack", None)
+    save_jobs()
+
+
+def shutil_free(path):
+    import shutil
+    try:
+        return shutil.disk_usage(path).free
+    except OSError:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# La ventana de «Instalar»: comprobar la consola, instalar, poner lo que necesita y abrirlo, todo en el mismo sitio
+# ---------------------------------------------------------------------------
+
+def inst_after(job):
+    """Al terminar de instalarse, salen solos los archivos que elegiste mientras tanto."""
+    with LOCK:
+        wait = job.pop("after_put", None) or []
+        cid = (job.get("rec_ver") or {}).get("id")
+    save_jobs()
+    for w in wait:
+        try:
+            emu_put(cid, w["what"], w["paths"], quiet=True)
+        except Exception as e:
+            notify("err", "No pude mandar tus archivos a %s" % (job.get("title") or ""), str(e), {"tab": "Apps"})
+
+
+def _smp_state(cfg):
+    """True si ShadowMountPlus está en marcha, False si no, None si no se puede saber."""
+    if smp_info(fresh=True).get("on"):
+        return True
+    try:
+        pm = F.PayloadManager(cfg["ps5_ip"])
+        if pm.version():
+            names = [(x.get("name") or "").lower() for x in pm.processes()]
+            if any("shadowmount" in n for n in names):
+                return True
+            return None if smp_present(cfg) else False
+    except Exception:
+        pass
+    return None if smp_present(cfg) else False
+
+
+def inst_check(cid):
+    """Lo que hace falta para instalar algo: conexión, sitio y ShadowMountPlus. Cada cosa: ok True/False/None (no se sabe)."""
+    cfg = cfg_snapshot()
+    r = test_connection(cfg)
+    ftp, bf = r.get("ftp") == "ok", str(r.get("bf")).startswith("ok")
+    out = {"ftp": ftp, "bf": bf, "free": r.get("free_bytes"), "smp": _smp_state(cfg) if ftp else None, "size": None, "fw": _pls_fw()}
+    c = next((x for x in F.CATALOG if x["id"] == cid and x["kind"] == "app"), None)
+    if c:
+        try:
+            tag, assets = F.github_release(rec_repo(c))
+            a = F.pick_asset(assets, c["asset"]) or {}
+            out.update(tag=tag, size=a.get("size"))
+        except Exception:
+            pass
+    if out["size"] and out["free"] is not None:
+        # comprimido + descomprimido, más el margen de Ajustes
+        out["room"] = out["free"] - margin_bytes() > out["size"] * 3
+    return out
+
+
+def inst_state(cid, jid=""):
+    """Cómo va: el trabajo de la instalación, lo que espera a que termine y lo que se está mandando a su carpeta."""
+    with LOCK:
+        jobs = [j for j in JOBS if j["id"] == jid] or \
+            [j for j in reversed(JOBS) if cid and (j.get("rec_ver") or {}).get("id") == cid and j["status"] != "cancelado"][:1]
+        keys = ("id", "status", "phase", "sent", "total", "speed", "extract_pct", "error", "warning", "result", "title")
+        job = {k: jobs[0].get(k) for k in keys} if jobs else None
+        wait = {}
+        for x in (jobs[0].get("after_put") or []) if jobs else []:
+            wait[x["what"]] = wait.get(x["what"], 0) + len(x["paths"])
+        files = {}
+        for j in JOBS:
+            m = j.get("emu") or {}
+            if not cid or m.get("id") != cid or j["status"] == "cancelado":
+                continue
+            f = files.setdefault(m["what"], {"n": 0, "done": 0, "sent": 0, "total": 0, "error": "", "phase": "", "job": ""})
+            f["n"] += 1
+            f["done"] += j["status"] == "hecho"
+            if j["status"] != "hecho":
+                f["sent"] += max(0, j.get("sent") or 0)
+                f["total"] += max(0, j.get("total") or 0)
+                f["phase"] = f["phase"] or j.get("phase") or ""
+                if j["status"] == "error":
+                    f["error"], f["job"] = j.get("error") or "error", j["id"]
+    return {"job": job, "waiting": wait, "files": files}
+
+
+def console_webs():
+    """Las páginas web que hay abiertas ahora en la consola (cada payload o programa abre la suya en un puerto distinto).
+    La idea es de ps5-home (Eduruiz); aquí se miran desde el PC, sin cargar nada."""
+    cfg = cfg_snapshot()
+    host = E.clean_host(cfg.get("ps5_ip") or "")[0]
+    if not host:
+        return {"items": []}
+    ports = {p: n for p, n in F.CONSOLE_WEBS.items()}
+    ports.update({p["port"]: p["name"] for p in F.EXTRA_PAYLOADS if p.get("port")})
+    ports.pop(int(cfg.get("elf_port") or 9021), None)      # a los cargadores de ELF no se les manda nada
+
+    def look(it):
+        port, name = it
+        if not _port_open(host, port, 1.0):
+            return None
+        url = "http://%s:%d/" % (host, port)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "PS5Directo"})
+            with urllib.request.urlopen(req, timeout=4) as r:
+                if "html" not in (r.headers.get("Content-Type") or "html").lower():
+                    return None
+                m = re.search(r"(?is)<title[^>]*>(.*?)</title>", r.read(65536).decode("utf-8", "replace"))
+        except Exception:
+            return None                                    # contesta, pero no es una página (o pide otra cosa)
+        title = html_text(m.group(1))[:60] if m else ""
+        return {"port": port, "name": name or title or "Puerto %d" % port, "title": title, "url": url}
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        got = [x for x in pool.map(look, sorted(ports.items())) if x]
+    return {"items": got}
+
+
+def html_text(t):
+    import html
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", t or ""))).strip()
+
+
+EMU_MINE = {"t": 0.0, "d": [], "ip": ""}
+
+
+def emu_mine(force=False):
+    """«Mis emuladores»: los que tienes en la consola, con cuánto contenido hay en cada uno y si le falta algo."""
+    cfg = cfg_snapshot()
+    if not force and EMU_MINE["ip"] == cfg.get("ps5_ip") and time.time() - EMU_MINE["t"] < 60:
+        return {"items": EMU_MINE["d"]}
+    if not cfg.get("ps5_ip") or not _port_open(cfg["ps5_ip"], cfg.get("ftp_port") or 2121, 1.2):
+        return {"items": EMU_MINE["d"] if EMU_MINE["ip"] == cfg.get("ps5_ip") else [], "off": True}
+
+    def work(f):
+        have, out = rec_installed(f), []
+        for c in F.CATALOG:
+            if not c.get("emu") or c.get("group") != "emu" or not any(t in have for t in [c["tid"]] + list(c.get("also") or [])):
+                continue
+            d, em, fm = emu_dirs(f, c), c["emu"], F.emu_formats(c["id"])
+            if not d["base"]:
+                continue
+
+            def names(sub):
+                return [(n, v.get("type") == "dir") for n, v in _ftp_files(f, _emu_join(d["base"], sub)) or [] if n not in (".", "..")]
+            exts = set(fm.get("games") or []) - {".bin", ".sbi", ".sub", ".img", ".raw", ".mds"}
+            n = sum(1 for x, isdir in names(em.get("games"))
+                    if isdir or not fm.get("games") or _ext(x) in exts) if em.get("games") else None
+            miss = [w for w in fm.get("need") or [] if not
+                    [x for x, isdir in names(em["bios"] if w == "bios" else w)
+                     if not isdir and (w != "bios" or not em.get("bios_ext") or _ext(x) in em["bios_ext"])]]
+            out.append({"id": c["id"], "name": c["name"], "sys": c.get("sys") or "", "tid": c["tid"], "n": n, "miss": miss,
+                        "bios_what": em.get("bios_what") or "", **rec_art(c)})
+        return out
+    d = E.Ftp(cfg).call(work)
+    EMU_MINE.update(t=time.time(), d=d, ip=cfg.get("ps5_ip"))
+    return {"items": d}
+
+
+def emu_guess(paths):
+    """¿Lo que sueltas son juegos de una consola clásica? {"emus": [ids], "sys"} si todo vale para el mismo emulador."""
+    paths = [p for p in paths if p and os.path.exists(p)]
+    if not paths or len(paths) > 200:
+        return {"emus": []}
+    # .iso, .bin, .img… los usan muchos: solos no dicen nada, se mira la cabecera
+    vague = {".iso", ".bin", ".img", ".cue", ".chd", ".cso", ".zso", ".gz", ".mdf", ".mds", ".nrg", ".ccd", ".sub", ".m3u", ".raw", ".ecm", ".sbi"}
+    exts, systems = set(), set()
+    inside = _emu_inside([p for p in paths if os.path.isfile(p)])
+    for p in paths:
+        if os.path.isdir(p):
+            return {"emus": []}
+        if p in inside:
+            low = [x.replace("\\", "/").lower() for x in inside[p] or []]
+            if not low or any("sce_sys/" in x or x.endswith(("eboot.bin", ".pkg", ".ffpkg", ".exfat", ".elf")) for x in low):
+                return {"emus": []}
+            got = {_ext(x) for x in low} - set(F.EMU_JUNK)
+        else:
+            got = {_ext(p)}
+            if _ext(p) in (".iso", ".bin", ".img") and os.path.getsize(p) > 1024 * 1024:
+                systems.add(F.iso_system(p))
+        exts |= got
+    systems.discard("")
+    if not exts or len(systems) > 1 or exts & {".pkg", ".fpkg", ".elf"}:      # un .pkg suelto es casi siempre de la PS5
+        return {"emus": []}
+    sysn, out = next(iter(systems), ""), []
+    for c in F.CATALOG:
+        fm = F.EMU_FMT.get(c["id"])
+        if not fm or c.get("group") != "emu" or fm.get("arc") or not fm.get("games"):
+            continue
+        opens = set(fm["games"]) | set(fm.get("route") or {})
+        if exts <= opens and (not sysn or sysn in fm.get("sys") or []):
+            out.append(c["id"])
+    if exts <= vague and not sysn:                 # no se sabe de qué consola es: solo si es un formato de disco de juegos
+        if not exts & {".chd", ".cso", ".zso", ".cue", ".iso"}:
+            return {"emus": []}
+    return {"emus": out, "sys": sysn}
+
+
+def payload_send(pid=None, path=None, auto=False, force=False, confirm=False, mode="run", older=False):
+    if pid and any(p["id"] == pid for p in F.PAYLOADS):
+        return _one_at_a_time(pid, lambda: _payload_send(pid, path, auto, force, confirm, mode, older))
+    return _payload_send(pid, path, auto, force, confirm, mode, older)
+
+
+def _payload_send(pid=None, path=None, auto=False, force=False, confirm=False, mode="run", older=False):
     """Carga un payload en la consola: uno conocido (pid) o un .elf del PC (path). Con Payload Manager abierto se
     instala alli comprobado con SHA-256 y se carga; si no, va al cargador de ELF (9021). Una carga cuyo resultado no
     se sabe no se repite sola (force=True para hacerlo a mano)."""
@@ -12497,6 +13922,8 @@ def payload_send(pid=None, path=None, auto=False, force=False, confirm=False, mo
     if not pid:
         raise E.PipeError("No existe ese archivo")
     path, tag = F.fetch_payload(pid, DATA_DIR, log=print)
+    if older:                       # la última versión no arrancó: se prueba con la anterior que haya en este PC
+        path, tag = next((x for x in F.cached_payloads(pid, DATA_DIR) if x[1] != tag), (path, tag))
     name = next(p["name"] for p in F.PAYLOADS if p["id"] == pid)
     with open(path, "rb") as fh:
         data = fh.read(64 * 1024 * 1024)
@@ -12521,7 +13948,7 @@ def payload_send(pid=None, path=None, auto=False, force=False, confirm=False, mo
 LAN = {"srv": None, "port": None, "error": ""}
 LAN_HITS = []        # lo ultimo que ha pedido el movil: para saber si llega y si se corta
 LAN_DEVICES = {}     # ip -> {name, first, last, n}: moviles que han entrado con el codigo actual
-LAN_DENY = {"/api/archive/list", "/api/archived/reveal", "/api/emu/put", "/api/shots/send", "/api/cloud/install", "/api/cloud/add", "/api/cloud/manual", "/api/cloud/remove", "/api/trash/delete", "/api/col/reveal", "/api/forge/update", "/api/job/reveal", "/api/bk/restore", "/api/bk/open", "/api/report/open", "/api/col/set", "/api/col/libdir",
+LAN_DENY = {"/api/locate", "/api/archive/list", "/api/archived/reveal", "/api/emu/put", "/api/emu/check", "/api/emu/guess", "/api/shots/send", "/api/cloud/install", "/api/cloud/add", "/api/cloud/manual", "/api/cloud/remove", "/api/trash/delete", "/api/col/reveal", "/api/forge/update", "/api/job/reveal", "/api/bk/restore", "/api/bk/open", "/api/report/open", "/api/col/set", "/api/col/libdir",
             "/api/col/openlibdir", "/api/lan/firewall", "/api/lan/hits", "/api/update/zip", "/api/update/github", "/api/quit", "/api/pick", "/api/open_ext_folder", "/api/diag/open",
             "/api/fm/open_local", "/api/lan", "/api/forge/download", "/api/payload/file", "/api/fixperms",
             "/api/ext/openpage", "/api/ext/setup", "/api/ui/focus", "/api/youtube", "/api/bug/list",
@@ -12531,12 +13958,12 @@ LAN_DENY = {"/api/archive/list", "/api/archived/reveal", "/api/emu/put", "/api/s
 LAN_ALLOW = frozenset({
     "/api/add", "/api/alembic", "/api/bug/js", "/api/calibrate", "/api/calibrate/state", "/api/cleanup/delete",
     "/api/cleanup/scan", "/api/clear", "/api/clip/push", "/api/cloud/ls", "/api/cloud/send", "/api/cloud/state",
-    "/api/console/fix", "/api/console/status", "/api/crash/last", "/api/credits", "/api/diag", "/api/discover",
-    "/api/emu/info", "/api/emu/read", "/api/emu/write", "/api/ext/capture", "/api/ext/job", "/api/ext/pcmode",
+    "/api/console/fix", "/api/console/status", "/api/console/webs", "/api/crash/last", "/api/credits", "/api/diag", "/api/discover",
+    "/api/emu/info", "/api/emu/mine", "/api/inst/check", "/api/inst/state", "/api/emu/read", "/api/emu/write", "/api/ext/capture", "/api/ext/job", "/api/ext/pcmode",
     "/api/ext/send", "/api/ext/status", "/api/extra_payload", "/api/forge/info", "/api/forge/status",
     "/api/gh/notes", "/api/guard", "/api/health", "/api/history", "/api/history/clear", "/api/history/redo",
     "/api/inbox/take", "/api/library/cancel", "/api/library/scan", "/api/library/state", "/api/links/scan",
-    "/api/locate", "/api/md/tr", "/api/os/check", "/api/os/image", "/api/patches/index", "/api/patches/sync",
+    "/api/md/tr", "/api/os/check", "/api/os/image", "/api/patches/index", "/api/patches/sync",
     "/api/payload/list", "/api/payload/send", "/api/payload/data", "/api/pls/state", "/api/pcinfo", "/api/pcspace", "/api/pkg/install", "/api/pkg/state",
     "/api/places", "/api/played", "/api/pld/updates", "/api/ps5/power", "/api/ps5/wakeinfo", "/api/rec/install",
     "/api/rec/kinds", "/api/rec/list", "/api/rec/mine/add", "/api/rec/mine/del", "/api/rec/mine/search",
@@ -12657,6 +14084,11 @@ def _test_connection(cfg):
         out["ftp"] = "ok"
     except Exception as e:
         out["ftp"] = "error: %s" % e
+        # la consola contesta pero ahí no hay FTP: ¿lo tiene en otro puerto? (con Payload Manager abierto no se mira:
+        # él inicia ftpsrv en el de siempre)
+        if isinstance(e, ConnectionRefusedError) and any(_port_open(cfg["ps5_ip"], p, 1) for p in FTP_PORTS) \
+                and not F.PayloadManager(cfg["ps5_ip"]).version() and ftp_autoport(cfg):
+            out["ftp"] = "ok"
     bf = E.BFpilot(cfg)
     v = bf.alive()
     out["bf"] = ("ok (%s)" % v) if v else "no responde (cargalo desde Payload Manager)"
@@ -12683,11 +14115,25 @@ def _job_dirs():
     for j in jobs:
         title = j.get("title") or "trabajo"
         srcs = j.get("sources") or []
-        if srcs:
-            used["%s/incoming/%s" % (WORK_ROOT, E.safe_name(E.set_key(srcs[0]["name"])))] = title
-        used["%s/incoming/%s" % (WORK_ROOT, j["id"])] = title
-        used["%s/extract/%s" % (WORK_ROOT, j["id"])] = title
+        for root in {WORK_ROOT, work_root(j.get("dest"))}:
+            if srcs:
+                used["%s/incoming/%s" % (root, E.safe_name(E.set_key(srcs[0]["name"])))] = title
+            used["%s/incoming/%s" % (root, j["id"])] = title
+            used["%s/extract/%s" % (root, j["id"])] = title
+            used["%s/descargas/%s" % (root, j["id"])] = title
     return used
+
+
+def _cleanup_downloads(bf, root, add, items):
+    """Lo que bajó la consola («La PS5 lo baja sola») es tuyo, no un resto: sale en la lista, pero sin marcar."""
+    try:
+        sub = bf.listdir(root + "/descargas")
+    except Exception:
+        return
+    for x in sub:
+        half = re.fullmatch(r"[0-9a-f]{8}", x["name"])     # carpeta de un trabajo que no llegó a colocarse
+        add("%s/descargas/%s" % (root, x["name"]), ("Descarga de la consola a medias: " if half else "Bajado por la consola: ") + x["name"])
+        items[-1]["keep"] = not half
 
 
 def cleanup_scan():
@@ -12719,16 +14165,35 @@ def cleanup_scan():
             for x in sub:
                 add("%s/%s/%s" % (WORK_ROOT, n, x["name"]),
                     ("Partes enviadas: " if n == "incoming" else "Descompresion a medias: ") + x["name"])
-        elif n in ("versiones.json", "anadidos.json", "encender.json"):
-            continue                                   # datos de PS5 Directo compartidos entre equipos: no son restos
+        elif n == "descargas" and e.get("dir"):
+            _cleanup_downloads(bf, WORK_ROOT, add, items)
+        elif n in ("versiones.json", "anadidos.json", "encender.json", "papelera"):
+            continue        # datos compartidos entre equipos, y la papelera (tiene su propio menú): no son restos
+        elif n == "backports":
+            add("%s/%s" % (WORK_ROOT, n), "Backports apartados por si tu firmware los necesita")
+            items[-1]["keep"] = True
         elif n == ".pldtx":
             if PLS.s.journal():
                 continue                               # copias temporales de un cambio de payload a medias
             add("%s/%s" % (WORK_ROOT, n), "Copias temporales de payloads")
         else:
             add("%s/%s" % (WORK_ROOT, n), "Otro: " + n)
+    for root in EXT_WORK_ROOTS:                        # lo mismo en los discos externos
+        _cleanup_downloads(bf, root, add, items)
+        for n in ("incoming", "extract"):
+            try:
+                sub = bf.listdir("%s/%s" % (root, n))
+            except Exception:
+                continue
+            for x in sub:
+                add("%s/%s/%s" % (root, n, x["name"]),
+                    ("Partes enviadas: " if n == "incoming" else "Descompresion a medias: ") + x["name"])
     items.sort(key=lambda x: -x["size"])
     return items
+
+
+EXT_WORK_ROOTS = ["/mnt/%s/ps5directo" % d for d in ("ext0", "ext1", "usb0", "usb1", "usb2", "usb3")]
+WORK_ITEM_RX = re.compile(r"^(?:%s/|/mnt/(?:ext|usb)\d/ps5directo/(?:incoming|extract|descargas)/)[^/]" % re.escape(WORK_ROOT))
 
 
 def cleanup_delete(paths):
@@ -12739,7 +14204,7 @@ def cleanup_delete(paths):
     done = []
     for p in paths:
         p = posixpath.normpath(str(p))
-        if not p.startswith(WORK_ROOT + "/") or ".." in p:
+        if not WORK_ITEM_RX.match(p) or ".." in p:
             continue                                  # solo dentro de la carpeta de trabajo
         bf.delete(p)
         done.append(p)
@@ -12818,7 +14283,7 @@ def residue_scan():
         bf = fm_bf_opt()
         if bf is not None:
             for it in cleanup_scan():
-                add("ps5", it["path"], it["label"], it["size"],
+                add("ps5", it["path"], it["label"], it["size"], checked=not it.get("keep"),
                     in_use=("lo usa «%s» de la cola" % it["in_use"]) if it.get("in_use") else None)
         else:
             warn.append("BFpilot no responde: en la consola solo miro los archivos a medias, no la carpeta de trabajo.")
@@ -12859,7 +14324,7 @@ def residue_delete(ids):
                     shutil.rmtree(x["path"])
                 elif os.path.exists(x["path"]):
                     os.remove(x["path"])
-            elif x["path"].startswith(WORK_ROOT + "/"):
+            elif WORK_ITEM_RX.match(x["path"]):
                 cleanup_delete([x["path"]])
             elif bf is not None:
                 bf.delete(x["path"])
@@ -12972,17 +14437,18 @@ def _ff_probe(ff, src):
     return dur, hdr, int(h.group(1)) if h else 0, "Audio:" in txt
 
 
-def _ff_convert(ff, src, dst, dur, hdr, height, audio):
+def _ff_convert(ff, src, dst, dur, hdr, height, audio, best=False):
     import subprocess
     vf = []
-    if height > 1080:
+    if height > 1080 and not best:
         vf.append("scale=-2:1080")
     if hdr:
-        vf.append("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
+        # 203 nits = el blanco normal del HDR. Con «hable» y 100 salía apagado: los blancos se quedaban en gris
+        vf.append("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0:peak=5,"
                   "zscale=t=bt709:m=bt709:r=tv")
     vf.append("format=yuv420p")
     cmd = [ff, "-hide_banner", "-nostdin", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-vf", ",".join(vf),
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-color_primaries", "bt709",
+           "-c:v", "libx264", "-preset", "fast" if best else "veryfast", "-crf", "17" if best else "20", "-color_primaries", "bt709",
            "-color_trc", "bt709", "-colorspace", "bt709"]
     cmd += ["-c:a", "aac", "-b:a", "192k"] if audio else []
     cmd += ["-movflags", "+faststart", "-f", "mp4", "-progress", "pipe:1", "-nostats", dst]
@@ -13006,7 +14472,7 @@ def _ff_convert(ff, src, dst, dur, hdr, height, audio):
         raise E.PipeError("FFmpeg falló: " + (" ".join(err[-2:]) or "código %d" % rc))
 
 
-def media_convert(paths):
+def media_convert(paths, best=False):
     with LOCK:
         if CONV["busy"]:
             raise E.PipeError("Ya se está convirtiendo")
@@ -13038,7 +14504,7 @@ def media_convert(paths):
                         with LOCK:
                             CONV.update(phase="Convirtiendo a MP4 y quitando el HDR (tarda un poco más)")
                     tmp = os.path.join(out_dir, stem + ".convirtiendo.mp4")
-                    _ff_convert(ff, src, tmp, dur, hdr, height, audio)
+                    _ff_convert(ff, src, tmp, dur, hdr, height, audio, best)
                     os.replace(tmp, dst)
                     with LOCK:
                         CONV["done"].append(os.path.basename(dst))
@@ -13493,7 +14959,7 @@ def install_zip(data):
     """Instala una version nueva desde los bytes de un .zip. Devuelve la version instalada."""
     import io
     import zipfile
-    if busy():
+    if busy_any():
         raise E.PipeError("Hay trabajos en marcha: espera a que terminen o pausalos antes de actualizar")
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
@@ -13528,15 +14994,37 @@ def install_zip(data):
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             with open(cur, "rb") as fi, open(dst, "wb") as fo:
                 fo.write(fi.read())
-    for n, rel in files:
-        dst = os.path.join(HERE, *rel.split("/"))
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        tmp = dst + ".nuevo"
-        with open(tmp, "wb") as fo:
-            fo.write(z.read(n))
-        os.replace(tmp, dst)
-        if dst.endswith(".sh") and os.name != "nt":
-            os.chmod(dst, 0o755)
+    # primero se escribe todo al lado y luego se cambia de una vez: si falta sitio o algo no deja escribir, se queda la
+    # versión de antes entera (nunca mitad de una y mitad de otra)
+    dsts = [os.path.join(HERE, *rel.split("/")) for _, rel in files]
+    changed = []
+    try:
+        for (n, _), dst in zip(files, dsts):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst + ".nuevo", "wb") as fo:
+                fo.write(z.read(n))
+        for (_, rel), dst in zip(files, dsts):
+            had = os.path.isfile(dst)
+            os.replace(dst + ".nuevo", dst)
+            changed.append((dst, os.path.join(backup, *rel.split("/")) if had else None))
+            if dst.endswith(".sh") and os.name != "nt":
+                os.chmod(dst, 0o755)
+    except Exception as e:
+        import shutil
+        for dst, old in changed:
+            try:
+                if old:
+                    shutil.copyfile(old, dst)
+                else:
+                    os.remove(dst)
+            except OSError:
+                pass
+        for dst in dsts:
+            try:
+                os.remove(dst + ".nuevo")
+            except OSError:
+                pass
+        raise E.PipeError("No he podido instalar la versión nueva (%s): sigue la %s, sin cambios." % (e, VERSION))
     return new_ver
 
 
@@ -13584,6 +15072,9 @@ def github_latest(repo):
     zips.sort(key=lambda a: (0 if "without-python" in a.get("name", "").lower() else
                              2 if ("portable" in a.get("name", "").lower() or "-windows.zip" in a.get("name", "").lower())
                              else 1))
+    # el que publica la acción de GitHub, por su nombre exacto: otro .zip que se cuele en la release no cuenta
+    own = "ps5directo-%s-windows.zip" % (j.get("tag_name") or "").lstrip("vV").lower()
+    zips.sort(key=lambda a: a.get("name", "").lower() != own)
     if zips:
         url = zips[0].get("browser_download_url")
     url = url or j.get("zipball_url")
@@ -13725,6 +15216,55 @@ class Handler(BaseHTTPRequestHandler):
         self._t0 = time.time()
         return super().parse_request()
 
+    def _send_file(self, fp, ctype, name=""):
+        """Un archivo del PC, entero o el trozo que pida el navegador."""
+        with open(fp, "rb") as fh:
+            def read(off, n):
+                fh.seek(off)
+                return fh.read(n)
+            self._send_ranged(os.path.getsize(fp), ctype, read, name)
+
+    def _send_ranged(self, size, ctype, read, name=""):
+        """Con «Range»: es lo que hace falta para adelantar un vídeo, y para que el iPhone lo reproduzca."""
+        start, end, part = 0, size - 1, False
+        m = re.match(r"bytes=(\d*)-(\d*)$", (self.headers.get("Range") or "").strip())
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = min(end, int(m.group(2))) if m.group(2) else end
+            else:
+                start = max(0, size - int(m.group(2)))
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % size)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            part = True
+        self.send_response(206 if part else 200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        if part:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        if name:
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''%s" % urllib.parse.quote(name))
+        self.end_headers()
+        try:
+            while start <= end:
+                data = read(start, min(1024 * 1024, end - start + 1))
+                if not data:
+                    break
+                self.wfile.write(data)
+                start += len(data)
+        except ConnectionError:
+            pass                                  # el navegador ya no lo quiere (ha cerrado o adelantado el vídeo)
+        except Exception as e:
+            print("Vídeo de la consola: %s" % conn_error_text(e))
+        if start <= end:
+            self.close_connection = True
+
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
         if isinstance(body, (dict, list)):
             body = json.dumps(_clean_errors(body), ensure_ascii=False).encode("utf-8")
@@ -13826,40 +15366,31 @@ class Handler(BaseHTTPRequestHandler):
             if not token_ok((q.get("t") or [""])[0]):
                 return self._send(403, {"ok": False})
             try:
-                fp, ctype = media_cached((q.get("p") or [""])[0], preview=bool((q.get("v") or [""])[0]))
+                path = fm_clean((q.get("p") or [""])[0])
+                ctype = MEDIA_TYPES.get(posixpath.splitext(path)[1].lower(), "")
+                name = posixpath.basename(path) if (q.get("dl") or [""])[0] else ""
+                if ctype.startswith("video") and path.startswith(MEDIA_ROOT + "/") and not name:
+                    size, read = media_stream(path)
+                    if read:
+                        return self._send_ranged(size, ctype, read)
+                fp, ctype = media_cached(path, preview=bool((q.get("v") or [""])[0]))
             except Exception as e:
-                return self._send(404, {"ok": False, "error": str(e)})
-            size = os.path.getsize(fp)
-            self.send_response(200)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(size))
-            self.send_header("Cache-Control", "private, max-age=86400")
-            if (q.get("dl") or [""])[0]:
-                orig = posixpath.basename((q.get("p") or [""])[0]) or os.path.basename(fp)
-                if ctype == "image/jpeg" and not orig.lower().endswith((".jpg", ".jpeg")):
-                    orig = os.path.splitext(orig)[0] + ".jpg"
-                self.send_header("Content-Disposition", "attachment; filename*=UTF-8''%s" % urllib.parse.quote(orig))
-            self.end_headers()
-            with open(fp, "rb") as fh:
-                shutil_copy = __import__("shutil").copyfileobj
-                shutil_copy(fh, self.wfile, 1024 * 1024)
-            return
+                return self._send(404, {"ok": False, "error": conn_error_text(e)})
+            if name and ctype == "image/jpeg" and not name.lower().endswith((".jpg", ".jpeg")):
+                name = os.path.splitext(name)[0] + ".jpg"
+            return self._send_file(fp, ctype, name)
         if self.path.startswith("/api/media/mp4?"):
-            # el MP4 ya convertido de un clip (para guardarlo en el movil)
+            # el MP4 ya convertido de un clip (para verlo o guardarlo en el movil)
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             if not token_ok((q.get("t") or [""])[0]):
                 return self._send(403, {"ok": False})
-            fp = media_mp4_path((q.get("p") or [""])[0])
+            try:
+                fp = media_mp4_path((q.get("p") or [""])[0])
+            except E.PipeError:
+                fp = None
             if not fp or not os.path.isfile(fp):
                 return self._send(404, {"ok": False})
-            self.send_response(200)
-            self.send_header("Content-Type", "video/mp4")
-            self.send_header("Content-Length", str(os.path.getsize(fp)))
-            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''%s" % urllib.parse.quote(os.path.basename(fp)))
-            self.end_headers()
-            with open(fp, "rb") as fh:
-                __import__("shutil").copyfileobj(fh, self.wfile, 1024 * 1024)
-            return
+            return self._send_file(fp, "video/mp4", os.path.basename(fp) if (q.get("dl") or [""])[0] else "")
         if self.path.startswith("/api/report/file?"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             if not token_ok((q.get("t") or [""])[0]):
@@ -14111,8 +15642,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._auth():
             return
         b = self._body()
-        p = self.path
+        p = self.path.split("?", 1)[0]
         if self.lan:
+            b["_lan"] = True
             if p in LAN_DENY or not (p in LAN_ALLOW or p.startswith(LAN_ALLOW_PREFIX)):
                 return self._send(403, {"ok": False, "error": "Eso solo se puede hacer desde el PC"})
             if p == "/api/settings":
@@ -14264,7 +15796,8 @@ class Handler(BaseHTTPRequestHandler):
             except E.PipeError as e:
                 return self._send(200, {"ok": False, "error": str(e)})
             except Exception as e:
-                traceback.print_exc()
+                if not isinstance(e, E.ConsoleDown):
+                    traceback.print_exc()
                 return self._send(200, {"ok": False, "error": conn_error_text(e)})
         if p == "/api/fixperms":
             try:
@@ -14304,6 +15837,8 @@ class Handler(BaseHTTPRequestHandler):
                 if warn:
                     r["net_warn"] = warn
                     notify("warn", "El PC y la PS5 están en redes distintas", warn, key="net:" + warn[:60])
+            if r.get("ftp") == "ok" or str(r.get("bf")).startswith("ok"):
+                threading.Thread(target=fw_detect, daemon=True).start()
             return self._send(200, {"ok": True, **r})
         if p == "/api/add":
             lines = add_lines(b.get("lines", ""))
@@ -14441,17 +15976,24 @@ class Handler(BaseHTTPRequestHandler):
                     if job["status"] in ("hecho", "error", "cancelado", "pausado"):
                         JOBS.remove(job)
                         torrent_forget(job)
+                        dm_forget(job)
+                        if job.get("emu_tmp"):
+                            threading.Thread(target=emu_tmp_tidy, daemon=True).start()
                 elif action == "restart":
                     # "Descargar de nuevo": como si se volviera a pegar el enlace (trabajo nuevo, desde cero)
                     if job["status"] in ("hecho", "error", "cancelado"):
                         torrent_forget(job)
+                        dm_forget(job)
                         nj = new_job(list(job.get("orig_lines") or job.get("lines") or []), job.get("password") or "", job["dest"],
                                      where=job.get("where"), raw=job.get("raw"), fmt=job.get("fmt"),
                                      comp=job.get("comp"), pcdir=job.get("pcdir") or "",
                                      keep_steps=job.get("keep_steps") or "")
                         nj["direct_pkg"] = job.get("direct_pkg", False)
                         nj["fmt_set"] = job.get("fmt_set", False)
+                        if job.get("alembic"):
+                            nj["alembic"] = job["alembic"]
                         nj["title"] = job.get("title") or ""
+                        emu_carry(nj, job)
                         JOBS[JOBS.index(job)] = nj
                         WAKE.notify_all()
                 elif action in ("up", "down"):
@@ -14472,6 +16014,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 JOBS[:] = [j for j in JOBS if j["status"] not in ("hecho", "cancelado")]
             save_jobs()
+            threading.Thread(target=emu_tmp_tidy, daemon=True).start()
             return self._send(200, {"ok": True})
         if p == "/api/quit":
             self._send(200, {"ok": True})
@@ -14753,7 +16296,9 @@ def pld_combo(items, procs):
         out.append({"level": "bad", "text": "Hay varios HEN cargados a la vez (%s): usa solo uno." % ", ".join(hens)})
     if eta_run and re.search(r"(?i)kstuff", " ".join(run)):
         out.append({"level": "warn", "text": "etaHEN ya trae su propio kstuff y tienes otro cargado: sobra uno."})
-    n_run = len([n for n in run if not re.search(r"(?i)payload.?manager|pldmgr|elfldr", n)])
+    # Payload Manager da TODOS los procesos de la consola (los del sistema también) y marca los payloads con is_daemon
+    n_run = len([p for p in procs or [] if p.get("is_daemon", str(p.get("name") or "").lower().endswith(".elf")) and
+                 not re.search(r"(?i)payload.?manager|pldmgr|elfldr", p.get("name") or "")])
     if n_run >= 9:
         out.append({"level": "warn", "text": "Tienes %d payloads cargados. Cada uno ocupa memoria que los títulos necesitan: si alguno se "
                     "cierra, prueba quitando los que no uses." % n_run})
@@ -14868,6 +16413,15 @@ def pld_update(slot, confirm=False):
     return dict(st, done=it["name"], version=it["new"])
 
 
+def _pld_pick_elf(elfs, stem):
+    """El .elf de la release que toca en una PS5: nunca el de PS4 habiendo otro (ftpsrv publica ftpsrv-ps4.elf y
+    ftpsrv-ps5.elf) ni el instalador del icono (ftpsrv-ps5-install.elf) habiendo el programa."""
+    def key(a):
+        n = a["name"].lower()
+        return ("ps4" in n and "ps5" not in n, "install" in n, stem not in n, "ps5" not in n, len(n))
+    return min(elfs, key=key)
+
+
 def pld_github_install(it, confirm=False):
     """La versión nueva de GitHub, puesta en Payload Manager sin que tengas que bajar nada: se baja su .elf, se
     sube a Payload Manager con su versión en el nombre y, si el antiguo se cargaba solo al arrancar, el nuevo
@@ -14893,8 +16447,7 @@ def pld_github_install(it, confirm=False):
     if not elfs:
         raise E.PipeError("Esa versión no trae un .elf para cargar: mira su página de GitHub")
     stem = re.sub(r"(?i)[-_ ]?v?\d[\w.]*\.elf$|\.elf$", "", it.get("file") or it["name"]).lower()
-    elfs.sort(key=lambda a: (stem not in a["name"].lower(), len(a["name"])))
-    a = elfs[0]
+    a = _pld_pick_elf(elfs, stem)
     with urllib.request.urlopen(urllib.request.Request(a["browser_download_url"], headers=F._ua()), timeout=120) as r:
         data = r.read(64 * 1024 * 1024)
     F.verify_asset(rel.get("assets") or [], a, data)
@@ -15298,7 +16851,13 @@ def setup_plan():
         except Exception:
             pass
     run_fam = {(PS.family_of(n) or {}).get("family") for n in running} - {None}
-    other_k = sorted(f for f in run_fam if f in ("kstuff", "kstuff-dr", "etahen", "titancore"))
+    if not pm_up and ip:
+        # sin Payload Manager no se ve la lista de procesos, pero etaHEN (que ya trae su kstuff) se delata por su FTP
+        if _port_open(ip, 1337, 1.2):
+            run_fam.add("etahen")
+        if E.BFpilot(cfg).alive():
+            run_fam.add(SETUP_FAMILY["bfpilot"])
+    other_k = sorted(f for f in run_fam if f in ("kstuff", "kstuff-dr", "kstuff-ng", "kstuff-14xx", "etahen", "titancore"))
     items = []
     for pid in SETUP_ORDER:
         p = _setup_payload(pid)
@@ -15310,7 +16869,9 @@ def setup_plan():
         if pid == "kstufflite":
             row["risky"] = True
             if fw and _fw_ge(fw, "13.61"):
-                row.update(on=False, note="Tu firmware (%s) es más nuevo que el último que soporta (13.60)." % fw)
+                row.update(on=False, note="Tu firmware (%s) es más nuevo que el último que soporta (13.60). Para 14.00 a 14.42 "
+                                          "está kstuff-ng, con su archivo kstuff-14xx.elf (guía en Descubrir › Mejorar tus "
+                                          "títulos)." % fw)
             elif other_k:
                 row.update(on=False, note="Ya hay otro parche del sistema en marcha (%s): no se mezclan. "
                                           "Reinicia la consola sin él si quieres este." % ", ".join(other_k))
@@ -15318,6 +16879,8 @@ def setup_plan():
                 row.update(on=False, note="Kraken Mount está en marcha y no convive con ShadowMountPlus.")
             elif not fw:
                 row["note"] = "No sé tu firmware: ponlo en Ajustes para comprobar que le vale (hasta 13.60)."
+        if pid == "shadowmountplus" and fw and _fw_ge(fw, "14.00"):
+            row["note"] = "En 14.xx hace falta ShadowMountPlus 1.7 beta 13 o posterior."
         if pid == "shadowmountplus" and "krakenmount" in run_fam:
             row.update(on=False, note="Kraken Mount está en marcha y no convive con ShadowMountPlus.")
         items.append(row)
@@ -15360,6 +16923,8 @@ def _setup_worker(ids, auto):
         except Exception:
             running = []
         run_fam = {(PS.family_of(n) or {}).get("family") for n in running} - {None}
+        if not use_pm and E.BFpilot(cfg).alive():
+            run_fam.add(SETUP_FAMILY["bfpilot"])
         slots, prev_fam = {}, None
         for pid in ids:
             p = _setup_payload(pid)
@@ -15430,7 +16995,7 @@ def _setup_autoload(pm, ids, slots, fw):
     fams = {SETUP_FAMILY[i] for i in ids if slots.get(i)}
     # no se mezclan: con kstuff-lite fuera los otros kstuff; con ShadowMountPlus fuera Kraken Mount
     if "kstuff-lite" in fams:
-        fams |= {"kstuff", "kstuff-dr"}
+        fams |= {"kstuff", "kstuff-dr", "kstuff-ng", "kstuff-14xx"}
     if "shadowmountplus" in fams:
         fams.add("krakenmount")
     keep = [e for e in cur if e["delay"] is not None or
@@ -15474,7 +17039,8 @@ def setup_api(p, b):
 # ---------------------------------------------------------------------------
 def _nd_read(f, path, limit=512 * 1024):
     try:
-        return PS.ftp_read_all(f, path, limit).decode("utf-8", "replace")
+        raw = PS.ftp_read_all(f, path, limit)            # None si no existe
+        return raw.decode("utf-8", "replace") if raw is not None else None
     except Exception as e:
         if PS.is_missing(e):
             return None
@@ -15597,20 +17163,51 @@ def _ftp_text(f, path, n=64 * 1024):
         return None
 
 
+def _fw_of_ftp(f):
+    for p in FW_VERSION_FILES:
+        m = re.search(r"\d{1,2}\.\d{2}(?:\.\d+)?", _ftp_text(f, p, 4096) or "")
+        if m:
+            return m.group(0)
+    return ""
+
+
+FW_T = [0.0]
+
+
+def fw_detect(force=False):
+    """Si no has puesto tu firmware, se lo pregunta a la consola: sus archivos (FTP) o los programas que lo dicen
+    (PS5 Download Manager, ps5-exporter). Nunca cambia el que hayas puesto tú."""
+    cfg = cfg_snapshot()
+    if (cfg.get("console_fw") or "").strip() or not cfg.get("ps5_ip") or (not force and time.time() - FW_T[0] < 60):
+        return ""
+    FW_T[0] = time.time()
+
+    for ask in (lambda: E.Ftp(cfg).call(_fw_of_ftp), lambda: F.Ps5Dm(cfg["ps5_ip"], 3).state().get("firmware"),
+                lambda: F.exporter_summary(F.exporter_metrics(cfg["ps5_ip"], 3)).get("firmware")):
+        try:
+            m = re.match(r"\s*(\d{1,2}\.\d{2})", str(ask() or ""))
+        except Exception:
+            continue
+        if m and 1 <= float(m.group(1)) < 30:
+            with LOCK:
+                if (SETTINGS.get("console_fw") or "").strip():
+                    return ""
+                SETTINGS["console_fw"] = m.group(1)
+            save_settings()
+            notify("ok", "Firmware de tu PS5: %s" % m.group(1),
+                   "Lo he leído de la consola para avisarte de lo que no arrancará. Si no es el tuyo, cámbialo en Ajustes.",
+                   key="fw-auto")
+            return m.group(1)
+    return ""
+
+
 def guard_check(remove=None):
     """Mira la version del sistema y si hay una actualizacion descargada esperando. remove=True la borra."""
     cfg = cfg_snapshot()
     out = {}
 
     def work(f):
-        fw = ""
-        for p in FW_VERSION_FILES:
-            t = _ftp_text(f, p, 4096)
-            m = re.search(r"\d{1,2}\.\d{2}(?:\.\d+)?", t or "")
-            if m:
-                fw = m.group(0)
-                break
-        out["fw"] = fw
+        out["fw"] = _fw_of_ftp(f)
         pend = None
         try:
             for n, v in E.ftp_listdir(f, UPDATE_DIR):
@@ -15730,17 +17327,19 @@ def guard_hosts(block):
         if not path:
             raise E.PipeError("No encuentro el archivo hosts de la consola.")
         bak = path + ".ps5directo.bak"
-        cur = _ftp_text(f, path) or ""
+        cur = _ftp_text(f, path, 4 * 1024 * 1024)
+        if cur is None:
+            raise E.PipeError("No he podido leer entero %s: no cambio nada. Prueba otra vez." % path)
         if block:
             if all(h in cur for h in UPDATE_HOSTS):
                 res["already"] = True
                 return
-            if _ftp_text(f, bak) is None:
+            if _ftp_text(f, bak, 4 * 1024 * 1024) is None:
                 f.storbinary("STOR " + bak, io.BytesIO(cur.encode("utf-8")))
             add = "".join("127.0.0.1   %s\n" % h for h in UPDATE_HOSTS if h not in cur)
             new = cur + ("" if cur.endswith("\n") or not cur else "\n") + add
         else:
-            old = _ftp_text(f, bak)
+            old = _ftp_text(f, bak, 4 * 1024 * 1024)
             new = old if old is not None else "".join(ln + "\n" for ln in cur.splitlines()
                                                        if not any(h in ln for h in UPDATE_HOSTS))
         try:
@@ -15748,7 +17347,7 @@ def guard_hosts(block):
         except ftplib.all_errors as e:
             raise E.PipeError("La consola no deja escribir %s (%s). Hace falta kstuff o etaHEN con el sistema de "
                               "archivos completo; si no, usa la opción del DNS." % (path, e))
-        now = _ftp_text(f, path) or ""
+        now = _ftp_text(f, path, 4 * 1024 * 1024) or ""
         ok = all(h in now for h in UPDATE_HOSTS) if block else not any(h in now for h in UPDATE_HOSTS)
         if not ok:
             raise E.PipeError("El cambio en %s no se ha quedado guardado (la consola lo tiene en solo lectura). "
@@ -16091,6 +17690,35 @@ RECOMP = {"t": 0, "items": [], "error": "", "updated": ""}
 RECOMP_FILE = os.path.join(DATA_DIR, "novedades_scene.json")
 
 
+# De qué consola es cada port. RecompStore 4.0 lo dice en «console»; si falta, se saca de lo que pide («Xbox 360 disc
+# image», «Z64»…) o de su resumen. Solo si está claro: en la duda, nada.
+CONSOLES = {"n64", "x360", "xbox", "xone", "xseries", "ps1", "ps2", "ps3", "ps4", "psp", "vita", "gc", "wii", "wiiu", "switch",
+            "switch2", "3ds", "ds", "gba", "gb", "gbc", "snes", "nes", "vb", "genesis", "s32x", "saturn", "dc", "gg", "pce",
+            "atari2600", "arcade", "amiga", "cdi", "pc", "mobile"}
+CONSOLE_RX = [(k, re.compile(rx, re.I)) for k, rx in (
+    ("x360", r"\bxbox ?360\b|\bx360\b"), ("xone", r"\bxbox one\b"), ("xseries", r"\bxbox series\b"),
+    ("xbox", r"\bxbox\b(?! ?(?:360|one|series|live))"),
+    ("n64", r"\bn64\b|\bnintendo 64\b|\.z64\b"), ("gc", r"\bgame ?cube\b"), ("wiiu", r"\bwii ?u\b"), ("wii", r"\bwii\b(?! ?u\b)"),
+    ("switch2", r"\bswitch 2\b"), ("switch", r"\b(?:nintendo switch|your own switch)\b(?! ?2)"), ("3ds", r"\b3ds\b"),
+    ("ds", r"\bnintendo ds\b|\bnds\b"), ("gba", r"\bgba\b|\bgame ?boy advance\b"), ("gbc", r"\bgbc\b|\bgame ?boy colou?r\b"),
+    ("gb", r"\bgame ?boy\b(?! ?(?:advance|colou?r))"), ("snes", r"\bsnes\b|\bsuper nintendo\b"), ("nes", r"\bnes\b"),
+    ("ps1", r"\bps1\b|\bpsx\b|\bplaystation 1\b"), ("ps2", r"\bps2\b|\bplaystation 2\b"), ("ps3", r"\bps3\b|\bplaystation 3\b"),
+    ("psp", r"\bpsp\b"), ("vita", r"\b(?:ps ?)?vita\b"),
+    ("genesis", r"\b(?:sega )?genesis\b|\bmega ?drive\b"), ("saturn", r"\bsega saturn\b"), ("dc", r"\bdreamcast\b"),
+    ("arcade", r"\bmame\b"), ("mobile", r"\bapk\b"), ("pc", r"\bpc (?:install|version|copy)\b"))]
+
+
+def _console_of(x):
+    """El id de la consola original de un port (los de RecompStore), o «»."""
+    if x.get("cat") != "games":
+        return ""
+    for k in ("needs", "blurb"):
+        hit = sorted((m.start(), c) for c, rx in CONSOLE_RX for m in [rx.search(str(x.get(k) or ""))] if m)
+        if hit:
+            return hit[0][1]                         # la primera que nombra es la del port
+    return ""
+
+
 def _recomp_item(x, soon):
     src = x.get("source") if isinstance(x.get("source"), dict) else {}
     repo = str(src.get("repo") or x.get("repo") or "")   # catalogo de RecompStore: "repo" va suelto
@@ -16134,6 +17762,7 @@ def _recomp_item(x, soon):
             "icon": url(x.get("icon")), "hero": url(x.get("hero") or x.get("banner")), "tags": [str(t)[:30] for t in tags][:8],
             "requires": req, "soon": soon, "news": str(x.get("news") or "")[:600],
             "shots": [u for u in (url(v) for v in shots) if u][:8], "video": vid, "pop": pop,
+            "cover": url(x.get("cover")), "console": x["console"] if x.get("console") in CONSOLES else "",
             "added": str(x.get("added") or x.get("addedAt") or x.get("createdAt") or x.get("created") or x.get("dateAdded")
                          or x.get("firstReleased") or x.get("published") or "")[:25]}
 
@@ -16205,8 +17834,6 @@ def featured():
     return FEAT["d"]
 
 
-SCENE_SKIP_RX = re.compile(r"(?i)playden|art.?swap|psgfx|steamgrid|romm|nuvio|stremio|smarttube|trophy|savegam|"
-                           r"save.?(manager|edit)|cheat|dump(er)?s?\b|piracy|pirat|warez|crack|keygen|psbox|fan.?control|overdrive|orbit.?store|game.?store|dlc.?unlock|fake.?licen|cooling.?system|fan.?(control|speed|curve)|save.?mgr|ps5.?save\b|ps5.?library|free.?(ps5.?)?games|gta.?(6|vi)\b")
 CAT_URL = os.environ.get("PS5D_CATALOGO") or "https://raw.githubusercontent.com/jstrdev/ps5directo/main/catalogo.json"
 CAT = {"t": 0.0, "tr": {}}
 
@@ -16304,10 +17931,13 @@ def _escena_read(local=False):
                     "tag": str(x.get("tag") or "")[:40], "pre": bool(x.get("pre")), "date": str(x.get("date") or "")[:25],
                     "notes": str(x.get("notes") or "")[:400], "desc": str(x.get("desc") or "")[:300],
                     "stars": int(x.get("stars") or 0) if str(x.get("stars") or "0").isdigit() else 0,
-                    "url": u if u.startswith("https://github.com/") else "https://github.com/" + x["repo"]})
+                    "url": u if u.startswith("https://github.com/") else "https://github.com/" + x["repo"],
+                    # src = solo da el código (se construye con tu copia); first = cuándo lo vio el robot; img = su portada
+                    "src": bool(x.get("src")), "first": str(x.get("first") or "")[:25],
+                    "img": str(x.get("img") or "")[:400] if str(x.get("img") or "").startswith("https://") else ""})
     hot = []
     for h in ((j or {}).get("hot") or []) if isinstance(j, dict) else []:
-        if isinstance(h, dict) and re.match(r"^[\w.-]+/[\w.-]+$", str(h.get("repo") or "")) and not SCENE_SKIP_RX.search(
+        if isinstance(h, dict) and re.match(r"^[\w.-]+/[\w.-]+$", str(h.get("repo") or "")) and not F.scene_skip(
                 str(h.get("repo")) + " " + str(h.get("name") or "")):
             u = str(h.get("url") or "")
             hot.append({"repo": h["repo"], "cid": str(h.get("cid") or "")[:40], "kind": "new" if h.get("kind") == "new" else "update",
@@ -16324,7 +17954,7 @@ def _escena_read(local=False):
             if isinstance(k, str) and isinstance(v, list) and len(v) == 2:
                 rel[k.lower()[:120]] = [str(v[0])[:40], str(v[1])[:25]]
     if j is not None:
-        ESC.update(t=time.time(), d=out[:80], upd=str((j or {}).get("updated") or "")[:30], hot=hot[:3], pop=pop, rel=rel)
+        ESC.update(t=time.time(), d=out[:120], upd=str((j or {}).get("updated") or "")[:30], hot=hot[:3], pop=pop, rel=rel)
     else:
         ESC["t"] = time.time() - 3000           # sin red: se reintenta en 10 minutos
     return ESC["d"]
@@ -16340,7 +17970,7 @@ def recomp_fetch(force=False):
                 with open(RECOMP_FILE, encoding="utf-8") as fh:
                     d = json.load(fh)
                 if isinstance(d.get("items"), list) and d["items"]:
-                    RECOMP.update(items=d["items"], updated=str(d.get("updated") or ""), t=float(d.get("t") or 0),
+                    RECOMP.update(items=d["items"], updated=str(d.get("updated") or ""), t=float(d.get("t") or 0) if d.get("v") == VERSION else 1,
                                   ok_t=float(d.get("t") or 0))
                     for it in RECOMP["items"]:
                         it["new"] = it.get("id") in set(d.get("unseen") or [])
@@ -16382,6 +18012,8 @@ def _recomp_items_now():
             for x in j.get(key) or []:
                 if not isinstance(x, dict) or x.get("beta") or x.get("testing") or not (x.get("name") or x.get("id")):
                     continue
+                if key not in known and not any(x.get(k) for k in ("source", "repo", "version", "category")):
+                    continue                          # colecciones, desarrolladores, destacados…: no son programas
                 plat = x.get("platform") or x.get("platforms") or ""
                 plat = " ".join(plat) if isinstance(plat, list) else str(plat)
                 if plat and "ps5" not in plat.lower():
@@ -16450,8 +18082,9 @@ def _recomp_fetch_now():
         unseen = [it["id"] for it in items if it["new"]]
         try:
             with open(RECOMP_FILE, "w", encoding="utf-8") as fh:
-                json.dump({"known": [it["id"] for it in items], "unseen": unseen, "seen_at2": seen_at,
-                           "items": items, "updated": str(j.get("updated") or "")[:30], "t": time.time()}, fh)
+                # «known» no olvida: si un día falla una de las dos fuentes, lo suyo no vuelve luego como nuevo
+                json.dump({"known": sorted(known | {it["id"] for it in items}), "unseen": unseen, "seen_at2": seen_at,
+                           "items": items, "updated": str(j.get("updated") or "")[:30], "t": time.time(), "v": VERSION}, fh)
         except OSError:
             pass
         with LOCK:
@@ -16642,8 +18275,7 @@ def pro_merge(items, pro):
                 if rec.get("version"):
                     mine["version"] = str(rec["version"])[:30]
             continue
-        if not repo or SCENE_SKIP_RX.search(" ".join(str(rec.get(k) or "") for k in
-                                                     ("name", "description", "source_repo", "category"))):
+        if not repo or F.scene_skip("%s %s" % (rec.get("name") or "", repo), rec.get("description")):
             continue
         it = _pro_item(rec)
         it["pro"] = _pro_meta(rec)
@@ -16662,7 +18294,9 @@ def _cv_tuple(v):
 
 
 def recomp_decorate(items):
-    """Con la Biblioteca: qué versión tienes de cada cosa y si hay una más nueva (por contentVersion, lo exacto)."""
+    """Con la Biblioteca: qué versión tienes de cada cosa y si hay una más nueva (por contentVersion, lo exacto).
+    Y la consola de cada port, si el catálogo no la dice (también lo guardado de versiones anteriores)."""
+    items = [dict(x, console=x.get("console") or _console_of(x)) for x in items]
     try:
         have = upd_items()
     except Exception:
@@ -16956,6 +18590,19 @@ def extra_api(h, p, b):
             return dict(ok=True, **pkg_state())
         if p == "/api/emu/info":
             return dict(ok=True, **emu_info(str(b.get("id") or "")))
+        if p == "/api/console/webs":
+            return dict(ok=True, **console_webs())
+        if p == "/api/emu/check":
+            return dict(ok=True, **emu_check(str(b.get("id") or ""), str(b.get("what") or ""),
+                                             [str(x) for x in (b.get("paths") or [])][:500]))
+        if p == "/api/emu/guess":
+            return dict(ok=True, **emu_guess([str(x) for x in (b.get("paths") or [])][:500]))
+        if p == "/api/emu/mine":
+            return dict(ok=True, **emu_mine(bool(b.get("force"))))
+        if p == "/api/inst/check":
+            return dict(ok=True, **inst_check(str(b.get("id") or "")))
+        if p == "/api/inst/state":
+            return dict(ok=True, **inst_state(str(b.get("id") or ""), str(b.get("job") or "")))
         if p == "/api/emu/read":
             return dict(ok=True, **emu_read(str(b.get("id") or ""), str(b.get("path") or "")))
         if p == "/api/emu/write":
@@ -17088,7 +18735,7 @@ def extra_api(h, p, b):
                 time.sleep(0.2)
             with LOCK:
                 on = bool(SETTINGS.get("shots_auto"))
-            return dict(ok=True, on=on, dir=MEDIA_CONV_DIR(), **SHOTS)
+            return dict(ok=True, on=on, dir="" if h.lan else MEDIA_CONV_DIR(), **SHOTS)
         if p == "/api/lan/hits":
             with LOCK:
                 devs = sorted(LAN_DEVICES.values(), key=lambda d: d["last"], reverse=True)
@@ -17115,7 +18762,7 @@ def extra_api(h, p, b):
                 free = shutil.disk_usage(probe or path).free
             except OSError:
                 free = None
-            return {"ok": True, "path": path, "free": free}
+            return {"ok": True, "path": "" if h.lan else path, "free": free}
         if p == "/api/forge/status":
             exe = F.find_forge(cfg_snapshot().get("forge_path"), DATA_DIR)
             return {"ok": True, "path": exe or "", "found": bool(exe)}
@@ -17260,6 +18907,8 @@ def extra_api(h, p, b):
             F.reveal_path(path)
             return {"ok": True}
         if p == "/api/extra_payload":
+            if b.get("mode") in ("keep", "auto", "noauto"):
+                return dict(ok=True, **extra_payload_keep(str(b.get("id") or ""), b["mode"], confirm=bool(b.get("confirm"))))
             return dict(ok=True, **extra_payload(str(b.get("id") or ""), "send" if b.get("send") else "status"))
         if p == "/api/forge/info":
             if b.get("check"):
@@ -17437,6 +19086,11 @@ class Server(ThreadingHTTPServer):
     desaparece). Aqui el puerto es exclusivo."""
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        """Cerrar la ventana o pasar de página corta conexiones a medias: no es un fallo y llenaba el registro."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
 
     def server_bind(self):
         if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -17895,6 +19549,18 @@ def busy():
         return any(j["status"] not in ("hecho", "error", "cancelado", "pausado") for j in JOBS)
 
 
+def console_in_use():
+    """¿Hay algo usando la consola? Mientras, no se reinicia ningún payload aunque tarde en contestar."""
+    return busy_any() or bool(LIB.get("busy") or SPACE.get("busy") or MEDIA_GET or PLS.op_lock.locked())
+
+
+def busy_any():
+    """¿Hay algo en marcha que se estropearía al cerrar el programa o apagar el PC? La cola y además copiar, bajar o
+    borrar desde Archivos, la copia de seguridad, los vídeos que se convierten y las capturas que se bajan."""
+    return busy() or bool(FMOP.get("busy") or BK.get("busy") or CONV.get("busy") or SHOTS.get("busy") or
+                          CLOUD.get("busy"))
+
+
 UI_SEEN = {"t": 0.0, "bye": 0.0}
 
 
@@ -17907,7 +19573,7 @@ def watch_ui(grace=30, silent=6 * 3600):
     while True:
         time.sleep(10)
         seen, bye = UI_SEEN["t"], UI_SEEN["bye"]
-        if busy() or not seen or LAN["srv"]:
+        if busy_any() or not seen or LAN["srv"]:
             continue
         now = time.time()
         if bye and bye >= seen - 1 and now - bye > grace:
@@ -17969,6 +19635,7 @@ def main():
     except Exception:
         pass
     threading.Thread(target=ensure_shortcuts, daemon=True).start()
+    threading.Thread(target=sent_tidy, daemon=True).start()
     threading.Thread(target=console_auto, daemon=True).start()   # payloads que falten, con Payload Manager
     threading.Thread(target=console_watch, daemon=True).start()
     threading.Thread(target=rt_loop, daemon=True).start()

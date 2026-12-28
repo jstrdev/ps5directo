@@ -12,6 +12,8 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAT = os.path.join(HERE, "catalogo.json")
@@ -24,6 +26,34 @@ def run(*a, check=True):
     if check and r.returncode:
         raise RuntimeError("%s: %s" % (" ".join(a), (r.stderr or r.stdout).strip()[:400]))
     return r.stdout.strip()
+
+
+def avisar(texto):
+    """Manda un mensaje por Telegram si están los secretos TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID. Si no, no hace nada."""
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat:
+        return False
+    try:
+        data = urllib.parse.urlencode({"chat_id": chat, "text": texto[:3900], "disable_web_page_preview": "true"}).encode()
+        with urllib.request.urlopen("https://api.telegram.org/bot%s/sendMessage" % token, data, timeout=20) as r:
+            return r.status == 200
+    except Exception as e:
+        print("No se pudo avisar por Telegram:", type(e).__name__)   # sin el token en el mensaje
+        return False
+
+
+def aviso_texto(p, url):
+    c = p["card"]
+    return "\n".join([
+        "Nueva propuesta para Descubrir",
+        "",
+        "%s (%s)" % (c["name"], c["repo"]),
+        "Versión %s · %s estrellas" % (p.get("tag") or "?", p.get("stars")),
+        (p.get("desc") or "(sin descripción)")[:300],
+        "",
+        "Para aceptarla o descartarla: " + (url or "https://github.com/%s/pulls" % os.environ.get("GITHUB_REPOSITORY", "jstrdev/ps5directo")),
+        "Antes de aceptar, mira su GitHub: " + p["url"],
+    ])
 
 
 def known(cat):
@@ -59,6 +89,10 @@ def body(p):
 
 
 def main(path):
+    if path == "--prueba":
+        ok = avisar("Prueba del robot de novedades de PS5 Directo: si lees esto, los avisos por Telegram funcionan.")
+        print("Mensaje de prueba enviado" if ok else "NO se pudo enviar: revisa los secretos TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID")
+        sys.exit(0 if ok else 1)
     try:
         with open(path, encoding="utf-8") as fh:
             props = json.load(fh)
@@ -104,9 +138,10 @@ def main(path):
         run("git", "add", "catalogo.json")
         run("git", "commit", "-m", "Propuesta para Descubrir: %s" % c["name"])
         run("git", "push", "-u", "origin", branch)
-        run("gh", "pr", "create", "--base", start, "--head", branch,
-            "--title", "Propuesta para Descubrir: %s (%s)" % (c["name"], c["repo"]), "--body", body(p))
+        url = run("gh", "pr", "create", "--base", start, "--head", branch,
+                  "--title", "Propuesta para Descubrir: %s (%s)" % (c["name"], c["repo"]), "--body", body(p))
         print("Propuesta creada:", c["repo"])
+        avisar(aviso_texto(p, url.splitlines()[-1] if url else ""))
         made += 1
         ids.add(cid)
         repos.add(c["repo"].lower())

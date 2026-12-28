@@ -6,6 +6,10 @@ No hace falta tocarlo a mano. Mira dos cosas:
   1. Versiones nuevas de todo lo que hay en Descubrir (emuladores, apps, payloads) y de los payloads base.
   2. Proyectos nuevos de PS5 en GitHub (temas ps5-homebrew, ps5-jailbreak, ps5-payload...) con alguna versión
      publicada y un mínimo de estrellas. Lo que encaje con la lista de cosas que no recomendamos se descarta.
+     Los ports que solo dan el código («constrúyelo con tu disco») también salen, marcados con «src»: su versión se saca
+     de los mensajes de sus cambios, porque no publican descargas.
+  3. Listas de la comunidad que se actualizan solas (LISTS) y las propuestas de RecompStore: de ahí salen los proyectos
+     que no ponen temas ni dicen «PS5» donde la búsqueda de GitHub mira. Pasan los mismos filtros que los demás.
 
 Además decide qué es «gordo» (nota por estrellas que gana de un día para otro, autor conocido, si trae algo que se
 instala, versión grande de algo que ya está en Descubrir): lo mejor sale solo en la portada de Descubrir una semana
@@ -37,17 +41,68 @@ BASE = ["drakmor/ShadowMountPlus", "ps5-payload-dev/ftpsrv", "ps5-payload-dev/el
         "seregonwar/zftpd", "LightningMods/etaHEN", "EchoStretch/kstuff", "Gezine/Y2JB"]
 # lo que decidimos no recomendar (y cualquier cosa de piratería): no sale nunca
 SKIP = re.compile(r"(?i)gta.?(6|vi)\b|prospero.?store|botty|playden|art.?swap|psgfx|steamgrid|romm|nuvio|stremio|smarttube|trophy|savegam|save.?(manager|edit)"
-                  r"|cheat|dump(er)?s?\b|piracy|pirat|warez|crack|keygen|store.?(pkg|game)|free.?games|pkg.?(links|store)"
+                  r"|cheat|dump(er)?s?\b|piracy|pirat|warez|\bcrack(s|ed|er|ing)?\b|keygen|store.?(pkg|game)|free.?games|pkg.?(links|store)"
                   r"|nopaystation|psbox|hen.?store|overdrive|orbit.?store|game.?store|dlc.?unlock|fake.?licen|cooling.?system|fan.?(control|speed|curve)|save.?mgr|ps5.?save\b|ps5.?library|free.?(ps5.?)?games"
                   # tiendas, descargadores e indexadores de títulos
                   r"|\bstore\b|download.?manager|torrent|indexer|\bbotty"
                   # lo que toca la base de datos o el sistema de la consola (lo que puede dejarla mal)
                   r"|clean.?up|cleaner|debloat|app\.?db|database|registry|tab.?shift|hide.?(apps|psn)|activator|flasher"
                   # lo que no es para la PS5: PC, PS4, investigación, listas
-                  r"|hackintosh|\bxnu\b|windows.?1[01]\b|pc.?port|for.?(the.?)?ps4\b|ps4.?linux|reverse.?engineering|\bresearch\b|^awesome|kyty"
+                  r"|hackintosh|\bxnu\b|windows.?1[01]\b|for.?(the.?)?ps4\b(?!\W*(and|&|/|y)?\W*(ps5|playstation.?5))|ps4.?linux|^awesome|kyty"
                   # lo que ya hace PS5 Directo (comprimir y mandar)
                   r"|game.?compress|compress.{0,30}(send|ps5)")
+# «constrúyelo con tu propio dump», «no incluye datos»: es lo que dicen los recomps y ports que hacen las cosas bien.
+# Ahí no se mira la palabra «dump» (los descartaba como si fueran descargas); el resto de la frase, sí
+OWN_COPY = re.compile(r"(?i)\b(your|user.supplied|legal(ly)?|own(ed)?|bring)\b[^.;:()]*\bdump(s|ed)?\b"
+                      r"|\b(turns?|convert\w*|from) (a|an|the)\b[^.;:()]{0,40}\bdump\b")
+# esto solo descarta si NO es un recomp o un port: «reverse-engineering» es el tema que ponen las descompilaciones, «PC port»
+# sale en «PS5 port of the PC port», y «research» en el típico aviso de «for research purposes»
+SKIP_NOT_PORT = re.compile(r"(?i)pc.?port|reverse.?engineering|\bresearch\b(?! (and|or|purposes?|use|only))")
+# «Recomp Store lo prepara», «en la Play Store»: nombra una tienda, no es una
+STORE_NAMES = re.compile(r"(?i)\b(recomp|play|app|prospero|epic|micro.?soft)[ -]?store\b(?=.*(set|install|from|via|through|on\b|in\b))")
+PORT = re.compile(r"(?i)recomp|\bports?\b|ported|decomp")
+PS5 = re.compile(r"(?i)ps5|playstation.?5|prospero|ppsa\d{5}")
+PORT_MIN_STARS = 4      # recomps y ports: salen antes de hacerse conocidos
+OWNER_MIN_STARS = 2     # lo nuevo de autores que ya tienen algo en Descubrir o en las tiendas
+MIN_AGE_DAYS = 2        # con tan pocas estrellas: que no sea de hoy mismo (cebos)
+MAX_LOOK = 160          # proyectos a los que se les mira la versión en cada pasada (el límite de GitHub es de 1000 a la hora)
+SRC_MIN_STARS = 5       # ports de PS5 que solo dan el código (sin versión para bajar)
+LIST_MIN_STARS = 3      # lo que viene de una lista o de las propuestas de RecompStore
+MAX_LIST = 60           # proyectos de las listas que se miran en cada pasada
+RAW = os.environ.get("PS5D_RAW") or "https://raw.githubusercontent.com"
+LISTS = ["wangxiaoxiang5599/recompiled-games-list/main/data/recompiled-games.json",
+         "SubmitGame/awesome-decomp-games/main/data/games.json",
+         "Carter54git/Greates-Games-Decompilations-List/main/README.md"]
+STORE_REPO = "elripalda/RecompStore"
+WEEK_DAY, WEEK_HOUR = 6, 17     # resumen semanal por Telegram: domingo, desde las 17:00 UTC
 PROPOSE_MIN_AGE_DAYS = 14   # un proyecto recién creado no se propone: que tenga recorrido (y que no sea un cebo)
+
+
+def skip(text):
+    text = OWN_COPY.sub(lambda m: re.sub(r"(?i)\bdump(s|ed)?\b", " ", m.group(0)), text)
+    if PORT.search(text):
+        text = STORE_NAMES.sub(" ", text)
+    return SKIP.search(text) or (None if PORT.search(text) else SKIP_NOT_PORT.search(text))
+
+
+def port_queries(day):
+    """Recomps y ports de PS5, tengan la edad que tengan: lo que cuenta es que se hayan movido hace poco."""
+    q = ["%s in:name,description pushed:>%s stars:>=%d" % (w, day, PORT_MIN_STARS)
+         for w in ("ps5 recomp", "ps5 port", "ps5 recompilation", "ps5 native", '"playstation 5" recompilation')]
+    q += ["topic:%s pushed:>%s stars:>=%d" % (t, day, PORT_MIN_STARS)
+          for t in ("ps5-homebrew", "ps5-port", "ps5-recomp", "ps5-jailbreak")]
+    return q + ["topic:static-recompilation ps5 pushed:>%s stars:>=%d" % (day, PORT_MIN_STARS)]
+
+
+def owner_queries(owners, day):
+    """Lo nuevo de los autores conocidos, varios por consulta (GitHub admite 256 letras)."""
+    tail, out, cur = " created:>%s stars:>=%d" % (day, OWNER_MIN_STARS), [], ""
+    for o in owners:
+        if cur and len(cur) + len(o) + 6 + len(tail) > 250:
+            out.append(cur + tail)
+            cur = ""
+        cur = (cur + " user:" + o).strip()
+    return out + ([cur + tail] if cur else [])
 
 
 def gh(path, params=None):
@@ -63,13 +118,133 @@ def gh(path, params=None):
             if e.code in (404, 451):
                 return None
             if e.code in (403, 429) and i < 2:
-                time.sleep(20 * (i + 1))
+                left, reset = e.headers.get("X-RateLimit-Remaining"), e.headers.get("X-RateLimit-Reset") or ""
+                wait = float(reset) - time.time() if left == "0" and reset.isdigit() else 20 * (i + 1)
+                if wait > 90:          # se acabó el cupo de la hora: se sigue sin esto en vez de esperar en cada consulta
+                    raise
+                time.sleep(max(1, wait))
                 continue
             raise
         except Exception:
             if i == 2:
                 raise
             time.sleep(5)
+
+
+GH_REPO = re.compile(r"github\.com/([\w-]+/[\w.-]+)", re.I)
+
+
+def repos_in(text):
+    """Repos de GitHub enlazados en un texto."""
+    out = []
+    for m in GH_REPO.findall(text or ""):
+        m = re.sub(r"(\.git|\.)$", "", m)
+        if m.split("/")[0].lower() not in ("topics", "orgs", "sponsors", "features", "user-attachments", "apps"):
+            out.append(m)
+    return out
+
+
+def listed():
+    """Proyectos de PS5 que citan las listas de la comunidad y las propuestas de RecompStore, sin repetir. De un JSON se
+    mira cada ficha entera; de un texto, cada línea: solo cuenta si ahí mismo se habla de la PS5."""
+    out = []
+    for path in LISTS:
+        try:
+            req = urllib.request.Request(RAW + "/" + path, headers={"User-Agent": "PS5Directo-escena"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                text = r.read(20 * 1024 * 1024).decode("utf-8", "replace")
+            if path.endswith(".json"):
+                j = json.loads(text)
+                j = j.get("games") if isinstance(j, dict) else j
+                rows = [(json.dumps(x, ensure_ascii=False), str(x.get("url") or "")) for x in j or [] if isinstance(x, dict)]
+            else:
+                rows = [(x, x) for x in text.splitlines()]
+            found = [m for row, where in rows if PS5.search(row) for m in repos_in(where)]
+            print("lista %s: %d de PS5" % (path.split("/")[1], len(found)))
+            out += found
+        except Exception as e:
+            print("! lista", path, e)
+    try:
+        for x in gh("/repos/%s/issues" % STORE_REPO, {"state": "all", "sort": "created", "per_page": 50}) or []:
+            text = "%s %s" % (x.get("title") or "", x.get("body") or "")
+            if PS5.search(text):
+                out += repos_in(text)[:3]
+    except Exception as e:
+        print("! propuestas de RecompStore:", e)
+    seen, uniq = {STORE_REPO.lower()}, []
+    for m in out:
+        if m.lower() not in seen:
+            seen.add(m.lower())
+            uniq.append(m)
+    return uniq
+
+
+COMMIT_VER = re.compile(r"(?i)^\W*(?:(?:version|versión|release|bump(?: version)?(?: to)?|update to)\s*:?\s*v?|v)(\d+(?:\.\d+){1,3})\b[\s:.,–—-]*(.*)")
+
+
+def source_version(repo):
+    """(versión, fecha, qué cambia) de un proyecto que no publica descargas, por los mensajes de sus últimos cambios
+    («Version 01.09: …»). ('', '', '') si no los numera así."""
+    for c in gh("/repos/%s/commits" % repo, {"per_page": 40}) or []:
+        k = (c or {}).get("commit") or {}
+        m = COMMIT_VER.match((k.get("message") or "").split("\n")[0])
+        if m:
+            return m.group(1), ((k.get("committer") or {}).get("date") or ""), m.group(2).strip()
+    return "", "", ""
+
+
+def picture(repo, branch="HEAD"):
+    """La primera imagen grande de su README (la portada que pone el autor), o ''. Las chapas de estado no valen."""
+    import base64
+    try:
+        md = base64.b64decode((gh("/repos/%s/readme" % repo) or {}).get("content") or "").decode("utf-8", "replace")[:12000]
+    except Exception:
+        return ""
+    for u in re.findall(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img[^>]+src=[\"']([^\"']+)", md):
+        u = u[0] or u[1]
+        if not re.search(r"(?i)\.(png|jpe?g|webp)(\?|$)", u) or re.search(r"(?i)badge|shields\.io|logo.?small|button", u):
+            continue
+        if not re.match(r"https?://", u):
+            u = "%s/%s/%s/%s" % ("https://raw.githubusercontent.com", repo, branch, u.lstrip("./"))
+        u = re.sub(r"^https://github\.com/([^/]+/[^/]+)/(?:blob|raw)/", r"https://raw.githubusercontent.com/\1/", u)
+        if u.startswith(("https://raw.githubusercontent.com/", "https://user-images.githubusercontent.com/")):
+            return u
+    return ""
+
+
+def week_items(items, now, days=7):
+    """Lo nuevo y lo que ha avanzado estos días: proyectos nuevos (no las versiones de lo que ya está en Descubrir)."""
+    lim = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    return [x for x in items if x["kind"] == "new" and max(x.get("first") or "", x["date"]) >= lim]
+
+
+def week_text(items, now):
+    new = sorted(week_items(items, now), key=lambda x: -x.get("stars", 0))
+    lim = (now - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+    upd = [x for x in items if x["kind"] == "update" and x["date"] >= lim and not x.get("pre")]
+    if not new and not upd:
+        return ""
+    L = ["Esta semana en la scene de PS5", ""]
+    if new:
+        L += ["Proyectos nuevos o que han avanzado:"]
+        for x in new[:12]:
+            L.append("• %s%s%s\n  %s" % (x["name"], " " + x["tag"] if x.get("tag") else "",
+                                        " (hay que construirlo)" if x.get("src") else "", x["url"]))
+        if len(new) > 12:
+            L.append("…y %d más" % (len(new) - 12))
+        L.append("")
+    if upd:
+        L += ["Con versión nueva: " + ", ".join("%s %s" % (x["name"], x["tag"]) for x in upd[:20])]
+    return "\n".join(L)
+
+
+def week_due(old, now):
+    """¿Toca mandar el resumen? Una vez por semana, aunque GitHub se salte alguna pasada."""
+    d = now - dt.timedelta(days=(now.weekday() - WEEK_DAY) % 7)
+    due = d.replace(hour=WEEK_HOUR, minute=0, second=0, microsecond=0)
+    if due > now:
+        due -= dt.timedelta(days=7)
+    return str(old.get("week") or "") < due.strftime("%Y-%m-%dT%H:%M:%SZ") and now - due < dt.timedelta(days=2)
 
 
 def short(md, n=380):
@@ -410,20 +585,45 @@ def main(out, props_out=""):
                 "playstation 5 in:name,description created:>%s stars:>=%d" % (created, TEXT_MIN_STARS),
                 # las distros de Linux para la PS5 (CachyOS, Bazzite…) no siempre dicen «homebrew» ni «payload»
                 "ps5 linux in:name,description created:>%s stars:>=%d" % (created, TEXT_MIN_STARS)]
-    for q in queries:
+    in_recomp = {r.lower() for r in recomp_repos()}          # lo que ya sale en Descubrir por RecompStore
+    busy = {}
+    for r in in_recomp | {r.lower() for r in repos.values() if on_github(r)}:
+        busy[r.split("/")[0]] = busy.get(r.split("/")[0], 0) + 1
+    old_queries = len(queries)                               # las de siempre; desde aquí, las de recomps, ports y autores
+    queries += port_queries(created) + owner_queries(sorted(busy, key=lambda o: (-busy[o], o))[:60], created)
+    old_day = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=MIN_AGE_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
+    look, src_look = 0, 0
+    for i, q in enumerate(queries + ["listas"]):
+        extra, from_list = i >= old_queries, q == "listas"
         try:
-            res = gh("/search/repositories", {"q": q, "sort": "stars", "per_page": 50}) or {}
+            if from_list:
+                res = {"items": []}
+                for full in [m for m in listed() if m.lower() not in seen and m.lower() not in in_recomp][:MAX_LIST]:
+                    res["items"].append(gh("/repos/" + full) or {})
+            else:
+                res = gh("/search/repositories", {"q": q, "sort": "updated" if extra else "stars", "per_page": 50}) or {}
         except Exception as e:
             print("!", q, e)
-            continue
+            if not from_list:
+                continue
         for r in res.get("items") or []:
             full = r.get("full_name") or ""
-            if full.lower() in seen or r.get("fork") or r.get("archived"):
+            if not full or full.lower() in seen or r.get("fork") or r.get("archived"):
                 continue
-            seen.add(full.lower())
+            if from_list and int(r.get("stargazers_count") or 0) < LIST_MIN_STARS:
+                continue
             text = " ".join([full, r.get("description") or ""] + list(r.get("topics") or []))
-            if SKIP.search(text):
+            if skip(text):
                 continue
+            if extra:
+                # de PS5 de verdad, con código, que no sea de hoy y que no salga ya por RecompStore
+                if (not PS5.search(text) or full.lower() in in_recomp or not r.get("language") or int(r.get("size") or 0) < 30
+                        or (r.get("created_at") or "9999") > old_day or (look >= MAX_LOOK and not from_list)):
+                    continue
+                if not q.startswith(("topic:ps5", "user:")) and not PORT.search(text):
+                    continue
+                look += 1
+            seen.add(full.lower())
             if q.startswith(("ps5 in:", "playstation 5 in:", "ps5 linux in:")) and not SCENE_WORDS.search(text):
                 continue
             try:
@@ -431,19 +631,32 @@ def main(out, props_out=""):
             except Exception:
                 rel = None
             stars = int(r.get("stargazers_count") or 0)
+            if extra and rel and rel["published_at"] < since:
+                continue                                          # se ha movido, pero sin versión nueva
+            src = False
             if not rel:
-                if stars < NOREL_MIN_STARS:
-                    continue                                      # sin versión publicada y poco conocido: aún no
-                rel = {"tag_name": "", "published_at": r.get("created_at") or r.get("pushed_at") or "", "body": "",
+                # solo el código. Si es un port de PS5 se construye con tu copia: sale antes, y su versión y su fecha son
+                # las de sus cambios. El resto, solo si ya es conocido
+                src = bool(PORT.search(text) and PS5.search(text) and r.get("language"))
+                if stars < (SRC_MIN_STARS if src else NOREL_MIN_STARS) or (r.get("created_at") or "9999") > old_day:
+                    continue
+                tag, when, what = "", "", ""
+                if src and src_look < 50:
+                    src_look += 1
+                    try:
+                        tag, when, what = source_version(full)
+                    except Exception as e:
+                        print("! cambios", full, e)
+                rel = {"tag_name": tag, "published_at": when or r.get("created_at") or "", "body": what,
                        "html_url": r.get("html_url") or "", "assets": []}
-                if not rel["published_at"]:
+                if rel["published_at"] < since:
                     continue
             kind, asset = installable(rel)
             items.append({"id": "%s@%s" % (full, rel.get("tag_name")), "kind": "new", "repo": full, "cid": "",
                           "name": r.get("name") or full, "tag": rel.get("tag_name") or "", "pre": bool(rel.get("prerelease")),
                           "date": rel["published_at"], "desc": short(r.get("description"), 280), "notes": short(rel.get("body")),
                           "stars": int(r.get("stargazers_count") or 0), "url": r.get("html_url") or "",
-                          "installable": kind, "_rel": rel, "_asset": asset,
+                          "installable": kind, "src": src, "_rel": rel, "_asset": asset,
                           "_created": r.get("created_at") or "", "_lang": r.get("language") or "", "_size": int(r.get("size") or 0)})
         time.sleep(0 if "127.0.0.1" in API else 2)                                             # la búsqueda tiene un límite más bajo
     items.sort(key=lambda x: x["date"], reverse=True)
@@ -455,6 +668,19 @@ def main(out, props_out=""):
         old = {}
     hist, now = dict(old.get("hist") or {}), dt.datetime.now(dt.timezone.utc)
     today = now.strftime("%Y-%m-%d")
+    # cuándo se vio cada proyecto nuevo por primera vez (la primera pasada, cuándo se creó) y su imagen
+    first, was = dict(old.get("first") or {}), {str(x.get("repo") or "").lower(): x for x in old.get("items") or []}
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    for x in items:
+        if x["kind"] != "new":
+            continue
+        low = x["repo"].lower()
+        if low not in first:
+            first[low] = stamp if old.get("first") else (x.get("_created") or x["date"])
+        x["first"] = first[low]
+        x["img"] = was[low]["img"] if "img" in was.get(low, {}) else picture(x["repo"])
+    live = {x["repo"].lower() for x in items}
+    first = {k: v for k, v in first.items() if k in live or v >= (now - dt.timedelta(days=180)).strftime("%Y-%m-%d")}
     owners = {(c.get("repo") or "").split("/")[0].lower() for c in F.CATALOG if c.get("repo")}
     owners.discard("")
     recent = (now - dt.timedelta(days=HOT_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
@@ -479,7 +705,6 @@ def main(out, props_out=""):
     # propuestas de tarjeta: proyectos nuevos que se pueden instalar y tienen nota
     props = []
     have_tid = {(c.get("tid") or "").upper() for c in F.CATALOG} - {""}
-    in_recomp = {r.lower() for r in recomp_repos()}          # lo que ya sale en Descubrir por RecompStore
     old_enough = (now - dt.timedelta(days=PROPOSE_MIN_AGE_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
     for x in items:
         if x["kind"] != "new":
@@ -504,12 +729,21 @@ def main(out, props_out=""):
         for k in [k for k in x if k.startswith("_")]:
             del x[k]
         x.pop("installable", None)
+        if not x.get("src"):
+            x.pop("src", None)
+    week = str(old.get("week") or "")
+    if os.environ.get("TELEGRAM_BOT_TOKEN") and week_due(old, now):
+        import proponer
+        text = week_text(items, now)
+        if text and proponer.avisar(text):
+            week = stamp
+            print("Resumen de la semana enviado por Telegram")
     pop, dlh, pop_t, relx = popularity(old, list(repos.values()) + recomp_repos(), now)
     rel_dates = dict(relx, **rel_dates)          # fecha de la última versión también de todo lo de RecompStore
     data = {"_como": "Lo genera solo tools/escena.py (GitHub Action cada 3 horas). No lo edites a mano: "
                      "para destacar algo usa destacados.json.",
-            "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items[:80], "hot": hot, "hist": hist,
-            "rel": rel_dates, "relx": relx, "pop": pop, "pop_t": pop_t, "dlh": dlh}
+            "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items[:120], "hot": hot, "hist": hist,
+            "rel": rel_dates, "relx": relx, "pop": pop, "pop_t": pop_t, "dlh": dlh, "first": first, "week": week}
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
     print("escena.json: %d novedades, %d en portada" % (len(items), len(hot)))
@@ -520,4 +754,5 @@ def main(out, props_out=""):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.join(HERE, "tools"))
     main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "escena.json"), sys.argv[2] if len(sys.argv) > 2 else "")

@@ -10,6 +10,7 @@ Solo usa la biblioteca estandar de Python 3.9+.
 """
 
 import ftplib
+import hashlib
 import http.client
 import json
 import math
@@ -2210,9 +2211,151 @@ def _ftp_sizes(f, path):
     return {n: x["size"] for n, x in ents if x["type"] == "file"}
 
 
+SAMPLE = 64 * 1024
+
+
+def ftp_resync(f):
+    """Al cortar una descarga a medias algunos servidores mandan una respuesta de mas (426 y luego 226),
+    y la siguiente orden recibiria la respuesta equivocada. Manda un NOOP y lee hasta su 200."""
+    old = None
+    try:
+        old = f.sock.gettimeout()
+        f.sock.settimeout(5)
+        f.putcmd("NOOP")
+        for _ in range(4):
+            line = f.getmultiline()
+            if line[:3] in ("200", "500", "502"):     # 50x: no conoce NOOP, pero es su respuesta: ya está al día
+                break
+    except Exception:
+        pass
+    finally:
+        try:
+            f.sock.settimeout(old)
+        except Exception:
+            pass
+
+
+def ftp_peek(f, path, offset, n):
+    """Lee n bytes de un archivo de la consola desde offset, sin bajarlo entero."""
+    out = bytearray()
+    conn = f.transfercmd("RETR " + path, rest=offset or None)
+    try:
+        while len(out) < n:
+            b = conn.recv(min(65536, n - len(out)))
+            if not b:
+                break
+            out += b
+    finally:
+        conn.close()
+    try:
+        f.voidresp()
+    except ftplib.Error:
+        pass                      # «426 conexión cortada»: la hemos cortado nosotros
+    if len(out) >= n:
+        ftp_resync(f)
+    return bytes(out)
+
+
+def same_content(f, remote, local, size):
+    """¿Los primeros `size` bytes del archivo del PC son los que hay en la consola? Los pequeños se comparan enteros; de
+    los grandes, varios trozos repartidos (principio y final incluidos), que basta para distinguir dos versiones."""
+    if size <= 0:
+        return True
+    if size <= 4 * SAMPLE:
+        spots = [(0, size)]
+    else:
+        spots = [(int((size - SAMPLE) * k / 4), SAMPLE) for k in range(5)]
+    with open(local, "rb") as fh:
+        for off, n in spots:
+            fh.seek(off)
+            if fh.read(n) != ftp_peek(f, remote, off, n):
+                return False
+    return True
+
+
+class SentMemo:
+    """Qué archivos del PC (tamaño y fecha) se han mandado a una carpeta de la consola. Sirve para continuar un envío
+    cortado sin volver a mandar nada y, a la vez, no dar por buenos los archivos de OTRA versión que pesan lo mismo."""
+
+    def __init__(self, folder, remote_root):
+        self.path = os.path.join(folder, hashlib.sha1(remote_root.encode("utf-8")).hexdigest() + ".json")
+        self.lock = threading.Lock()
+        self.t = time.time()
+        try:
+            with open(self.path, encoding="utf-8") as fh:
+                self.d = dict(json.load(fh))
+        except Exception:
+            self.d = {}
+
+    def same(self, rel, stamp):
+        """True = es el que se mandó; False = ha cambiado; None = no se sabe."""
+        old = self.d.get(rel)
+        return None if old is None else list(old) == list(stamp)
+
+    def put(self, rel, stamp):
+        with self.lock:
+            self.d[rel] = list(stamp)
+        if time.time() - self.t > 5:
+            self.save()
+
+    def save(self):
+        with self.lock:
+            self.t = time.time()
+            data = json.dumps(self.d)
+            try:
+                os.makedirs(os.path.dirname(self.path), exist_ok=True)
+                with open(self.path + ".tmp", "w", encoding="utf-8") as fh:
+                    fh.write(data)
+                os.replace(self.path + ".tmp", self.path)
+            except OSError:
+                pass
+
+
+KEY_FILE_RX = re.compile(r"(?i)(^|/)(eboot\.bin|param\.json|param\.sfo|[^/]+\.s?prx|[^/]+\.elf)$")
+
+
+def _tree_stale(f, src, remote_root, partly, memo, log):
+    """De lo que ya hay en la consola, lo que NO es lo de esta carpeta (rutas que hay que mandar enteras).
+    partly: {ruta: (bytes que hay en la consola, tamaño en el PC)}."""
+    if not partly:
+        return set()
+    stamps = {}
+    for rel in partly:
+        try:
+            st = os.stat(os.path.join(src.path, *rel.split("/")))
+            stamps[rel] = (st.st_size, st.st_mtime_ns)
+        except OSError:
+            pass
+
+    def differs(rel):
+        return not same_content(f, remote_root + "/" + rel, os.path.join(src.path, *rel.split("/")), partly[rel][0])
+    # los archivos que identifican la versión se miran siempre (lo de la consola lo puede haber cambiado otro programa)
+    keys = sorted((r for r in partly if KEY_FILE_RX.search(r)), key=lambda r: (r.count("/"), r))[:12]
+    bad = {r for r in keys if differs(r)}
+    if bad:
+        known = {}
+    else:
+        known = {r: memo.same(r, stamps.get(r) or ()) for r in partly} if memo is not None else {}
+    stale = bad | {r for r, v in known.items() if v is False}
+    doubt = [r for r in partly if known.get(r) is None and r not in bad and r not in keys]
+    if bad:
+        stale |= set(doubt)
+    elif doubt:
+        # no se mandaron desde aquí: los que están a medias se miran todos, y de los completos hasta 150 repartidos
+        half = [r for r in doubt if partly[r][0] < partly[r][1]]
+        whole = [r for r in doubt if partly[r][0] == partly[r][1]]
+        stale |= {r for r in half if differs(r)}
+        step = max(1, len(whole) // 150)
+        wrong = {r for r in whole[::step] if differs(r)}
+        stale |= wrong if step == 1 or not wrong else set(whole)
+    if stale:
+        log("En la consola hay %d archivos de otra versión: los mando enteros, sin aprovechar lo que había" % len(stale))
+    return stale
+
+
 def upload_tree(cfg, src, remote_root, cancel, log, progress, workers=None, on_plan=None):
-    """Manda una FolderSource a remote_root. Salta los archivos que ya estan con el mismo
-    tamano, continua los que se cortaron (mas pequenos) y vuelve a mandar los demas.
+    """Manda una FolderSource a remote_root. Salta los archivos que ya estan (mismo tamano y mismo
+    contenido), continua los que se cortaron (mas pequenos) y vuelve a mandar los demas.
     Usa varias conexiones a la vez (cfg parallel_files). progress(bytes_hechos, ruta_actual).
     on_plan(bytes_que_faltan), si se da, se llama tras comparar y antes de enviar nada
     (para comprobar el espacio libre); puede lanzar una excepcion para no seguir.
@@ -2226,18 +2369,25 @@ def upload_tree(cfg, src, remote_root, cancel, log, progress, workers=None, on_p
     lock = threading.Lock()
     st = {"done": 0, "sent": 0, "skipped": 0, "resumed": 0, "err": None}
     tasks = queue.Queue()
+    memo = SentMemo(cfg["_memo_dir"], remote_root) if cfg.get("_memo_dir") else None
     # 1) una sola conexion: crear carpetas y ver que hay ya en la consola
     w = _FtpWriter(cfg, cancel, log)
     try:
         w.mkdir(remote_root)
         for d in src.dirs:
             w.mkdir(remote_root + "/" + d)
+        there = {}
         for d in sorted(by_dir):
             rdir = remote_root + ("/" + d if d else "")
             w.mkdir(rdir)
-            have = w._retry(lambda: ftp_sizes(w.f, rdir)) or {}
+            there[d] = w._retry(lambda: ftp_sizes(w.f, rdir)) or {}
+        partly = {rel: (there[d].get(name), size) for d in by_dir for name, size, rel in by_dir[d]
+                  if there[d].get(name) and there[d][name] <= size}
+        stale = w._retry(lambda: _tree_stale(w.f, src, remote_root, partly, memo, log))
+        for d in sorted(by_dir):
+            rdir = remote_root + ("/" + d if d else "")
             for name, size, rel in by_dir[d]:
-                got = have.get(name)
+                got = there[d].get(name) if rel not in stale else None
                 if got == size:
                     st["skipped"] += 1
                     st["done"] += size
@@ -2269,6 +2419,9 @@ def upload_tree(cfg, src, remote_root, cancel, log, progress, workers=None, on_p
                         st["resumed"] += 1
                     log("Continuando %s desde %s MB" % (rel, offset // MiB))
                 local = os.path.join(src.path, *rel.split("/"))
+                if memo is not None:
+                    st_l = os.stat(local)
+                    memo.put(rel, (st_l.st_size, st_l.st_mtime_ns))
                 ww.begin(rpath, offset)
                 pos = offset
                 with open(local, "rb") as fh:
@@ -2300,6 +2453,8 @@ def upload_tree(cfg, src, remote_root, cancel, log, progress, workers=None, on_p
         t.start()
     for t in ths:
         t.join()
+    if memo is not None:
+        memo.save()
     if st["err"] is not None:
         if cancel.is_set() or isinstance(st["err"], Cancelled):
             raise Cancelled()
@@ -2646,12 +2801,14 @@ def _check_upload_target(f, path):
 
 
 def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=True, *,
-           verify=None, staging=None):
+           verify=None, staging=None, local=None):
     """Envia un flujo a remote_final. Escribe en .ps5part y renombra al final.
 
     make_iter(offset) devuelve un iterador de bytes desde 'offset'.
     progress(done_bytes) recibe el total enviado.
     Si se corta la conexion, reconecta y continua desde lo que ya hay en la PS5.
+    local: ruta en el PC, si es un archivo del PC: lo que ya hay en la consola solo se aprovecha si es el mismo (puede
+    ser otra versión con el mismo nombre y el mismo tamaño).
     """
     ftp = Ftp(cfg)
     REC.arm(cfg)
@@ -2668,7 +2825,8 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
             Ftp.mkdirs(f, remote_final.rsplit("/", 1)[0])
             if verify is not None:
                 _check_upload_target(f, remote_final)
-            elif total >= 0 and Ftp.size(f, remote_final) == total:
+            elif total >= 0 and Ftp.size(f, remote_final) == total and (
+                    same_content(f, remote_final, local, total) if local else total > MiB):
                 log("Ya estaba en la consola: %s" % remote_final)
                 progress(total)
                 return
@@ -2677,6 +2835,9 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
                 have = Ftp.size(f, part)
                 if have and (total < 0 or have <= total):
                     offset = have
+                    if local and attempt == 0 and not same_content(f, part, local, have):
+                        log("Lo que había a medias en la consola es de otro archivo: empiezo desde cero")
+                        offset = 0
             if total >= 0 and offset == total:
                 pass
             else:
@@ -2795,6 +2956,8 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
             attempt += 1
             if attempt > retries:
                 raise PipeError("Conexion con la PS5 perdida: %s" % e)
+            if isinstance(e, OSError):
+                console_lost()
             log("Conexion cortada (%s). Reintento %d/%d" % (e, attempt, retries))
             time.sleep(min(60, 3 * attempt))
         finally:
@@ -2812,10 +2975,17 @@ def upload(cfg, remote_final, total, make_iter, progress, cancel, log, resume=Tr
 # BFpilot (puerto 5905)
 # ---------------------------------------------------------------------------
 
+# carpeta temporal de una descompresión en BFpilot 0.5 o posterior: al reiniciarse no la borra
+BF_STAGE_RX = re.compile(r"/(BFpilot/|\.bfpilot-)staging/extract-[^/]+$")
+
+
 class BFpilot:
     def __init__(self, cfg):
         self.base = "http://%s:%s" % (clean_host(cfg["ps5_ip"])[0], int(cfg.get("bf_port", 5905)))
         self.cfg = cfg
+        self._no_cross = False          # BFpilot 0.5.1 o más nuevo: no mueve de una carpeta a otra al renombrar
+        self._ftp = None                # conexión FTP para esos movimientos (una para todos: pueden ser miles)
+        self._ftp_lock = threading.Lock()
 
     def _req(self, method, path, params=None, form=None, timeout=20):
         if not self.cfg.get("ps5_ip"):
@@ -2869,10 +3039,92 @@ class BFpilot:
         self._req("GET", "/api/fs/mkdir", {"path": path})
 
     def rename(self, src, dst):
-        self._req("GET", "/api/fs/rename", {"src": src, "dst": dst})
+        """Renombra o mueve dentro del mismo disco (al momento, sin copiar). Desde la 0.5.1, BFpilot solo cambia el
+        nombre dentro de la misma carpeta («Invalid name» si no): entre carpetas se hace por FTP, que es lo mismo."""
+        cross = posixpath.dirname(src.rstrip("/")) != posixpath.dirname(dst.rstrip("/"))
+        if not (cross and self._no_cross):
+            try:
+                self._req("GET", "/api/fs/rename", {"src": src, "dst": dst})
+                return
+            except PipeError as e:
+                if not cross or "invalid name" not in str(e).lower():
+                    raise
+                self._no_cross = True
+        self._ftp_rename(src, dst)
+
+    def _ftp_rename(self, src, dst):
+        with self._ftp_lock:
+            for again in (True, False):
+                fresh = self._ftp is None
+                try:
+                    if fresh:
+                        self._ftp = Ftp(self.cfg).connect()
+                    self._ftp.rename(src, dst)
+                    return
+                except ftplib.error_perm as e:
+                    raise PipeError("No he podido mover %s a %s: %s" % (src, dst, e))
+                except (OSError, EOFError, ftplib.Error) as e:
+                    self._ftp_close()
+                    if fresh or not again:          # con la conexión recién abierta no es que estuviera caducada
+                        raise PipeError("Este BFpilot no mueve entre carpetas y el FTP de la consola no responde (%s): "
+                                        "carga ftpsrv y pulsa Reintentar" % net_reason(e))
+
+    def _ftp_close(self):
+        f, self._ftp = self._ftp, None
+        if f is not None:
+            try:
+                f.close()
+            except Exception:
+                pass
 
     def chmod(self, path, mode="777"):
-        self._req("GET", "/api/fs/chmod", {"path": path, "mode": mode})
+        for left in range(20, -1, -1):
+            try:
+                return self._req("GET", "/api/fs/chmod", {"path": path, "mode": mode})
+            except PipeError as e:
+                if not left or "job is" not in str(e):      # 0.5: solo uno a la vez («another file-manager job is running»)
+                    raise
+                time.sleep(0.25)
+
+    def _chmod_tree(self, root, cancel=None, progress=None):
+        """BFpilot 0.5 o más nuevo: la carpeta entera de una vez, y comprueba cada archivo. Devuelve cuántos ha dejado
+        bien, o None si este BFpilot es de los de antes (no mira «recursive»: solo ha cambiado la carpeta)."""
+        box = {}
+
+        def run():
+            try:
+                for left in range(60, -1, -1):
+                    try:
+                        box["r"] = self._req("GET", "/api/fs/chmod", {"path": root, "mode": "777", "recursive": "1"},
+                                             timeout=3600)
+                        return
+                    except PipeError as e:
+                        if not left or "job is" not in str(e) or (cancel is not None and cancel.is_set()):
+                            raise
+                        time.sleep(1)
+            except Exception as e:
+                box["e"] = e
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        t.join(1.5)
+        while t.is_alive():
+            if cancel is not None and cancel.is_set():
+                try:
+                    self._req("GET", "/api/fs/job/cancel")
+                except Exception:
+                    pass
+                raise Cancelled()
+            if progress:
+                try:
+                    n = int(self._req("GET", "/api/fs/job/status").get("doneFiles") or 0)
+                    progress(n, n)
+                except Exception:
+                    pass
+            t.join(1.5)
+        if "e" in box:
+            raise box["e"]
+        n = box["r"].get("verified")
+        return None if n is None else int(n)
 
     def fix_perms(self, root, cancel=None, log=None, progress=None):
         """Pone permisos 777 a una carpeta y todo lo que hay dentro.
@@ -2920,6 +3172,20 @@ class BFpilot:
             if progress and time.time() - st["t"] > 1:
                 st["t"] = time.time()
                 progress(st["seen"], st["changed"])
+
+        try:
+            for e in self.listdir(root):
+                if e["name"].lower() == "eboot.bin" and e.get("mode") is not None:
+                    notable["eboot.bin"] = e["mode"]
+        except PipeError:
+            pass
+        try:
+            whole = self._chmod_tree(root, cancel, progress)
+            if whole is not None:
+                return whole, max(0, whole - 1), notable
+        except PipeError as e:
+            if "endpoint" not in str(e).lower() and "404" not in str(e):
+                raise
 
         try:
             flush([root])
@@ -3004,6 +3270,29 @@ class BFpilot:
             return {}
 
     def extract(self, src, dst, password, cancel, on_status, threads=0):
+        """Descomprime en la consola y espera a que acabe. Si BFpilot se cierra a medias (se cuelga, alguien lo reinicia),
+        el nuevo no sabe nada de este trabajo: se limpia lo que dejó a medias y se empieza otra vez, tres veces como mucho."""
+        for n in range(3):
+            stage = [""]
+            j = self._extract_once(src, dst, password, cancel, on_status, threads, stage)
+            if j is not None:
+                return j
+            try:
+                self._req("GET", "/api/fs/stat", {"path": dst})
+                return {"state": "done", "percent": 100}       # el destino solo aparece al terminar: había acabado
+            except PipeError:
+                pass
+            on_status({"state": "esperando", "current": "BFpilot se ha reiniciado: vuelvo a empezar esta parte"})
+            if stage[0].startswith(dst + ".") and "/" not in stage[0][len(dst):] or BF_STAGE_RX.search(stage[0]):
+                try:
+                    self.delete(stage[0], cancel)
+                except PipeError:
+                    pass
+        raise PipeError("BFpilot se cierra cada vez que descomprime este archivo. Reinicia la consola y pulsa Reintentar, "
+                        "o elige descomprimir en el PC")
+
+    def _extract_once(self, src, dst, password, cancel, on_status, threads, stage):
+        """Lo de extract, una vez. None = BFpilot contesta, pero ya no tiene este trabajo."""
         form = {"src": src, "dst": dst, "password": password or "",
                 "threads": str(max(0, min(8, int(threads or 0)))), "cleanupPartial": "1"}
         for _ in range(120):
@@ -3016,7 +3305,7 @@ class BFpilot:
                     time.sleep(5)
                     continue
                 raise
-        misses = 0
+        misses = gone = 0
         while True:
             if cancel.is_set():
                 try:
@@ -3029,19 +3318,36 @@ class BFpilot:
                 misses = 0
             except Exception as e:
                 misses += 1
+                if misses == 3:
+                    console_lost()
                 if misses > 120:
                     raise PipeError("BFpilot ha dejado de responder: %s" % e)
                 time.sleep(2)
                 continue
             mine = (j.get("source") == src and j.get("destination") == dst)
             state = j.get("state")
+            gone = 0 if mine else gone + 1
+            if gone >= 8:
+                return None
             if mine:
+                stage[0] = str(j.get("stage") or stage[0])
                 on_status(j)
                 if state == "done":
                     return j
                 if state == "error":
                     raise PipeError(j.get("error") or "la extraccion fallo")
             time.sleep(1)
+
+
+ON_LOST = None          # la aplicación pone aquí a quién avisar cuando un servicio de la consola deja de contestar
+
+
+def console_lost():
+    if ON_LOST:
+        try:
+            ON_LOST()
+        except Exception:
+            pass
 
 
 def is_password_error(msg):
@@ -3146,7 +3452,9 @@ def list_7z(exe, archive, password=None):
     out = p.stdout.decode("utf-8", "replace")
     err = p.stderr.decode("utf-8", "replace")
     if p.returncode != 0 or "----------" not in out:
-        msg = (err.strip() or out.strip()[-400:] or "codigo %s" % p.returncode)
+        # sin las fichas de cada archivo: su «Encrypted = -» parecía un problema de contraseña
+        rest = "\n".join(ln for ln in out.splitlines() if ln.strip() and " = " not in ln and not ln.rstrip().endswith(" ="))
+        msg = (err.strip() or rest.strip()[-400:] or "codigo %s" % p.returncode)
         if _pw_error(msg):
             raise PipeError("7-Zip no pudo leer el archivo: %s" % msg[-400:])   # se prueban otras contraseñas
         raise PipeError(explain_7z(msg)[1] + " [7-Zip: %s]" % msg.strip().splitlines()[-1][:160])
@@ -3186,6 +3494,34 @@ def list_7z(exe, archive, password=None):
             "enc": d.get("Encrypted") == "+",
         })
     return entries, props
+
+
+def open_7z(exe, archive, cands):
+    """(entradas, contraseña que lo abre de verdad). Muchos comprimidos enseñan su lista con cualquier contraseña (o sin
+    ella): si hay varias para elegir se comprueba sacando un archivo. (None, None) si ninguna sirve; con la lista y None
+    si no lleva contraseña."""
+    entries = None
+    for c in [None] + [x for x in cands if x]:
+        try:
+            entries, _ = list_7z(exe, archive, c)
+        except PipeError as e:
+            if not _pw_error(str(e)):
+                raise
+            continue
+        enc = [e for e in entries if e["enc"] and not e["dir"] and e["size"] > 0]
+        if not enc:
+            return entries, c
+        if c is None:
+            continue
+        one = min(enc, key=lambda e: e["size"])["path"]
+        try:                              # con -i!: un nombre que empieza por - o @ no es una opción de 7-Zip
+            p = subprocess.run(_7z_cmd(exe, "t", "-spd", archive, "-i!" + one, password=c), stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=_NOWIN, timeout=180)
+        except subprocess.TimeoutExpired:     # lleva minutos sacando datos sin quejarse: la contraseña vale
+            return entries, c
+        if p.returncode == 0 or not _pw_error(p.stderr.decode("utf-8", "replace")):
+            return entries, c             # abre (o falla por otra cosa: que lo diga al descomprimir)
+    return None, None
 
 
 def needs_password(entries):

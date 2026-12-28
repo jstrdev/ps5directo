@@ -402,6 +402,83 @@ settings are kept in case you install it again.
 
 WHAT'S NEW
 ----------
+3.0.3 - Discover: "New this week", with the PS5 projects that have just come out or
+moved forward. It searches by itself, several times a day. Projects that only
+provide the code show up too, marked "You have to build it".
+New user guide, a single one for everything: it points at each part of
+the program and shows, with animations, the route files take: to the PS5
+(direct or through the PC's drive), only to your PC, or downloaded by the PS5
+itself. It shows once after updating and is always in ⋯ > User guide. It
+replaces the welcome window, the old guide and the feature cards.
+Safer with your files: if you choose a temporary folder of yours, PS5 Directo
+works in its own subfolder. Before, “Only to my PC” could delete a folder of
+yours with the same name as the download.
+If ftpsrv or BFpilot don't connect, PS5 Directo recovers by itself:
+it uses the copy already on your PC if it can't download the new version, tries
+the previous one if the new one doesn't start, and restarts one that hangs. If
+it can't fix it, the notice at the top says why. If they close halfway through a
+transfer or an extraction, it loads them again and carries on (an extraction
+could wait forever before).
+3.0.3 - Discover: "Install" now opens one window that takes you all the way: it
+    checks the console, installs with a progress bar and lets you pick the
+    BIOS and games meanwhile (they are sent when it finishes), then opens it
+    on the console. Archives for an emulator are extracted on the PC, and it
+    warns you about files it doesn't open. Drop or pick a classic console game
+    and it suggests its emulator. New "My emulators" list. New in Discover:
+    PS5SX3 (PS3), OGBox (Xbox), Prism5, EVO Recorder and SonoPad. System:
+    "Your console's web pages" (an idea from Eduruiz's ps5-home). Kraken Mount
+    now counts up to firmware 14.42.
+    "The PS5 downloads it": the console now also extracts zip, rar and 7z
+    (with a password or in parts) and puts everything in place, without going
+    through the PC. It uses PS5 Download Manager (by jpemendonca), loaded for
+    you if needed. You can pause it, it carries on if you close the program,
+    and it never overwrites a title with the same name. Magnets still use
+    zftpd. The .fpkg format is no longer blocked on firmware 14.00 to 14.42
+    (kstuff-ng, recent there; guide in Discover), and Safe payloads warns you
+    if the kstuff-ng file is for another firmware.
+    Tidier screens: a one-line header on phones, password, destination and
+    where to extract folded into "Options", the low-space notice only in
+    Transfers and Space, and long explanations with "More". Your PS5's
+    firmware is read from the console if you haven't set it.
+    Payloads install and update again with Payload Manager 0.6 or newer
+    ("Payload Manager answered 500: Failed to receive or save request" when
+    installing a new version of something you already had); the new version
+    goes next to the old one. Updating ftpsrv always picks the PS5 file, not
+    the PS4 one. Starting ftpsrv or BFpilot loads the newest version stored.
+    Works with BFpilot 0.5: extracting on the console, placing the result,
+    updating programs and fixing permissions. "You have N payloads loaded"
+    no longer counts the console's own processes. nanoDNS no longer fails
+    when it has no settings file yet. The app's own update always takes the
+    official file. Discover's news robot finds more PS5 recomps, ports and
+    programs, including older projects that move again and new ones from
+    authors we already know. Payload cards in Discover now let you choose:
+    install and start, just install, or load at every jailbreak; and they
+    show whether it's already installed. Discover's scene news can be
+    filtered by original console, and ports without a banner show their
+    tall cover (RecompStore 4.0 catalog). 1.0 and 1.0.0 are no longer
+    reported as a new version. Captures: videos play inside the app right
+    away (no more waiting for the whole download), you can seek, and they
+    have real thumbnails; choose 1080p to share or best quality when
+    converting to MP4, and HDR clips look less dull; the same shot in HDR
+    and SDR is listed once. Discover's filter looks at what an app is, not
+    at words in its description, so PSXS5, WinBrew 11, isShelf and others
+    are back. The queue tells you when your network is the bottleneck. A
+    single .pkg no longer gives a false permissions warning.
+    Updating programs with thousands of files is much faster.
+    Connection: etaHEN's own FTP (port 1337) is found automatically, and
+    without Payload Manager, ftpsrv and BFpilot are loaded through the ELF
+    loader if it accepts the network (port 9021). USB and external drives:
+    sending an image, a .pkg or a .001 split file no longer fails when it
+    is put in place, and free space is checked on that drive. Sending a
+    folder again with another version of a title no longer mixes files of
+    both, and edited files of the same size are replaced. Backups: a lost
+    connection is reported instead of saving an incomplete copy, and
+    nothing is restored unless your current saves were kept first. "Clean
+    up leftovers" no longer offers the trash. Closing the window no longer
+    interrupts a backup, a download from the console or a video being
+    converted. "Only to my PC" tries all your saved passwords, and a cut
+    archive is no longer reported as password-protected. "Convert on the
+    PS5" now converts every title when you add several.
 3.0.2 - Sending speed to the console, part two (reviewed in depth): the 3.0.1 connection switch no longer counts
     the time spent updating the progress bar as "slow sending"; it no
     longer switches if the console's FTP can't report how much it has; it

@@ -423,6 +423,122 @@ Desinstalar. Tus ajustes se conservan por si vuelves a instalarlo.
   del cortafuegos de Windows.
 
 
+NOVEDADES 3.0.3
+- Descubrir: «Nuevo esta semana», con los proyectos de PS5 que acaban de salir
+  o que han avanzado. Se busca solo, varias veces al día. Salen también los
+  que solo dan el código, marcados con «Hay que construirlo».
+- Guía de uso nueva, una sola para todo: señala cada parte del programa y al
+  lado enseña, con animaciones, el camino que hacen los archivos: a la PS5
+  (directo o pasando por el disco del PC), solo a tu PC o que la PS5 lo baje
+  sola. Sale una vez al actualizar y está siempre en ⋯ › Guía de uso.
+  Sustituye a la bienvenida, la guía anterior, «¿Qué hace PS5 Directo?» y las
+  tarjetas de novedades. La lista de novedades sigue en ⋯ › Novedades.
+- Más seguro con tus archivos: si eliges una carpeta temporal tuya, PS5 Directo
+  trabaja en una subcarpeta propia, «PS5 Directo (temporal)». Antes, «Solo a mi
+  PC» podía borrar una carpeta tuya que se llamase igual que la descarga.
+- Si ftpsrv o BFpilot no conectan, PS5 Directo se las arregla mejor solo: si
+  no puede bajar la versión nueva, usa la que ya tenías en el PC; si la nueva
+  no arranca, prueba la anterior; y si se queda colgado, lo reinicia. Si aun
+  así no puede, el aviso de arriba dice por qué.
+- Si se cierran a medio trabajo, los vuelve a cargar y sigue: el envío, desde
+  donde iba; la descompresión, desde el principio. Antes, si BFpilot se
+  reiniciaba mientras descomprimía, el trabajo se quedaba esperando sin fin.
+- Descubrir: «Instalar» abre ahora una sola ventana que te lleva hasta el
+  final. Comprueba la consola, instala con su barra de progreso y, mientras
+  tanto, eliges la BIOS y los juegos: se envían solos al terminar. Al acabar,
+  un botón lo abre en la consola. Si la cierras, todo sigue en la cola.
+- Los .zip, .rar y .7z para un emulador se descomprimen en el PC antes de
+  mandarlos, y te avisa si eliges algo que ese emulador no abre.
+- Si sueltas o eliges un juego de una consola clásica, te propone su emulador
+  (en los .iso mira de qué consola son).
+- Descubrir › Emuladores: «Mis emuladores», con cuántos juegos hay en cada uno,
+  si falta la BIOS o las claves, y un botón para añadir juegos.
+- Descubrir: PS5SX3 (PS3), OGBox (Xbox, sin BIOS), Prism5 (más FPS y mejor
+  escalado), EVO Recorder (grabar la pantalla) y SonoPad (Bluetooth).
+- Sistema: «Webs de tu consola», las páginas que tienen abiertas sus programas,
+  sin acordarte de los puertos. Idea de ps5-home, de Eduruiz.
+- Kraken Mount: ahora cuenta hasta el firmware 14.42 (desde su versión 0.6.2).
+- «La PS5 lo baja sola»: ahora la consola también descomprime zip, rar y 7z
+  (con contraseña o en partes) y deja cada cosa en su sitio, sin pasar por el
+  PC. Usa PS5 Download Manager (de jpemendonca): si no está cargado, lo carga
+  PS5 Directo. Se puede pausar, y si cierras el programa la consola sigue
+  descargando y al abrirlo continúa donde va. Si ya tienes un título con ese
+  nombre no lo pisa. Los magnet siguen con zftpd, que también se carga solo.
+- Más limpio: en el móvil la cabecera cabe en una línea (Modo PC, móvil y
+  extensión están en el menú ⋯), y en «Nueva transferencia» la contraseña, el
+  destino y dónde descomprimir van en «Opciones», con lo que hay puesto a la
+  vista. El aviso de poco sitio sale solo en Transferencias y Espacio, y las
+  explicaciones largas ya no se cortan: tienen «Ver más».
+- El firmware de tu PS5 se lee solo de la consola si no lo has puesto tú.
+- Descubrir: PS5 Download Manager, y kstuff-ng con su guía para instalar .pkg.
+- Formato .fpkg: ahora cuenta con kstuff-ng, así que ya no se bloquea en
+  firmware 14.00 a 14.42 (allí es reciente; lo más probado es 14.00 y 14.10).
+- Payloads seguros: reconoce kstuff-ng y avisa si el archivo es el de otro
+  firmware (kstuff.elf es para 13.60 o menos y kstuff-14xx.elf para 14.xx).
+- «Limpiar restos» ya no trae marcado para borrar lo que ha descargado la
+  consola.
+- Payloads: vuelven a instalarse y actualizarse con Payload Manager 0.6 o
+  más nuevo. Salía «Payload Manager respondió 500: Failed to receive or
+  save request» al poner una versión nueva de algo que ya tenías (ftpsrv,
+  BFpilot, kstuff…). La nueva se instala al lado y la anterior se queda.
+- Al actualizar ftpsrv se elige siempre el archivo de PS5: desde que su
+  autor publica también el de PS4, podía coger ese.
+- Al iniciar ftpsrv o BFpilot con varias versiones guardadas, se carga la
+  más nueva.
+- Compatible con BFpilot 0.5: descomprimir en la consola, colocar el
+  resultado, actualizar programas y poner los permisos funcionan igual con
+  la 0.4.4 que con la 0.5. Con carpetas de miles de archivos, los permisos
+  se ponen de una vez.
+- «Tienes N payloads cargados» contaba también los procesos del sistema de
+  la consola: ahora solo cuenta payloads.
+- nanoDNS: si aún no tienes su archivo de configuración, ya no da error.
+- «Actualizar» de PS5 Directo coge siempre el archivo oficial de la
+  versión, aunque haya otros .zip.
+- Descubrir: el robot de novedades encuentra más recomps, ports y programas
+  de PS5: también los que no son recién creados y los nuevos de autores que
+  ya conocemos.
+- Descubrir: en los payloads eliges qué hacer: «Instalar e iniciar», «Solo
+  instalar» (se queda en Payload Manager sin ponerse en marcha) o «Que se
+  cargue solo» cada vez que hagas el jailbreak. La tarjeta dice si ya lo
+  tienes instalado.
+- Descubrir › Novedades: filtro por consola original (Xbox 360, Nintendo
+  64, PlayStation 2…), y cada port dice de cuál es.
+- Descubrir: portadas verticales de los ports, las nuevas del catálogo de
+  RecompStore 4.0. Se usan donde solo salía el icono.
+- Descubrir: ya no avisa de «versión nueva» cuando es la misma escrita de
+  otra forma (1.0 y 1.0.0).
+- Capturas: los vídeos se ven dentro de la app, empiezan al momento (ya no
+  hay que esperar a que se bajen enteros), se pueden adelantar y funcionan
+  en el iPhone si están en MP4. Con sus miniaturas de verdad, y anterior y
+  siguiente (flechas o deslizando el dedo).
+- Capturas: al pasar a MP4 eliges «Para compartir (1080p)» o «Máxima
+  calidad (tamaño original)», y los vídeos HDR quedan menos apagados.
+- Capturas: la misma foto en HDR y en SDR ya no sale dos veces. Al bajarla
+  al PC van los dos archivos.
+- Descubrir: el filtro mira lo que es cada app, no lo que menciona su
+  descripción. Vuelven a salir PSXS5, WinBrew 11, isShelf y otras.
+- Transferencias: si el freno es tu red, la cola lo dice y qué puedes hacer.
+- Un .pkg suelto ya no da un aviso falso de permisos al colocarlo.
+- Actualizar programas con miles de archivos (Padrino Store, RetroArch…) ya
+  no se eterniza en «Colocando en su sitio». Lo tuyo se conserva igual.
+- Conexión: si usas etaHEN, PS5 Directo encuentra solo su FTP (puerto 1337).
+  Y sin Payload Manager, carga ftpsrv y BFpilot él solo si tu consola acepta
+  programas por la red (puerto 9021).
+- USB y discos externos: mandar una imagen, un .pkg o un archivo partido en
+  .001 fallaba al colocarlo. Ya va directo a su disco. Y el espacio libre se
+  mira en ese disco, no en el interno.
+- Reenviar una carpeta con otra versión del título: podían quedar archivos
+  de las dos mezclados. Ahora se nota y se manda lo que ha cambiado. Lo mismo
+  al subir o bajar un archivo editado que pesa igual.
+- Copia de seguridad: si se corta la conexión, avisa en vez de guardar una
+  copia incompleta, y no restaura si antes no puede guardar lo que tienes.
+- «Limpiar restos» ya no propone borrar la papelera.
+- Cerrar la ventana ya no corta una copia de seguridad, una bajada de la
+  consola ni un vídeo convirtiéndose.
+- «Solo a mi PC» prueba todas tus contraseñas guardadas, y un comprimido a
+  medias ya no dice que tiene contraseña.
+- «Convertir en la PS5» con varios títulos a la vez los convierte todos.
+
 NOVEDADES 3.0.2
 - Velocidad de envío a la consola, segunda parte (revisado a fondo):
   · El cambio de conexión de la 3.0.1 ya no se confunde: antes contaba
@@ -723,7 +839,7 @@ NOVEDADES 2.2.3
 NOVEDADES 2.2.2
 - Paquetes .pkg al día con lo nuevo de la scene:
   · PS4Mount en Descubrir › Mejorar tus títulos: abre tus .pkg de PS4
-    desde un USB sin instalarlos. Se carga con «Iniciar en la PS5».
+    desde un USB sin instalarlos. Se carga con «Instalar e iniciar».
   · Si mandas un .pkg con un USB como destino, va a la raíz del USB (donde
     lo buscan PS4Mount y el instalador de ShadowMountPlus); si no, a
     /data/pkg como siempre. Al llegar te avisa en la campana y te lleva a

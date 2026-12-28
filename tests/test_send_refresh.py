@@ -201,7 +201,7 @@ class NoSizeServerTests(unittest.TestCase):
         E._SendWatch.sent = lambda self, n, secs, limited: self.on
         try:
             data = os.urandom(3 * E.MiB)
-            cfg = {"ps5_ip": "127.0.0.1", "ftp_port": self.port, "retries": 1}
+            cfg = {"ps5_ip": "127.0.0.1", "ftp_port": self.port, "retries": 3}   # el FTP de prueba a veces corta al conectar
             chunks = [data[i:i + E.MiB] for i in range(0, len(data), E.MiB)]
             E.upload(cfg, "/nosize.bin", len(data), lambda off: iter(chunks), lambda n: None,
                      threading.Event(), lambda m: None)

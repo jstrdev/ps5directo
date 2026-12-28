@@ -127,6 +127,16 @@ MATRIX = [
      "experimental": True, "fw": ("1.00", "13.60"), "delay_before": 5000, "delay_after": 5000, "order": 16,
      "needs": [], "source": "drakmor",
      "note": "Versión de pruebas: su autor pide 5 s antes y después y cargarlo antes que ShadowMountPlus."},
+    # EchoStretch/kstuff-ng v1.06 (README): 1.00 a 14.42 en DOS archivos, «neither file works in place of the other»:
+    # kstuff.elf (13.60 o menos) y kstuff-14xx.elf (14.00 a 14.42). Orden que recomienda: kstuff-ng, ShadowMountPlus,
+    # nanoDNS, ftpsrv. ElKerninoStuff (Fenix46) es otra rama solo para 14.xx.
+    {"family": "kstuff-14xx", "name": "kstuff-ng para 14.xx", "rx": r"kstuff[\w.\-]*?[-_ ]?14[-_.]?xx|el.?kernino.?stuff",
+     "critical": True, "experimental": True, "group": "kpatch", "fw": ("14.00", "14.42"), "delay_before": 3000,
+     "delay_after": 3000, "order": 16, "source": "EchoStretch/kstuff-ng",
+     "note": "Solo para firmware 14.00 a 14.42: con 13.60 o menos hace falta el otro archivo (kstuff.elf)."},
+    {"family": "kstuff-ng", "name": "kstuff-ng", "rx": r"kstuff[-_ ]?ng", "critical": True, "group": "kpatch",
+     "fw": ("1.00", "13.60"), "delay_before": 3000, "delay_after": 3000, "order": 16, "source": "EchoStretch/kstuff-ng",
+     "note": "Va antes que ShadowMountPlus. Para firmware 14.xx tiene otro archivo: kstuff-14xx.elf."},
     {"family": "kstuff-toggle", "name": "kstuff-toggle", "rx": r"kstuff[-_ ]?toggle", "critical": False,
      "fw": ("3.00", "12.00"), "needs": ["kpatch"], "order": 25, "source": "EchoStretch"},
     # kstuff-lite trae parches hasta la 13.60 (shellcore_patches/13_60.h) y es el que pide ShadowMountPlus (1.07 o
@@ -140,6 +150,12 @@ MATRIX = [
      "fw": ("3.00", "10.01"), "order": 15, "source": "etaHEN",
      "note": "Trae su propio kstuff: no cargues otro a la vez."},
     {"family": "onionhen", "name": "onionHEN", "rx": r"onion.?hen", "critical": True, "hen": True, "order": 15},
+    {"family": "nexhen", "name": "nexHEN", "rx": r"nex.?hen", "critical": True, "hen": True, "order": 15},
+    {"family": "aniketoshen", "name": "AniketosHEN", "rx": r"aniketos", "critical": True, "hen": True, "order": 15},
+    {"family": "evorecorder", "name": "EVO Recorder", "rx": r"evo.?recorder", "critical": False, "experimental": True,
+     "fw": ("13.60", "13.60"), "order": 60, "source": "sainsaji/EVO-Recorder-AIO"},
+    {"family": "prism5", "name": "Prism5", "rx": r"prism.?5", "critical": False, "experimental": True, "order": 60,
+     "source": "HSgod/Prism5"},
     {"family": "hyperhen", "name": "HyperHEN", "rx": r"hyper.?hen", "critical": True, "hen": True, "order": 15},
     {"family": "titancore", "name": "TITAN CORE", "rx": r"titan.?core", "critical": True, "group": "kpatch",
      "order": 20, "note": "Hace de kstuff y de montador: no se mezcla con kstuff-dr ni con ShadowMountPlus."},
@@ -160,7 +176,7 @@ MATRIX = [
     {"family": "nanodns", "name": "nanodns", "rx": r"nanodns", "critical": False, "order": 50},
     {"family": "pldmgr", "name": "Payload Manager", "rx": r"pldmgr|payload.?manager", "critical": False, "order": 0},
     {"family": "prefbar", "name": "PrefBar", "rx": r"pref.?bar", "critical": False, "group": "overlay",
-     "experimental": True, "fw": ("4.00", "13.60"), "order": 60, "source": "X1NONs/PrefBar",
+     "experimental": True, "fw": ("4.00", "14.42"), "order": 60, "source": "X1NONs/PrefBar",
      "note": "Overlay de rendimiento joven (versiones 0.x): dibuja dentro de la interfaz de la consola."},
     {"family": "hwoverlay", "name": "PS5 Hardware Overlay", "rx": r"ps5.?(?:new.?)?overlay|hardware.?overlay",
      "critical": False, "group": "overlay", "order": 60, "source": "smoxa/ps5-new-overlay"},
@@ -171,6 +187,8 @@ for _m in MATRIX:
 # Parejas que no deben ir juntas: (familia o grupo, familia o grupo, nivel, texto, condicion opcional)
 CONFLICTS = [
     ("etahen", "kstuff-dr", "bad", "etaHEN ya trae su kstuff: no cargues también kstuff-dr."),
+    ("etahen", "kstuff-ng", "bad", "etaHEN ya trae su kstuff: sobra el otro."),
+    ("etahen", "kstuff-14xx", "bad", "etaHEN ya trae su kstuff: sobra el otro."),
     ("etahen", "kstuff-lite", "bad", "etaHEN ya trae su kstuff: sobra kstuff-lite."),
     ("etahen", "kstuff", "bad", "etaHEN ya trae su kstuff: sobra el otro."),
     ("titancore", "kstuff-dr", "bad", "TITAN CORE y kstuff-dr no se cargan juntos."),
@@ -369,8 +387,9 @@ def autoload_check(entries, items, fw="", running=(), start_delay_ms=None, gap_m
         if fam:
             pos.setdefault(fam["family"], i)
     swaps = []
-    # cada autor manda: kstuff-dr antes de ShadowMountPlus (drakmor); kstuff y kstuff-lite después (README de SMP)
-    for a, b in (("kstuff-dr", "shadowmountplus"), ("shadowmountplus", "kstuff-lite"), ("shadowmountplus", "kstuff"),
+    # cada autor manda: kstuff-dr y kstuff-ng antes de ShadowMountPlus; kstuff-lite después (README de SMP). De un
+    # «kstuff.elf» a secas no se dice nada: puede ser el de siempre (después) o el de kstuff-ng (antes)
+    for a, b in (("kstuff-ng", "shadowmountplus"), ("kstuff-14xx", "shadowmountplus"), ("kstuff-dr", "shadowmountplus"), ("shadowmountplus", "kstuff-lite"),
                  ("klog", "kstuff-dr")):
         if a in pos and b in pos and pos[b] < pos[a]:
             swaps.append((a, b))

@@ -14,6 +14,7 @@ Solo biblioteca estandar de Python.
 """
 
 import ftplib
+import functools
 import hashlib
 import io
 import json
@@ -627,25 +628,7 @@ def ftp_read(f, path, offset=0, n=256 * 1024):
     return bytes(buf)
 
 
-def _ftp_resync(f):
-    """Al cortar una descarga a medias algunos servidores mandan una respuesta de mas (426 y luego 226),
-    y la siguiente orden recibiria la respuesta equivocada. Manda un NOOP y lee hasta su 200."""
-    old = None
-    try:
-        old = f.sock.gettimeout()
-        f.sock.settimeout(5)
-        f.putcmd("NOOP")
-        for _ in range(4):
-            line = f.getmultiline()
-            if line.startswith("200"):
-                break
-    except Exception:
-        pass
-    finally:
-        try:
-            f.sock.settimeout(old)
-        except Exception:
-            pass
+_ftp_resync = E.ftp_resync
 
 
 def title_from_param(text):
@@ -836,7 +819,97 @@ EXTRA_PAYLOADS = [
     {"id": "zftpd", "name": "zftpd", "repo": "seregonwar/zftpd", "port": 8888,
      "pick": [r"(?i)ps5.*zhttp.*\.elf$", r"(?i)zhttp.*ps5.*\.elf$", r"(?i)ps5.*zhttp.*\.bin$"],
      "what": "Servidor de archivos con web (puerto 8888) que también descarga enlaces y torrents en la propia consola"},
+    {"id": "prism5", "name": "Prism5", "repo": "HSgod/Prism5", "port": 8787, "pick": [r"(?i)^prism5.*\.elf$"],
+     "what": "Escalado (FSR 3.1, PSSR) y generación de fotogramas x2 o x3 en títulos de PS5 (se ajusta en su web, puerto 8787)"},
+    {"id": "evorecorder", "name": "EVO Recorder", "repo": "sainsaji/EVO-Recorder-AIO", "port": None,
+     "pick": [r"(?i)^EVO-Recorder-AIO.*\.elf$"],
+     "what": "Graba la pantalla desde el menú Crear de la consola, sin capturadora (solo firmware 13.60)"},
+    {"id": "sonopad", "name": "SonoPad", "repo": "diyforfun/Sono-PS5", "port": 8686, "pick": [r"(?i)^SonoPad.*\.elf$"],
+     "what": "Altavoces, auriculares y mandos Bluetooth en la PS5 (se ajusta en su web, puerto 8686)"},
+    {"id": "ps5dm", "name": "PS5 Download Manager", "repo": "jpemendonca/PS5-Download-Manager", "port": 8130,
+     "pick": [r"(?i)^ps5-download-manager.*\.elf$"],
+     "what": "Descarga enlaces en la propia consola con varias conexiones y descomprime zip, rar y 7z allí mismo (web, puerto 8130)"},
 ]
+
+
+# Qué abre cada emulador: para avisar antes de mandarle algo que no va a ver, y para saber a cuál va lo que sueltas.
+# games: extensiones de su contenido ([] = no se comprueba). arc: abre él los comprimidos, se mandan tal cual. folder: cada
+# título en su carpeta. route: extensiones que van a otra de sus carpetas. need: carpetas sin las que no arranca.
+# sys: de qué consola es (para los .iso y .bin, que valen para varias).
+_SW = {"games": [".nsp", ".xci"], "need": ["bios", "firmware"], "sys": ["switch"]}
+EMU_FMT = {
+    "psswanstation": {"games": [".cue", ".bin", ".img", ".chd", ".pbp", ".mds", ".mdf", ".ecm", ".sbi", ".m3u"], "sys": ["ps1"]},
+    "psxs5": {"games": [".cue", ".bin", ".img", ".iso", ".chd", ".pbp", ".ccd", ".sub", ".ecm", ".sbi", ".m3u"], "sys": ["ps1"]},
+    "crux2": {"games": [".iso", ".chd", ".cso", ".zso", ".gz", ".bin", ".cue", ".mdf", ".mds", ".nrg", ".img"], "need": ["bios"],
+              "sys": ["ps2"]},
+    "ps5sx2": {"games": [".iso", ".chd", ".cso", ".zso", ".gz", ".bin", ".cue", ".mdf", ".mds", ".nrg", ".img"], "sys": ["ps2"]},
+    "ps5sx3": {"games": [".iso", ".dkey", ".pkg", ".rap"], "need": ["bios"], "sys": ["ps3"]},
+    "psp5": {"games": [".iso", ".cso", ".chd", ".pbp"], "sys": ["psp"]},
+    "porpoise": {"games": [".iso", ".gcm", ".rvz", ".ciso", ".gcz", ".wbfs", ".wia"], "sys": ["gc"]},
+    "mupen64": {"games": [".z64", ".n64", ".v64"], "sys": ["n64"]},
+    "snes9x": {"games": [".sfc", ".smc", ".fig", ".swc"], "sys": ["snes"]},
+    "prosperoeden": _SW, "eglantine": _SW,
+    "lichii": dict(_SW, games=[".nsp", ".xci", ".nup"]),
+    "ecam": {"games": [".nsp", ".xci"], "sys": ["switch", "wiiu", "3ds", "ds"],
+             "route": {".wua": "cemu/games", ".wud": "cemu/games", ".wux": "cemu/games", ".3ds": "azahar/games",
+                       ".cci": "azahar/games", ".cxi": "azahar/games", ".nds": "melonds/games"}},
+    "psflycast": {"games": [".gdi", ".cdi", ".chd", ".cue", ".bin", ".raw"], "sys": ["dc"]},
+    "genplus": {"games": [".md", ".gen", ".smd", ".sms", ".gg", ".sg", ".bin", ".cue", ".chd", ".iso"], "sys": ["md"]},
+    "fbneo": {"games": [".zip", ".7z"], "arc": True, "sys": ["arcade"]},
+    "pce": {"games": [".pce", ".sgx", ".cue", ".bin", ".chd", ".iso", ".ccd"], "sys": ["pce"]},
+    "ps5x360": {"games": [], "folder": True, "sys": ["x360"]},
+    "xpsemu": {"games": [".iso"], "need": ["bios"], "sys": ["xbox"]},
+    "ogbox": {"games": [".iso", ".xiso", ".cci", ".cso", ".chd"], "sys": ["xbox"]},
+    "retroarch": {"games": [], "arc": True},
+    "ruffle": {"games": [".swf"], "sys": ["flash"]},
+    "vlc": {"games": []},
+}
+# lo que suele venir al lado y ningún emulador necesita
+EMU_JUNK = (".txt", ".nfo", ".url", ".htm", ".html", ".jpg", ".jpeg", ".png", ".md5", ".sfv", ".sha1", ".diz", ".pdf")
+
+
+def emu_formats(cid):
+    return EMU_FMT.get(cid) or {"games": []}
+
+
+def iso_system(path):
+    """De qué consola es una imagen de disco (.iso, .bin…), mirando solo su cabecera. "" si no se sabe."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(0x40)
+            if head[0x1C:0x20] == b"\xc2\x33\x9f\x3d" or head[0x18:0x1C] == b"\x5d\x1c\x9e\xa3":
+                return "gc"
+            f.seek(0x800)
+            if f.read(12) == b"PlayStation3":
+                return "ps3"
+            f.seek(0x10000)
+            if f.read(20) == b"MICROSOFT*XBOX*MEDIA":
+                return "xbox"
+            for sec, off in ((2048, 0), (2352, 24), (2352, 16)):      # .iso, y .bin en crudo (modo 2 y modo 1)
+                f.seek(16 * sec + off)
+                d = f.read(2048)
+                if d[1:6] != b"CD001":
+                    continue
+                if d[8:40].strip().startswith(b"PSP GAME"):
+                    return "psp"
+                if d[8:40].strip().startswith(b"PLAYSTATION"):
+                    f.seek(0)
+                    blob = f.read(4 * MiB)
+                    if b"BOOT2" in blob:
+                        return "ps2"
+                    if re.search(rb"BOOT\s*=\s*cdrom", blob):
+                        return "ps1"
+                    return "ps2" if os.path.getsize(path) > 800 * MiB else ""
+                break
+            f.seek(0)
+            d = f.read(0x120)
+            if d[0x100:0x104] == b"SEGA" or b"SEGADISCSYSTEM" in d[:32]:
+                return "md"
+            if b"SEGA SEGAKATANA" in d[:32]:
+                return "dc"
+    except OSError:
+        pass
+    return ""
 
 
 # «Recomendados» de la Biblioteca: programas libres para la PS5, bajados de la pagina oficial de cada autor en
@@ -908,6 +981,21 @@ CATALOG = [
                        "También arranca tus discos originales de PS2 desde el lector de la consola (en beta).",
                        "Parches .pnach en /data/PCSX2/patches: se activan por título en sus ajustes.",
                        "Teclado y ratón USB funcionan como mando (no en firmware 11.x y 12.00)."]}},
+    {"id": "ps5sx3", "kind": "app", "group": "emu", "fam": "ps", "name": "PS5SX3", "sys": "PS3", "tid": "PPSA99303",
+     "repo": "Swordpdf/PS5SX3", "asset": [r"(?i)^(?!.*(?:fast|source)).*\.zip$", r"(?i)\.zip$"], "exp": True,
+     "what": "Emulador de PS3: RPCS3 adaptado a la PS5 por el autor de PS5SX2. Lee discos de PS3 en el lector de la consola, "
+             "sube hasta 4K y ajusta solo cada título.",
+     "needs": "kstuff, ShadowMountPlus 1.7 beta 5 o posterior y un cargador de ELF en el puerto 9021. El firmware de PS3 "
+              "(PS3UPDAT.PUP, 4.92 o posterior, de la web de Sony) y tus propias copias.",
+     "emu": {"data": "/data/homebrew/PPSA99303", "bios": "rpcs3/games", "games": "rpcs3/games",
+             "bios_what": "Firmware de PS3 (PS3UPDAT.PUP, de la web de Sony)", "bios_ext": [".pup"], "files": [],
+             "guide": ["La 1.0 es muy reciente: su autor la ofrece para probar y avisa de fallos.",
+                       "Contenido: .iso (con su .dkey si está cifrada), carpetas y .pkg (con su .rap), en rpcs3/games dentro de su "
+                       "carpeta. También busca en las carpetas PS3ISO, GAMES o PS3 de un USB.",
+                       "El firmware de PS3 se instala solo la próxima vez que lo abras.",
+                       "No borres la carpeta rpcs3 de PPSA99303: ahí están tus juegos, partidas y ajustes.",
+                       "En firmware 14.x solo lo han probado en 14.09.",
+                       "Usa el mismo identificador que KB-RPCS3 (PPSA99303): si tienes ese, quítalo antes."]}},
     {"id": "psxs5", "kind": "app", "group": "emu", "fam": "ps", "name": "PSXS5", "sys": "PS1", "tid": "PPSA97510",
      "repo": "SynoPiia/PSXS5", "asset": [r"(?i)PPSA97510.*\.zip$", r"(?i)\.zip$"],
      "what": "Emulador de PS1 (PCSX-ReARMed y Beetle) con estantería de carátulas, perfiles y gestor de tarjetas de memoria.",
@@ -1041,6 +1129,16 @@ CATALOG = [
              "guide": ["Cada título en su propia carpeta dentro de assets/roms de su instalación.",
                        "Después: Ajustes › Refresh game list.",
                        "Probado con firmware 13.60, etaHEN, ShadowMountPlus y kstuff."]}},
+    {"id": "ogbox", "kind": "app", "group": "emu", "fam": "xbox", "name": "OGBox", "sys": "Xbox", "tid": "PPSA99251",
+     "repo": "Press5elect/OGBox", "asset": [r"(?i)^OGBox.*\.zip$", r"(?i)\.zip$"], "exp": True,
+     "what": "Emulador de la primera Xbox, del autor de Crux2 y PSSwanStation. No necesita BIOS y se actualiza muy a menudo.",
+     "needs": "Tus propias copias de juegos de Xbox. No necesita BIOS.",
+     "update": "Se actualiza él solo al abrirlo.",
+     "emu": {"data": "/data/ogbox", "fixed": True, "games": "/data/xbox", "files": [],
+             "guide": ["Tus juegos van a /data/xbox: ábrela desde sus carpetas la primera vez.",
+                       "Formatos: .iso, .xiso, .cci, .cso y .chd, o carpetas con su default.xbe.",
+                       "La primera vez pregunta dónde guardar sus datos: su autor recomienda un USB.",
+                       "Es experimental: muchos títulos aún tienen fallos."]}},
     {"id": "xpsemu", "kind": "app", "group": "emu", "fam": "xbox", "name": "XPSemu", "sys": "Xbox",
      "tid": "PPSA97358", "repo": "ZiZc3/XPSemu", "asset": [r"(?i)PPSA97358.*\.zip$", r"(?i)\.zip$"], "exp": True,
      "what": "Emulador de la primera Xbox basado en xemu. En fase alfa.",
@@ -1144,26 +1242,55 @@ CATALOG = [
      "repo": "gasb07/NeoEnabler", "exp": True,
      "what": "Hace que los títulos de PS4 de su lista arranquen como en una PS4 Pro y suban de resolución (hasta 4K) con "
              "sus parches. Necesita ps-patch-system cargado antes.",
-     "needs": "Firmware 4.00 a 13.60 y ps-patch-system cargado primero, después de cada reinicio. Solo sirve con los títulos "
+     "needs": "Firmware 4.00 a 14.42 y ps-patch-system cargado primero, después de cada reinicio. Solo sirve con los títulos "
               "que tienen parche."},
+    {"id": "prism5", "kind": "payload", "group": "patch", "name": "Prism5 (más FPS y mejor escalado)", "repo": "HSgod/Prism5",
+     "exp": True,
+     "what": "Genera fotogramas (x2 o x3) y cambia el escalado (FSR 3.1, y PSSR en PS5 Pro) en títulos de PS5. Se elige "
+             "todo desde su web, sin tocar el título.",
+     "needs": "Es una alfa: puede dar tirones, artefactos o cuelgues en algunos títulos. Cárgalo antes de abrir el título y "
+              "guarda la partida antes de probar. Probado por su autor hasta 13.60.",
+     "guide": ["Pulsa «Instalar e iniciar» antes de abrir el título.",
+               "Abre su web y empieza con el escalado apagado y FSR 3.1 FG en 2x.",
+               "Pulsa Apply y mira «Real» y «Gen» mientras juegas.",
+               "«Safe Reset (OFF)» lo desactiva todo."]},
     {"id": "krakenmount", "kind": "payload", "group": "patch", "name": "Kraken Mount (.pkg de PS5 sin instalar)",
      "repo": "quer3q/kraken-mount", "exp": True,
      "what": "Monta tus paquetes .pkg de PS5 (FPKG de depuración, como los que crea PS5 Dump Forge) y tus carpetas, "
              "también empaquetadas en zstd o LZ4, sin instalarlos: cada uno sale con su icono en la pantalla de inicio. "
-             "Funciona en firmware 12.00 a 13.60. Desde la 0.4.0 también instala los .pkg en la consola (y sus parches y "
+             "Funciona en firmware 12.00 a 14.42. Desde la 0.4.0 también instala los .pkg en la consola (y sus parches y "
              "DLC), tiene una web nueva con biblioteca y buscador en el puerto 8097 y se actualiza sola. Trae ampr-emu-ng "
              "y los emuladores de DLC y PlayGo.",
      "needs": "kstuff cargado y ShadowMountPlus apagado (no funcionan a la vez: Kraken Mount espera a que se cierre). "
-              "Para instalar .pkg en 12.00–13.60 hace falta además un kstuff con FPKG para ese firmware (kstuff-dr 1.15, en "
-              "pruebas) y fpkg-enable y ppr-patch. Va después de cada reinicio. Para títulos grandes, su autor recomienda "
+              "Para instalar .pkg en 12.00–13.60 hace falta además un kstuff con FPKG para ese firmware (kstuff-ng) "
+              "y fpkg-enable y ppr-patch. Va después de cada reinicio. Para títulos grandes, su autor recomienda "
               "zstd: rinde mejor que el .pkg.",
      "guide": ["Manda tus .pkg o carpetas a /data/homebrew (o a una carpeta dentro), o a la raíz o la carpeta homebrew de "
                "un USB o del M.2.",
                "Si tienes ShadowMountPlus cargado, reinicia la consola y no lo cargues esta vez.",
-               "Pulsa «Iniciar en la PS5»: cada título avisa «registered» y aparece en la pantalla de inicio.",
+               "Pulsa «Instalar e iniciar»: cada título avisa «registered» y aparece en la pantalla de inicio.",
                "Su web (botón «Abrir su web», o el icono «Kraken Mount» de la consola) tiene la biblioteca, la pestaña "
                "Instalar y los ajustes.",
                "Sus ajustes y su registro quedan en /data/krakenmount."]},
+    {"id": "kstuffng", "kind": "guide", "group": "patch", "name": "kstuff-ng: instalar .pkg de 12.00 a 14.42",
+     "repo": "EchoStretch/kstuff-ng", "doc": "https://github.com/EchoStretch/kstuff-ng", "exp": True,
+     "what": "El kstuff nuevo de EchoStretch y la comunidad, ya publicado en su GitHub: instala .pkg falsos (FPKG) y vale "
+             "del firmware 1.00 al 14.42, también en 14.xx. Sustituye a kstuff-dr y a kstuff-lite: se carga uno solo.",
+     "needs": "Tu jailbreak ya hecho (esto no lo es). En su versión 1.06 hay dos archivos y no sirve uno por otro: kstuff.elf "
+              "para 13.60 o menos y kstuff-14xx.elf para 14.xx. En 14.xx lo más probado es 14.00 y 14.10; el resto es "
+              "reciente. En 1.05, 1.10, 1.11 y 1.13 no instala .pkg.",
+     "guide": ["Mira tu firmware en la consola (Ajustes › Sistema › Software del sistema) y baja de su GitHub el archivo que "
+               "te toca. Si su última versión trae uno solo, ese vale para todos.",
+               "Haz antes una copia en PS5 Directo › Copia de seguridad.",
+               "Quita de la carga automática cualquier otro kstuff y Kraken Mount. Con etaHEN no lo uses: ya trae el suyo.",
+               "Cárgalo a mano la primera vez, desde PS5 Directo › Sistema › Payloads seguros, y espera al aviso «FPKG patch "
+               "installed successfully» de la consola.",
+               "Orden que recomienda su autor: kstuff-ng, ShadowMountPlus, nanoDNS y ftpsrv. En 14.xx, ShadowMountPlus 1.7 "
+               "beta 13 o posterior.",
+               "En PS5 Directo elige el formato «Paquete .fpkg» con «Instalarlo»: se deja en /data/pkg y se instala con el "
+               "instalador de paquetes.",
+               "Cuando veas que va bien, ponlo en la carga automática. Si la consola se cuelga, reiníciala: sin carga "
+               "automática no se repite."]},
     {"id": "fpkg1360", "kind": "guide", "group": "patch", "name": "Instalar .pkg en 12.00–13.60 (kstuff-dr)",
      "repo": "drakmor/kstuff-lite", "doc": "https://github.com/drakmor/kstuff-lite", "exp": True,
      "what": "Desde finales de noviembre de 2026 los .pkg falsos (FPKG) se pueden instalar de verdad hasta el firmware "
@@ -1198,7 +1325,7 @@ CATALOG = [
      "needs": "Un USB en exFAT con tus .pkg de PS4 (los tuyos, en formato fake PKG) en la raíz, y una consola con soporte "
               "de fake PKG (kstuff). Va después de cada reinicio.",
      "guide": ["Copia tus .pkg de PS4 (y su parche, si lo tiene) a la raíz de un USB en exFAT y conéctalo a la consola.",
-               "Pulsa «Iniciar en la PS5»: PS4Mount encuentra los paquetes y los añade a la pantalla de inicio.",
+               "Pulsa «Instalar e iniciar»: PS4Mount encuentra los paquetes y los añade a la pantalla de inicio.",
                "Ábrelos desde el menú de la consola. Si borras uno ahí, solo se quita de la biblioteca: el .pkg sigue en el USB.",
                "También puedes mandar los .pkg al USB desde Enviar, eligiendo el USB como destino."]},
     {"id": "rpgetpin", "kind": "payload", "group": "rp", "name": "Remote Play: sacar el PIN",
@@ -1318,9 +1445,32 @@ CATALOG = [
              "dirección de Tailscale (100.x.x.x).",
      "needs": "Una cuenta de Tailscale (gratis) y Tailscale también en el PC. Se carga como payload; la primera vez "
               "abre http://IP-de-la-consola:8090 para vincularla. Experimental: probado por su autor en una sola consola."},
+    {"id": "evorecorder", "kind": "payload", "group": "tool", "name": "EVO Recorder (grabar la pantalla)",
+     "repo": "sainsaji/EVO-Recorder-AIO", "exp": True,
+     "what": "Graba lo que sale por la tele, sin capturadora, desde el propio menú Crear de la consola: hasta 4K a 60 fps, "
+             "también en la pantalla de inicio.",
+     "needs": "Solo firmware 13.60. Es una beta y se engancha al menú de la consola: puede salir un error del sistema. "
+              "Hay que cargarlo después de cada reinicio.",
+     "guide": ["Pulsa «Instalar e iniciar» y espera unos 30 segundos.",
+               "Abre el menú Crear: el botón de empezar pone «EVO Recorder AIO».",
+               "La calidad y dónde se guarda se eligen en ese mismo menú (botón de ajustes, al final).",
+               "Las grabaciones quedan en /data/evo/recordings: bájalas desde Archivos de la consola."]},
+    {"id": "sonopad", "kind": "payload", "group": "tool", "name": "SonoPad (audio y mandos Bluetooth)",
+     "repo": "diyforfun/Sono-PS5", "exp": True,
+     "what": "Conecta altavoces o auriculares Bluetooth (también LDAC) y hasta cuatro mandos más: DualShock 4, DualSense, Xbox o "
+             "Switch Pro, por Bluetooth o USB.",
+     "needs": "Se carga como payload y se maneja desde su web. Está en chino e inglés. Para sonido y mandos a la vez va mejor "
+              "un adaptador Bluetooth USB. En títulos de PS5 los mandos añadidos no vibran."},
+    {"id": "ps5dm", "kind": "payload", "group": "tool", "name": "PS5 Download Manager",
+     "repo": "jpemendonca/PS5-Download-Manager",
+     "what": "La consola descarga los enlaces ella sola, con varias conexiones a la vez, y descomprime zip, rar y 7z (también "
+             "con contraseña o en partes) sin pasar por el PC. PS5 Directo lo usa para «La PS5 lo baja sola»: si no está "
+             "cargado, lo carga él. También tiene su propia web, con torrents e instalador de .pkg.",
+     "needs": "Nada instalado: se carga como payload. Su web no tiene contraseña (cualquiera de tu red puede abrirla) y no "
+              "comprueba los certificados HTTPS: úsalo en tu red de casa. No pongas la consola en reposo mientras descarga."},
     {"id": "zftpd", "kind": "payload", "group": "tool", "name": "zftpd", "repo": "seregonwar/zftpd",
-     "what": "Servidor de archivos con web propia. Lo usa PS5 Directo para que la consola descargue sola los enlaces "
-             "(destino «La PS5 lo baja sola») y para la pestaña Sistema (temperatura, RAM, tiempo encendida).",
+     "what": "Servidor de archivos con web propia. Lo usa PS5 Directo para que la consola descargue sola los magnet y "
+             "enlaces ftp (destino «La PS5 lo baja sola») y para la pestaña Sistema (temperatura, RAM, tiempo encendida).",
      "needs": "Nada instalado: se carga como payload. También es un servidor FTP: si ya tienes ftpsrv, zftpd usa otro "
               "puerto (lo dice en la notificación) y PS5 Directo sigue con ftpsrv."},
     {"id": "pbspayload", "kind": "link", "group": "tool", "name": "PBS Payload", "repo": "seregonwar/PBS-Payload",
@@ -1700,8 +1850,40 @@ def _pick_elf(names):
     return pref[0] if pref else None
 
 
+def cached_payloads(pid, data_dir):
+    """Copias guardadas en el PC de un payload, la más reciente primero: [(ruta, versión)]."""
+    folder, out = os.path.join(data_dir, "payloads"), []
+    try:
+        names = [n for n in os.listdir(folder) if n.startswith(pid + "-") and n.endswith(".elf")]
+    except OSError:
+        return []
+    for n in names:
+        p = os.path.join(folder, n)
+        try:
+            with open(p, "rb") as fh:
+                data = fh.read()
+            if data[:4] == b"\x7fELF" and not (pid in NOT_INSTALLER and is_installer(data)):
+                out.append((os.path.getmtime(p), p, n[len(pid) + 1:-4]))
+        except OSError:
+            pass
+    return [(p, v) for _, p, v in sorted(out, reverse=True)]
+
+
 def fetch_payload(pid, data_dir, log=None):
-    """Ruta local del payload (lo baja de GitHub si hace falta) y su version."""
+    """Ruta local del payload (lo baja de GitHub si hace falta) y su versión. Si la versión nueva no se puede bajar (corte,
+    antivirus, un archivo que no es lo que dice ser…), vale la última que ya funcionaba en este PC."""
+    try:
+        return _fetch_payload(pid, data_dir, log)
+    except Exception as e:
+        old = cached_payloads(pid, data_dir)
+        if not old:
+            raise
+        if log:
+            log("No pude bajar %s (%s): uso la copia guardada %s" % (pid, e, old[0][1]))
+        return old[0]
+
+
+def _fetch_payload(pid, data_dir, log=None):
     p = next((x for x in PAYLOADS + EXTRA_PAYLOADS if x["id"] == pid), None)
     if not p:
         raise E.PipeError("Payload desconocido")
@@ -1825,6 +2007,101 @@ class Ps5uRefused(E.PipeError):
     def __init__(self, code, http):
         self.code, self.http = code, http
         super().__init__("%s (HTTP %s)" % (code, http))
+
+
+class Ps5Dm:
+    """PS5 Download Manager (jpemendonca/PS5-Download-Manager, GPL-3.0) en la consola, puerto 8130. Baja enlaces http y
+    https con varias conexiones, los reanuda aunque se apague la consola y descomprime zip, rar, 7z y tar (con contraseña
+    y en partes) sin pasar por el PC. PS5 Directo solo le pide las cosas por su API: no lleva nada de su código."""
+    PORT = 8130
+    MSGS = (
+        (r"opens a web page", "el enlace abre una página web, no el archivo. Usa el enlace directo, o elige «A la PS5», que "
+                              "entiende más páginas de descarga"),
+        (r"HTTP (404|410)", "el enlace ya no existe"),
+        (r"HTTP (401|403)", "la página no deja bajarlo así (enlace caducado o con sesión): copia un enlace nuevo, o elige «A la PS5»"),
+        (r"not enough space", "no hay sitio en la consola"),
+        (r"list is full", "la lista de PS5 Download Manager está llena: borra alguna descarga en su web"),
+        (r"outside the allowed drives", "esa carpeta no está en un disco que PS5 Download Manager pueda usar"),
+        (r"is FAT32", "el disco es FAT32 y dentro hay un archivo de más de 4 GB: pásalo a exFAT"),
+        (r"part \d+ is missing|last part is missing|or a part is missing", "falta una parte del comprimido"),
+        (r"damaged|cut short|could not be read", "el comprimido está dañado o incompleto"),
+        (r"not a zip, rar, 7z or tar", "no es un zip, rar, 7z ni tar que sepa abrir"),
+        (r"old encryption|unknown RAR encryption", "es un RAR con un cifrado que no sabe abrir"),
+    )
+
+    def __init__(self, ip, timeout=10):
+        self.base = "http://%s:%d" % (E.clean_host(ip or "")[0], self.PORT)
+        self.timeout = timeout
+
+    @classmethod
+    def explain(cls, msg):
+        """El motivo, en español si es de los conocidos (con el original detrás: sirve para pedir ayuda a su autor)."""
+        msg = str(msg or "").strip()
+        for rx, es in cls.MSGS:
+            if re.search(rx, msg, re.I):
+                return "%s (%s)" % (es, msg)
+        return msg or "sin más detalles"
+
+    def _req(self, method, path, body=None, timeout=None):
+        data = json.dumps(body or {}).encode() if method == "POST" else None
+        h = {"User-Agent": "PS5Directo"}
+        if data is not None:
+            h["Content-Type"] = "application/json"
+        req = urllib.request.Request(self.base + path, data=data, headers=h, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:
+                raw = r.read(8 * MiB)
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.loads(e.read(65536).decode("utf-8", "replace")).get("error") or ""
+            except Exception:
+                msg = ""
+            raise E.PipeError("PS5 Download Manager: %s" % self.explain(msg or "HTTP %s" % e.code))
+        r = json.loads(raw.decode("utf-8", "replace") or "{}")
+        if isinstance(r, dict) and r.get("ok") is False:
+            raise E.PipeError("PS5 Download Manager: %s" % self.explain(r.get("error")))
+        return r
+
+    def alive(self):
+        try:
+            with urllib.request.urlopen(self.base + "/ping", timeout=3) as r:
+                return r.read(64).strip() == b"ps5dm-ok"
+        except Exception:
+            return False
+
+    def state(self):
+        r = self._req("GET", "/api/state")
+        return r if isinstance(r, dict) else {}
+
+    def free(self, disk):
+        """Bytes libres en ese disco (/data, /mnt/usb0…), o None si no lo dice."""
+        try:
+            for x in self._req("GET", "/api/fs/roots").get("roots") or []:
+                if x.get("path") == disk:
+                    return int(x["free"])
+        except Exception:
+            pass
+        return None
+
+    # -- descargas
+    def add(self, url, folder):
+        return int(self._req("POST", "/api/downloads", {"url": url, "dir": folder}).get("id") or 0)
+
+    def act(self, i, what):
+        """«pause», «resume» o «retry»."""
+        return self._req("POST", "/api/downloads/%d/%s" % (int(i), what))
+
+    def remove(self, i):
+        """La quita de su lista; si estaba a medias, borra también lo que llevaba."""
+        return self._req("DELETE", "/api/downloads/%d" % int(i))
+
+    # -- descomprimir (de uno en uno)
+    def extract(self, path, to, password=""):
+        return self._req("POST", "/api/fs/extract", {"path": path, "to": to, "password": password or "",
+                                                     "subfolder": False, "delete": False})
+
+    def cancel_job(self):
+        return self._req("POST", "/api/fs/job/cancel")
 
 
 class Zftpd:
@@ -2014,6 +2291,9 @@ def exporter_summary(mt):
 
 
 PLDMGR_PORT = 8084
+# páginas web que abren los programas de la consola, además de los payloads de la lista (que ya dicen su puerto)
+CONSOLE_WEBS = {8084: "Payload Manager", 5905: "BFpilot", 6769: "RetroArch", 8080: "VLC", 8099: "Discord NG", 8000: "PS5 Home",
+                2811: "", 8181: "", 8085: ""}
 PAYLOAD_RX = {"ftpsrv": re.compile(r"ftpsrv", re.I), "bfpilot": re.compile(r"bfpilot", re.I)}
 
 
@@ -2048,6 +2328,14 @@ def pm_compare(a, b, ua=None, ub=None):
     if ua and ub and ua != ub:
         return 1 if ua > ub else -1
     return 0
+
+
+def _pm_item_version(x):
+    """Versión de un payload de la lista de Payload Manager: la que dice él o, si se subió a mano, la de su nombre."""
+    if x.get("version"):
+        return x["version"]
+    m = re.search(r"(?i)[_\- ]v?(\d+(?:\.\d+)+[\w.\-]*?)\.(?:elf|bin)$", x.get("filename") or "")
+    return m.group(1) if m else ""
 
 
 class PayloadManager:
@@ -2103,6 +2391,10 @@ class PayloadManager:
         rx = PAYLOAD_RX[pid]
         items = self.payloads() if items is None else items
         hits = [x for x in items if rx.search(x.get("filename") or "") or rx.search(x.get("name") or "")]
+        # Payload Manager los da en el orden del disco: el de versión más alta primero, y los instaladores al final
+        ver = {id(x): _pm_item_version(x) for x in hits}
+        hits.sort(key=functools.cmp_to_key(lambda a, b: pm_compare(ver[id(b)], ver[id(a)])))
+        hits.sort(key=lambda x: "install" in (x.get("filename") or "").lower())
         if pid == "ftpsrv":   # el ftpsrv "normal" antes que otras versiones
             hits.sort(key=lambda x: "drakmor" in (x.get("filename") or "").lower())
         return hits[0] if hits else None
@@ -2152,7 +2444,10 @@ class PayloadManager:
         self._req("POST", "/process_kill?pid=%d" % int(pid), timeout=15)
 
     def upload(self, filename, data):
-        q = urllib.parse.urlencode({"filename": filename, "mode": "new"})
+        # Desde la 0.6, Payload Manager guarda cada payload en una carpeta con su nombre SIN la versión (ftpsrv_v0.23.elf
+        # y ftpsrv_v0.22.elf van las dos a «ftpsrv»): con «new» rechazaba la segunda con un error 500. Con «keep_both»
+        # la nueva va a su propia carpeta (ftpsrv-2) y la anterior se queda. Las versiones viejas no miran «mode».
+        q = urllib.parse.urlencode({"filename": filename, "mode": "keep_both"})
         self._req("POST", "/manage:upload?" + q, body=data, ctype="application/octet-stream", timeout=60)
 
     def delete(self, slot):
@@ -2210,6 +2505,20 @@ def send_elf(host, port, data, timeout=15):
         s.close()
 
 
+# Lo que no se recomienda en Descubrir (buscador y catálogos; el robot de novedades tiene además su propia lista)
+# ---------------------------------------------------------------------------
+# «lo que es»: se mira en el nombre y el repositorio. «siempre»: también en la descripción.
+SCENE_NAME_RX = re.compile(r"(?i)playden|art.?swap|psgfx|steam.?grid|romm|nuvio|stremi|smarttube|trophy|savegam|save.?(manager|mgr|edit)|"
+                           r"cheat|dump(er)?s?\b|psbox|overdrive|orbit.?store|game.?store|gta.?(6|vi)\b")
+SCENE_ANY_RX = re.compile(r"(?i)piracy|pirat|warez|\bcrack(s|ed|er|ing)?\b|keygen|dlc.?unlock|fake.?licen|free.?(ps5.?)?games|"
+                          r"fan.?(control|speed|curve)|cooling.?system|\bdumper\b|gta.?(6|vi)\b")
+
+
+def scene_skip(name, desc=""):
+    return bool(SCENE_NAME_RX.search(name or "") or SCENE_ANY_RX.search((name or "") + " " + (desc or "")))
+
+
+# ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 # PS5 Dump Forge (programa de linea de comandos)
 # ---------------------------------------------------------------------------
@@ -3205,6 +3514,8 @@ def rclone_install(data_dir, progress=None):
 
 
 def rclone_run(exe, args, timeout=60, input_text=None):
+    if not exe:
+        raise E.PipeError("Falta rclone (el programa que habla con las nubes): instálalo primero desde Nubes")
     p = subprocess.run([exe] + list(args), capture_output=True, timeout=timeout, creationflags=NO_WINDOW,
                        input=input_text.encode() if input_text is not None else None)
     out = p.stdout.decode("utf-8", "replace")
@@ -3245,6 +3556,11 @@ CATALOG_ART = {
     'crux2': {"icon": 'https://raw.githubusercontent.com/Press5elect/Crux2/main/ps5/sce_sys/icon0.png', "hero": ''},
     'lichii': {"icon": 'https://codeberg.org/mihawk/PS5_Lichii/raw/branch/main/sce_sys/icon0.png', "hero": ''},
     'prosperoeden': {"icon": 'https://raw.githubusercontent.com/heydemoura/ProsperoEden/main/sce_sys/icon0.png', "hero": ''},
+    'ps5sx3': {"icon": '', "hero": ''},
+    'ogbox': {"icon": '', "hero": ''},
+    'prism5': {"icon": '', "hero": ''},
+    'evorecorder': {"icon": '', "hero": ''},
+    'sonopad': {"icon": '', "hero": ''},
     'ps5sx2': {"icon": 'https://raw.githubusercontent.com/Swordpdf/PS5SX2/main/ps5/sce_sys/icon0.png', "hero": 'https://raw.githubusercontent.com/Swordpdf/PS5SX2/main/ps5/docs/banner.png'},
     'psxs5': {"icon": 'https://raw.githubusercontent.com/SynoPiia/PSXS5/main/sce_sys/icon0.png', "hero": 'https://raw.githubusercontent.com/SynoPiia/PSXS5/main/docs/media/banner.png'},
     'psp5': {"icon": 'https://raw.githubusercontent.com/tsuramatsu1/PSP5/master/sce_sys/icon0.png', "hero": ''},
@@ -3281,6 +3597,8 @@ CATALOG_ART = {
     'ps4mount': {"icon": '', "hero": ''},
     'prosperosunshine': {"icon": 'https://raw.githubusercontent.com/Darkatek7/ProsperoSunshine/main/docs/images/banner.jpg', "hero": 'https://raw.githubusercontent.com/Darkatek7/ProsperoSunshine/main/docs/images/banner.jpg'},
     'fpkg1360': {"icon": '', "hero": ''},
+    'kstuffng': {"icon": '', "hero": ''},
+    'ps5dm': {"icon": 'https://raw.githubusercontent.com/jpemendonca/PS5-Download-Manager/main/assets/launcher/icon0.png', "hero": ''},
     'krakenmount': {"icon": 'https://raw.githubusercontent.com/quer3q/kraken-mount/main/docs/logo.png', "hero": ''},
     'neoenabler': {"icon": 'https://raw.githubusercontent.com/gasb07/NeoEnabler/main/assets/icon0.png', "hero": 'https://raw.githubusercontent.com/gasb07/NeoEnabler/main/docs/panel-games.jpg'},
     'doom': {"icon": '', "hero": '', "bg": ["#7a1e12", "#1c0805"]},
