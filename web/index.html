@@ -656,6 +656,7 @@ h2 .ic,h3 .ic{color:var(--muted);margin-right:2px}
 .wkrow{display:grid;grid-auto-flow:column;grid-auto-columns:250px;gap:12px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;scrollbar-color:#3a4456 transparent}
 .wk{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--panel2);color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}.wk:hover,.wk:focus-visible{border-color:#4d6ea8;transform:translateY(-2px)}
 .wk-i{display:grid;place-items:center;height:112px;overflow:hidden;background:linear-gradient(140deg,#0e5b4b,#141a2a)}.wk-i img{width:100%;height:100%;object-fit:cover;display:block}.wk-i.ico img{width:58px;height:58px;border-radius:14px}
+.wk-i.sqr{position:relative}.wk-i.sqr::before{content:"";position:absolute;inset:-24px;background:var(--bg) center/cover;filter:blur(18px) brightness(.55) saturate(1.2)}.wk-i.sqr img{position:relative;width:auto;max-width:90%;height:96px;object-fit:contain;border-radius:14px;box-shadow:0 6px 18px #0008}
 .wk-b{display:block;padding:9px 12px 12px}.wk-p{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}.wk-p i{font-style:normal;font-size:11px;font-weight:650;border-radius:20px;padding:2px 8px;background:rgba(255,255,255,.08);color:#c7d0db}.wk-p i.new{background:rgba(79,201,164,.17);color:#7fe0c0}.wk-p i.src{background:rgba(242,180,90,.15);color:#f2c37d}
 .wk-b b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-b small{display:block;color:var(--muted);font-size:12px;margin:1px 0 5px}.wk-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.4;color:#c7d0db}
 @media(max-width:560px){.wkrow{grid-auto-columns:76vw}}
@@ -1793,7 +1794,7 @@ header .bell,header .hfeat,#btnMore,#btnUpdH{width:40px}
     <div class="fm-head"><h2>Capturas y vídeos</h2><div class="spacer"></div>
       <button class="small" id="mdSel">Seleccionar todo</button>
       <button class="small" id="mdConv" disabled title="Vídeos a MP4, y sin HDR para que no se vean lavados">🎬 Convertir a MP4</button>
-      <select class="small" id="mdQ" hidden aria-label="Calidad del MP4" title="Calidad del MP4"><option value="">Para compartir (1080p)</option><option value="max">Máxima calidad (tamaño original)</option></select>
+      <select class="small" id="mdQ" hidden aria-label="Calidad del MP4" title="Calidad del MP4"><option value="">Para compartir (1080p)</option><option value="max">Máxima calidad (tamaño original)</option><option value="hdr">Con HDR (misma calidad que el original)</option></select>
       <button class="small primary" id="mdPhone" disabled hidden>📲 Guardar en el móvil</button>
       <button class="small" id="mdSend" disabled title="A tu bot de Telegram o a tu canal de Discord">📤 Enviar</button>
       <button class="small" id="mdDown" disabled>Bajar al PC</button>
@@ -2724,6 +2725,7 @@ Object.assign(I18N_EXACT,{"Mejorar tus títulos": "Improve your titles", "🧩 M
 Object.assign(I18N_EXACT,{"Más de la scene": "More from the scene", "Apps y multimedia": "Apps and media", "🎬 Apps y multimedia": "🎬 Apps and media", "Tus vídeos, tu música, tus servidores y más aplicaciones para la consola.": "Your videos, music, servers and more apps for the console."});
 Object.assign(I18N_EXACT,{"Enlaces, rutas de tu PC o torrents": "Links, PC paths or torrents", "Añadir desde:": "Add from:", "📁 Archivos": "📁 Files", "Captar lo que copies": "Catch what you copy", "📋 Captar lo que copies": "📋 Catch what you copy", "Carpeta vigilada": "Watched folder", "¿Qué formatos sirven?": "Which formats work?", "Pega todas las partes juntas (.part1.rar, .part2.rar… o .001, .002…), una por línea o dentro de cualquier texto: las separo por paquetes y, antes de empezar, te aviso si algún enlace no funciona o falta alguna parte.": "Paste all the parts together (.part1.rar, .part2.rar… or .001, .002…), one per line or inside any text: I split them into packages and, before starting, warn you if a link doesn't work or a part is missing.", "Los enlaces de descarga que copies (.rar, .7z, .zip, partes, .pkg, imágenes, torrents) de cualquier web o programa llegan solos a esta caja.": "Download links you copy (.rar, .7z, .zip, parts, .pkg, images, torrents) from any website or program land in this box by themselves.", "Lo que termine de bajar ahí con otro programa, como FDM o JDownloader, llega solo a esta caja.": "Whatever another program like FDM or JDownloader finishes downloading there lands in this box by itself.", "También puedes soltar archivos en esta página, o arrastrarlos sobre el icono de PS5 Directo (en Windows, también clic derecho › Enviar a › PS5 Directo).": "You can also drop files on this page, or drag them onto the PS5 Directo icon (on Windows, also right-click › Send to › PS5 Directo)."});
 Object.assign(I18N_EXACT,{"Comprobando qué tienes instalado en la consola…":"Checking what you have installed on the console…"});
+Object.assign(I18N_EXACT,{"Con HDR (misma calidad que el original)":"With HDR (same quality as the original)","mirando si hay nuevas…":"checking for new ones…","MP4 con HDR":"MP4 with HDR","Lo pasa a MP4 sin volver a comprimirlo: misma calidad que el original y con su HDR. Tarda segundos.":"Turns it into an MP4 without recompressing it: same quality as the original, HDR included. Takes seconds.","Este clip es HDR y tu pantalla no. PS5 Directo adapta el brillo para que se vea bien; el clip no se toca.":"This clip is HDR and your screen isn't. PS5 Directo adapts the brightness so it looks right; the clip isn't changed.","Adaptar a mi pantalla":"Adapt to my screen","Ver sin adaptar":"View without adapting","Preparando el clip…":"Getting the clip ready…","Adaptando el brillo a tu pantalla…":"Adapting the brightness to your screen…","¿Se ve oscuro? Adaptar a mi pantalla":"Looks dark? Adapt to my screen","Pasando a MP4 sin tocar la imagen":"Turning into MP4 without touching the picture","Guardado en Descargas › PS5 Directo › Capturas: {0}":"Saved to Downloads › PS5 Directo › Capturas: {0}"});
 Object.assign(I18N_EXACT,{"Más populares": "Most popular", "Lo más nuevo": "Newest", "Lo que hay para la PS5 en RecompStore, por categorías": "What's on RecompStore for the PS5, by category", "Cambiar la imagen de su tarjeta": "Change this card's image", "Cambiar imagen": "Change image", "Ver vídeo": "Watch video"});
 Object.assign(I18N_EXACT,{"Más novedades":"More new releases"});
 Object.assign(I18N_EXACT,{"Recién llegados":"Newest arrivals","Emuladores de la scene":"Emulators from the scene"});
@@ -4468,8 +4470,16 @@ $('mdSend').onclick=async()=>{ const paths=[...md.sel].map(i=>md.items[i].path);
   if(!dest){ toast(tr('Primero configura Telegram o Discord en «Enviar también a…»')); $('mdSendCfg').click(); return }
   await sdLoad({paths,dest}); toast(tr('Enviando {0} a {1}…').replace('{0}',paths.length).replace('{1}',DEST_LBL[dest])) };
 async function mdLoad(){
-  md.loaded=true; $('mdSum').textContent=tr('Leyendo la consola…'); $('mdGrid').innerHTML=loadingHTML('Leyendo la consola…',1);
-  try{const r=await api('/api/media/list',{}); if(!r.ok) throw new Error(r.error); md.items=r.items; md.sel.clear(); mdPaint()}catch(e){$('mdSum').textContent=e.message}
+  if(md.busy) return; md.busy=true; md.loaded=true; $('mdSum').textContent=tr('Leyendo la consola…'); if(!md.items.length) $('mdGrid').innerHTML=loadingHTML('Leyendo la consola…',1);
+  // primero, al momento, lo de la última vez; mientras se mira si hay algo nuevo
+  if(!md.items.length) try{ const r=await api('/api/media/list',{saved:true}); if(r.ok&&r.items.length){ md.items=r.items; md.sel.clear(); mdPaint() } }catch(e){}
+  if(md.items.length) $('mdSum').textContent+=' · '+tr('mirando si hay nuevas…');
+  try{const r=await api('/api/media/list',{}); if(!r.ok) throw new Error(r.error);
+    if(JSON.stringify(r.items)!==JSON.stringify(md.items)||!r.items.length){ const sel=new Set([...md.sel].map(i=>(md.items[i]||{}).path)), cur=(md.items[mv.i]||{}).path;
+      md.items=r.items; md.sel=new Set(md.items.map((x,i)=>sel.has(x.path)?i:-1).filter(i=>i>=0)); mdPaint();
+      if($('dlgMd').open&&cur){ const k=md.items.findIndex(x=>x.path===cur); if(k<0) mvClose(); else { mv.i=k; $('mvP').disabled=k<=0; $('mvN').disabled=k>=md.items.length-1 } } }
+    else mdSum() }catch(e){$('mdSum').textContent=e.message}
+  md.busy=false;
 }
 function mdWhen(w){ try{ return new Date(w).toLocaleString(LANG==='en'?'en-GB':'es-ES',{dateStyle:'short',timeStyle:'short'}) }catch(e){ return w } }
 function mdTipsPaint(){
@@ -4481,10 +4491,10 @@ function mdTipsPaint(){
   $('mdTips').innerHTML=tips.map(([k,t])=>`<div class="md-tip"><div>${esc(t)}</div><button class="small" data-tip="${k}">${esc(tr('Entendido'))}</button></div>`).join('');
   $('mdTips').querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>{hid[b.dataset.tip]=1; try{localStorage.setItem('ps5d_md_tips',JSON.stringify(hid))}catch(e){} mdTipsPaint()});
 }
+function mdSum(){ const n=md.items.length, v=md.items.filter(x=>x.video).length;
+  $('mdSum').textContent=n?tr('{0} capturas y {1} vídeos').replace('{0}',n-v).replace('{1}',v)+' · '+human(md.items.reduce((a,x)=>a+(x.size||0),0)):tr('No hay capturas ni vídeos en la consola.') }
 function mdPaint(){
-  mdTipsPaint();
-  const n=md.items.length, v=md.items.filter(x=>x.video).length;
-  $('mdSum').textContent=n?tr('{0} capturas y {1} vídeos').replace('{0}',n-v).replace('{1}',v)+' · '+human(md.items.reduce((a,x)=>a+(x.size||0),0)):tr('No hay capturas ni vídeos en la consola.');
+  mdTipsPaint(); mdSum();
   $('mdGrid').innerHTML=md.items.map((x,i)=>{const u=`/api/media/file?p=${encodeURIComponent(x.path)}&t=${encodeURIComponent(TOKEN)}&v=1`;
     const cov=x.tid?`<img class="cv" loading="lazy" src="/api/cover?p=${encodeURIComponent('/user/appmeta/'+x.tid)}&t=${encodeURIComponent(TOKEN)}" alt="" onerror="this.remove()">`:'';
     // la miniatura que guarda la propia consola (pesa poco y, en los vídeos, es un fotograma de verdad)
@@ -4500,34 +4510,57 @@ $('mdGrid').addEventListener('click',e=>{const t=e.target.closest('.mdt'); if(!t
 function mdURL(p,x){ return `/api/media/file?p=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}&v=1${x||''}` }
 function mdImgGone(img){ if(img.dataset.full){ img.src=img.dataset.full; delete img.dataset.full } else img.replaceWith(document.createTextNode('🖼')) }
 // --- visor: capturas y vídeos dentro de la app, pasando de una a otra
-const mv={i:-1,conv:null};
-async function mvOpen(i){ mv.i=i; const d=$('dlgMd'); if(!d.open) d.showModal(); await mvPaint() }
+const mv={i:-1,conv:null,raw:false};
+// un clip HDR en una pantalla normal: cada navegador lo oscurece a su manera, así que lo adapta PS5 Directo
+const mvLow=()=>!state.remote&&!matchMedia('(dynamic-range: high)').matches;
+async function mvOpen(i){ mv.i=i; mv.raw=false; const d=$('dlgMd'); if(!d.open) d.showModal(); await mvPaint() }
 function mvClose(){ clearInterval(mv.conv); mv.conv=null; $('mvB').querySelectorAll('video').forEach(v=>{ v.pause(); v.removeAttribute('src'); v.load() }); $('mvB').innerHTML=''; $('dlgMd').close() }
-async function mvPaint(orig){ const i=mv.i, x=md.items[i]; if(!x){ mvClose(); return }
+async function mvPaint(orig){ const i=mv.i, x=md.items[i]; mv.run=(mv.run||0)+1; if(!x){ mvClose(); return }
   clearInterval(mv.conv); mv.conv=null; $('mvM').hidden=true; $('mvP').disabled=i<=0; $('mvN').disabled=i>=md.items.length-1;
   $('mvT').textContent=(x.app||x.tid||x.folder)+(x.when?' · '+mdWhen(x.when):'');
   $('mvB').querySelectorAll('video').forEach(v=>{ v.pause(); v.removeAttribute('src'); v.load() });
   let mp4=/\.mp4$/i.test(x.name), ready=false; if(x.video&&!mp4){ try{ ready=!!((await api('/api/media/mp4ready',{paths:[x.path]})).ready||{})[x.path] }catch(e){} if(mv.i!==i) return }
-  const conv=`/api/media/mp4?p=${encodeURIComponent(x.path)}&t=${encodeURIComponent(TOKEN)}`, useMp4=ready&&!orig;
+  const conv=`/api/media/mp4?p=${encodeURIComponent(x.path)}&t=${encodeURIComponent(TOKEN)}`, useMp4=ready&&!orig, adapt=x.video&&!mp4&&!useMp4&&!mv.raw&&mvLow();
   if(x.video){ $('mvB').innerHTML=`<video controls autoplay playsinline preload="auto"${x.thumb&&/\.jpe?g$/i.test(x.thumb)?` poster="${mdURL(x.thumb)}"`:''}></video>`; const v=$('mvB').firstChild;
-    v.onerror=()=>{ if(v.getAttribute('src')) mvMsg(x,mp4||useMp4) }; v.src=useMp4?conv:mdURL(x.path) }
+    v.onerror=()=>{ if(v.getAttribute('src')) mvMsg(x,mp4||useMp4) }; if(adapt) mvAdapt(x,v); else v.src=useMp4?conv:mdURL(x.path) }
   else $('mvB').innerHTML=`<img src="${mdURL(x.path)}" alt="">`;
   const dl=x.video?(mp4?mdURL(x.path,'&dl=1'):ready?conv+'&dl=1':''):mdURL(x.path,'&dl=1');
   $('mvF').innerHTML=`<span class="hint" data-noi18n>${esc(x.name)} · ${human(x.size)}${x.video&&!mp4?' · '+(useMp4?'MP4':'WEBM'):''}${x.pair?' · HDR + SDR':''}</span>
     ${ready?`<button class="small" id="mvO">${esc(tr(useMp4?'Ver el original':'Ver el MP4'))}</button>`:''}${x.video&&!mp4&&!ready?`<button class="small" id="mvC">🎬 ${esc(tr('Convertir a MP4'))}</button>`:''}
+    ${x.video&&!mp4&&!state.remote?`<button class="small" id="mvH" title="${esc(tr('Lo pasa a MP4 sin volver a comprimirlo: misma calidad que el original y con su HDR. Tarda segundos.'))}">🌗 ${esc(tr('MP4 con HDR'))}</button>`:''}
+    ${x.video&&!mp4&&!useMp4&&mvLow()?`<button class="small" id="mvS" title="${esc(tr('Este clip es HDR y tu pantalla no. PS5 Directo adapta el brillo para que se vea bien; el clip no se toca.'))}">${esc(tr(mv.raw?'Adaptar a mi pantalla':'Ver sin adaptar'))}</button>`:''}
     ${state.remote?(dl?`<a class="btn small" href="${dl}" download>📲 ${esc(tr('Guardar en el móvil'))}</a>`:''):`<button class="small primary" id="mvD">${esc(tr('Bajar al PC'))}</button>`}`;
   if($('mvO')) $('mvO').onclick=()=>mvPaint(useMp4);
   if($('mvC')) $('mvC').onclick=()=>mvConvert(x);
+  if($('mvH')) $('mvH').onclick=()=>mvConvert(x,'hdr');
+  if($('mvS')) $('mvS').onclick=()=>{ mv.raw=!mv.raw; mvPaint(true) };
   if($('mvD')) $('mvD').onclick=async()=>{ try{ const r=await api('/api/media/download',{paths:mdFiles([x])}); if(!r.ok) throw new Error(r.error); md.dlN=1; clearInterval(md.dlT); md.dlT=setInterval(mdDlPoll,800); toast(tr('Se guarda en Descargas › PS5 Directo › Capturas')) }catch(e){ toast(e.message) } } }
+async function mvAdapt(x,v,install){ const run=mv.run, here=()=>mv.run===run&&$('dlgMd').open, m=$('mvM'), url=`/api/media/sdr?p=${encodeURIComponent(x.path)}&t=${encodeURIComponent(TOKEN)}`;
+  const orig=()=>{ m.hidden=true; v.src=mdURL(x.path) }; let on=false, first=true;
+  m.hidden=false; m.textContent=tr('Preparando el clip…');
+  while(here()){ let r; try{ r=await api('/api/media/sdrview',{path:x.path,first,install:!!install}); if(!r.ok) throw new Error(r.error) }catch(e){ r={state:'err'} } first=false; if(!here()) return;
+    if(r.state==='ready'){ if(on) mvSwap(v,url+'&f=1',here); else { m.hidden=true; v.src=url+'&f=1' } return }
+    if(r.state==='conv'&&!on){ on=true; v.onerror=()=>{ if(here()&&v.getAttribute('src')){ on=false; v.onerror=()=>mvMsg(x,false); mv.raw=true; mvPaint(true) } }; v.src=url; m.hidden=true }
+    if(r.state==='prep') m.textContent=tr('Adaptando el brillo a tu pantalla…')+(r.pct?' '+r.pct+'%':'');
+    if(r.state==='sdr'){ ['mvS','mvH'].forEach(k=>$(k)&&$(k).remove()); return orig() }
+    if(r.state==='noff'){ const b=$('mvS'); if(b){ b.textContent=tr('¿Se ve oscuro? Adaptar a mi pantalla'); b.onclick=async()=>{ if(await mdToolsOk()&&here()){ v.pause(); v.removeAttribute('src'); v.load(); mv.run++; mvAdapt(x,v,true) } } } return orig() }
+    if(r.state==='long'||r.state==='err'){ if(on) return; if($('mvS')) $('mvS').remove(); return orig() }
+    await new Promise(k=>setTimeout(k,300)) } }
+// ya está entero: se cambia por el definitivo (se puede adelantar) sin que se note, en el mismo punto
+function mvSwap(v,url,here){ const n=document.createElement('video'); n.controls=true; n.playsInline=true; n.preload='auto'; n.volume=v.volume; n.muted=v.muted; let done=false;
+  const go=()=>{ if(done||!here()||!v.isConnected) return; if(document.fullscreenElement===v||document.pictureInPictureElement===v){ setTimeout(at,1000); return }
+    done=true; const play=!v.paused&&!v.ended; n.volume=v.volume; n.muted=v.muted; v.onerror=null; v.replaceWith(n); v.pause(); v.removeAttribute('src'); v.load(); if(play) n.play().catch(()=>{}) };
+  const at=()=>{ if(here()) n.currentTime=Math.min(v.currentTime+(v.paused?0:.08),n.duration||1e9) };
+  n.onloadedmetadata=at; n.onseeked=go; n.src=url }
 function mvMsg(x,mp4){ const m=$('mvM'); m.hidden=false;
   m.innerHTML=mp4?esc(tr('No se puede reproducir ahora. ¿Está encendida la consola?')):`<div>${esc(tr('Este dispositivo no sabe reproducir el formato de la consola (WEBM). Pásalo a MP4 y lo ves aquí mismo.'))}</div><button class="primary" id="mvMc" style="margin-top:8px">🎬 ${esc(tr('Pasar a MP4 y verlo'))}</button>`;
   if($('mvMc')) $('mvMc').onclick=()=>mvConvert(x) }
-async function mvConvert(x){ if(!await mdToolsOk()) return; const i=mv.i, m=$('mvM');
-  try{ const r=await api('/api/media/convert',{paths:[x.path],q:$('mdQ').value}); if(!r.ok) throw new Error(r.error) }catch(e){ toast(e.message); return }
+async function mvConvert(x,q){ q=q||($('mdQ').value==='max'?'max':''); if(!await mdToolsOk()) return; const i=mv.i, m=$('mvM');
+  try{ const r=await api('/api/media/convert',{paths:[x.path],q}); if(!r.ok) throw new Error(r.error) }catch(e){ toast(e.message); return }
   mdConvWatch(); m.hidden=false; clearInterval(mv.conv);
   mv.conv=setInterval(async()=>{ let c; try{ c=(await api('/api/media/convstate',{})).conv }catch(e){ return } if(mv.i!==i||!$('dlgMd').open){ clearInterval(mv.conv); return }
     if(c.busy){ m.textContent=`🎬 ${tr(c.phase||'')} · ${c.pct||0}%`; return }
-    clearInterval(mv.conv); if((c.errors||[]).length) m.textContent='✖ '+tr(c.errors[0]); else mvPaint() },700) }
+    clearInterval(mv.conv); if((c.errors||[]).length) m.textContent='✖ '+tr(c.errors[0]); else if(q==='hdr'){ m.textContent='✔ '+tr('Guardado en Descargas › PS5 Directo › Capturas: {0}').replace('{0}',(c.done||[])[0]||''); setTimeout(()=>{ if(m.textContent.startsWith('✔')) m.hidden=true },6000) } else mvPaint() },700) }
 async function mdToolsOk(){ let t; try{ t=await api('/api/media/tools',{}); if(!t.ok) throw new Error(t.error) }catch(e){ toast(e.message); return false }
   if(t.ffmpeg) return true; if(!t.can_install){ alert(tr(t.hint)); return false }
   return confirm(tr('Para convertir hace falta FFmpeg, un programa gratuito de vídeo. Se descarga una sola vez (33 MB, de GitHub) y se guarda en la carpeta de PS5 Directo. ¿Instalarlo y convertir?')) }
@@ -4872,12 +4905,20 @@ function scTrQueue(key,txt){ scQ[key]=txt; clearTimeout(scT); scT=setTimeout(asy
     try{ localStorage.setItem('ps5d_sc_tr',JSON.stringify(SC_TR)) }catch(e){} }catch(e){} },300) }
 const SRC_WHY='Su autor solo da el código: se construye en un PC con tu propia copia, siguiendo su guía. No se puede instalar desde aquí.';
 // «Nuevo esta semana»: lo que ha encontrado el robot en los últimos 7 días y lo que ha avanzado (los 14 últimos si hay poco)
+// imagen de cada uno: la portada que ya tiene en Descubrir o en el catálogo, la de su autor o, si solo hay icono, el icono
+const wkKey=t=>String(t||'').toLowerCase().replace(/playstation ?5|ps5|port|recomp(iled|ilation)?|[^a-z0-9]/g,'');
+function wkArt(x){ const rl=(x.repo||'').toLowerCase(), k=wkKey(x.name), a=(rec.items||[]).find(r=>r.id===x.cid||[r.repo,r.official,...(r.alts||[])].some(v=>(v||'').toLowerCase()===rl))||{},
+    n=(nw.items||[]).find(y=>(y.repo||'').toLowerCase()===rl)||(k.length>4&&(nw.items||[]).find(y=>wkKey(y.name)===k))||{};
+  const l=[[a.hero,''],[x.img,''],[n.hero,''],[a.icon,'sqr'],[n.icon,'sqr'],[n.cover,'sqr'],[x.ico,'sqr'],['https://github.com/'+x.repo.split('/')[0]+'.png','ico']].filter(v=>v[0]); return l }
+function wkImg(x){ const l=wkArt(x).map(([u,c])=>[artURL(u),c]); return `<span class="wk-i ${l[0][1]}" data-l="${esc(JSON.stringify(l.slice(1)))}"><img src="${esc(l[0][0])}" alt="" loading="lazy" onload="wkFit(this)" onerror="wkNext(this)"></span>` }
+function wkFit(i){ const p=i.parentNode; if(!p.classList.contains('ico')) p.classList.toggle('sqr',i.naturalWidth<i.naturalHeight*1.25); if(p.classList.contains('sqr')) p.style.setProperty('--bg',`url("${i.currentSrc||i.src}")`) }
+function wkNext(i){ const p=i.parentNode, l=JSON.parse(p.dataset.l||'[]'), n=l.shift(); p.dataset.l=JSON.stringify(l); if(!n) return i.remove(); p.className='wk-i '+n[1]; i.src=n[0] }
 function weekRow(){ const mine=new Set((rec.items||[]).map(x=>(x.repo||'').toLowerCase()).filter(Boolean)), at=w=>{ const d=Date.parse(w||''); return isNaN(d)?0:d }, when=x=>Math.max(at(x.first),at(x.date)), now=Date.now();
   const all=(nw.scene||[]).filter(x=>x.kind==='new'&&!mine.has((x.repo||'').toLowerCase())&&!SCENE_SKIP.test(x.name+' '+x.repo)).sort((a,b)=>when(b)-when(a));
   let days=7, l=all.filter(x=>now-when(x)<7*864e5); if(l.length<3){ days=14; l=all.filter(x=>now-when(x)<14*864e5) } if(!l.length) return '';
   return `<section class="dsc-sec" id="wkSec"><div class="dsc-sh"><h3>${esc(tr(days===7?'Nuevo esta semana':'Nuevo estas dos semanas'))}</h3><span class="hint">${esc(tr('Proyectos de PS5 que acaban de salir o que han avanzado. Se busca solo, varias veces al día.'))}</span></div><div class="wkrow">${l.slice(0,16).map(x=>{
-    const fresh=now-at(x.first)<days*864e5, raw=scClean(x.desc||x.notes), key=(x.repo||'')+'@d', txt=LANG!=='en'&&SC_TR[key]||raw, own=x.repo.split('/')[0], pic=x.img||'https://github.com/'+own+'.png'; if(raw&&LANG!=='en'&&!SC_TR[key]) scTrQueue(key,raw);
-    return `<a class="wk" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="wk-i${x.img?'':' ico'}"><img src="${esc(artURL(pic))}" alt="" loading="lazy" onerror="this.remove()"></span>
+    const fresh=now-at(x.first)<days*864e5, raw=scClean(x.desc||x.notes), key=(x.repo||'')+'@d', txt=LANG!=='en'&&SC_TR[key]||raw, own=x.repo.split('/')[0]; if(raw&&LANG!=='en'&&!SC_TR[key]) scTrQueue(key,raw);
+    return `<a class="wk" href="${esc(x.url)}" target="_blank" rel="noopener">${wkImg(x)}
       <span class="wk-b"><span class="wk-p"><i class="${fresh?'new':''}">${esc(fresh?tr('Nuevo'):x.tag?tr('Versión {0}').replace('{0}',x.tag.replace(/^v/i,'')):tr('Actualizado'))}</i>${x.src?`<i class="src" title="${esc(tr(SRC_WHY))}">${esc(tr('Hay que construirlo'))}</i>`:''}</span>
       <b data-noi18n>${esc(x.name)}</b><small data-noi18n>${esc(own)}${x.stars?' · ★ '+x.stars:''} · ${esc(nwWhen(fresh&&x.first||x.date))}</small>${txt?`<span class="wk-t" data-noi18n data-sct="${esc(key)}">${esc(txt)}</span>`:''}</span></a>` }).join('')}</div></section>` }
 function sceneSlide(x,i){ const rl=(x.repo||'').toLowerCase(), it=(x.cid?(rec.items||[]).find(r=>r.id===x.cid):null)||(rl?(rec.items||[]).find(r=>[r.repo,r.official,...(r.alts||[])].some(v=>(v||'').toLowerCase()===rl)):null)||null, ago=nwWhen(x.date), art=it?(it.hero||it.icon):'';
@@ -4981,10 +5022,10 @@ function recPaint(){ if(!DSC[appV]) return; const box=$('recBody'), v=appV, q=($
   if(q){ const l=all.filter(x=>(x.name+' '+(x.sys||'')+' '+tr(x.sys||'')+' '+tr(x.what||'')+' '+(x.what||'')).toLowerCase().includes(q));
     h+=l.length?grid(l):`<p class="hint">${esc(tr('Nada por aquí con ese filtro.'))}</p>` }
   else if(v==='home'){
-    h+=`<section class="dsc-sec"><div class="dsc-sh"><h3>📰 ${esc(tr('Novedades de la scene'))}</h3><span class="hint">${esc(tr('Lo último que se ha publicado o actualizado para la PS5'))}</span><button class="more" data-go="news">${esc(tr('Ver todas'))} →</button></div>${dscBanner(8)}${sceneCats()}</section>`+weekRow();
-    const sc=sceneRows();
+    h+=`<section class="dsc-sec"><div class="dsc-sh"><h3>📰 ${esc(tr('Novedades de la scene'))}</h3><span class="hint">${esc(tr('Lo último que se ha publicado o actualizado para la PS5'))}</span><button class="more" data-go="news">${esc(tr('Ver todas'))} →</button></div>${dscBanner(8)}${sceneCats()}</section>`;
+    const sc=sceneRows(); h+=sc.ports+weekRow();
     DSC_ORDER.forEach(g=>{ const l=by(g); if(!l.length) return;
-      if(g==='emu') h+=sc.pop; if(g==='media') h+=sc.fresh; if(g==='rp') h+=sc.ports;
+      if(g==='emu') h+=sc.pop; if(g==='media') h+=sc.fresh;
       h+=`<section class="dsc-sec"><div class="dsc-sh"><h3>${esc(tr(DSC[g].t))}</h3><span class="hint">${esc(tr(DSC[g].h).split(/(?<=\.) /)[0])}</span>${(()=>{ const n=l.length+(SCENE_CAT[g]?sceneExtra(g).length:0); return n>4?`<button class="more" data-go="${g}">${esc(tr('Ver todos ({0})').replace('{0}',n))} →</button>`:'' })()}</div>${grid(recSorted(l,'upd').slice(0,4),'row4',Math.min(4,l.length))}</section>`;  }) }
   else if(v==='rp'){ h+=(NOPC()?'':`<div class="rp-play" id="rpPlay">${loadingHTML('Buscando chiaki-ng y tu consola…',1)}</div>`)+`<button class="rp-cfg" data-rpw="1">${ico('tv')}<span>${esc(tr('Configurar Remote Play'))}</span><b>${rpDone()}/${RP_KEYS.length}</b><i>${esc(tr('Unos pocos pasos, una sola vez: la lista hace lo que puede por ti y marca cada paso hecho.'))}</i></button>`+grid(recSorted(by('rp'))) }
   else if(v==='patch'){ const ip=((state.settings||{}).ps5_ip||'').split(':')[0], pw=all.find(x=>x.id==='patchsys')||{};
@@ -5229,8 +5270,12 @@ const NW_CAT={games:'Ports nativos',emulators:'Emuladores',apps:'Aplicaciones',t
 const NW_REQ={loader:'cargador de payloads',smp:'ShadowMountPlus',kstuff:'kstuff',etahen:'etaHEN',internet:'internet',usb:'un USB'};
 function nwWhen(w){ if(!w) return ''; const d=new Date(w); if(isNaN(d)) return w; const days=Math.floor((Date.now()-d)/864e5);
   return days<1?tr('hoy'):days<2?tr('ayer'):days<31?tr('hace {0} días').replace('{0}',days):d.toLocaleDateString(LANG==='en'?'en-GB':'es-ES',{day:'numeric',month:'short',year:'numeric'}) }
-async function nwGet(force){ const sig0=nw.items.map(x=>x.id+(x.soon?'s':'')+(x.version||'')).join(); try{ const r=await api('/api/recomp',force?{refresh:1}:{}); if(!r.ok) throw new Error(r.error);
-    nw.items=(r.items||[]).filter(x=>!sceneSkip(x)); nw.covers=r.covers||{}; nw.feat=r.feat||[]; nw.scene=r.scene||[]; nw.gpop=r.pop||{}; { const rl=r.rel||{}; (nw.items||[]).forEach(x=>{ const d=x.repo&&rl[x.repo.toLowerCase()]; if(d&&(!x.when||Date.parse(d)>Date.parse(x.when))) x.when=d }) } nw.hot=(r.hot||[]).filter(x=>!SCENE_SKIP.test(x.name+' '+x.repo)); nw.err=(r.error&&!nw.items.length)?r.error:''; nw.stale=(r.error&&nw.items.length&&r.ok_t&&Date.now()/1000-r.ok_t>86400)?r.ok_t:0; nw.rerr=r.recomp_error||''; nw.pro_n=r.pro_n||0 }catch(e){ if(!nw.items.length) nw.err=e.message } nwBadge();
+const nwScSig=()=>(nw.scene||[]).map(x=>x.id+(x.img||'')+(x.ico||'')).join();
+async function nwGet(force){ const sc0=nwScSig(), sig0=nw.items.map(x=>x.id+(x.soon?'s':'')+(x.version||'')).join(); try{ const r=await api('/api/recomp',force?{refresh:1}:{}); if(!r.ok) throw new Error(r.error);
+    nw.items=(r.items||[]).filter(x=>!sceneSkip(x)); nw.covers=r.covers||{}; nw.feat=r.feat||[]; nw.scene=r.scene||[]; nw.gpop=r.pop||{}; { const rl=r.rel||{}; (nw.items||[]).forEach(x=>{ const d=x.repo&&rl[x.repo.toLowerCase()]; if(d&&(!x.when||Date.parse(d)>Date.parse(x.when))) x.when=d }) } nw.hot=(r.hot||[]).filter(x=>!SCENE_SKIP.test(x.name+' '+x.repo)); nw.err=(r.error&&!nw.items.length)?r.error:''; nw.stale=(r.error&&nw.items.length&&r.ok_t&&Date.now()/1000-r.ok_t>86400)?r.ok_t:0; nw.rerr=r.recomp_error||''; nw.more=!!r.scene_more; nw.pro_n=r.pro_n||0 }catch(e){ if(!nw.items.length) nw.err=e.message } nwBadge();
+  // al abrir la app sale la lista de la última vez y la de hoy llega unos segundos después: se vuelve a pedir y se repinta
+  if(nw.more&&(nw.tries=(nw.tries||0)+1)<=4) setTimeout(()=>nwGet(),3000); else if(!nw.more) nw.tries=0;
+  if(sc0&&sc0!==nwScSig()){ const w=$('wkSec'); if(w){ const h=weekRow(), sx=(w.querySelector('.wkrow')||{}).scrollLeft||0; if(h){ w.outerHTML=h; const n=$('wkSec').querySelector('.wkrow'); if(n) n.scrollLeft=sx } } }
   // llegó un catálogo distinto al guardado: Descubrir se vuelve a dibujar (si no, los «Ver todos (N)» se quedaban viejos)
   if(sig0&&curTab==='Apps'&&DSC[appV]&&rec.loaded&&nw.items.map(x=>x.id+(x.soon?'s':'')+(x.version||'')).join()!==sig0) recPaint(); return nw }
 function nwBadge(){ const n=nw.items.filter(x=>x.new).length; const c=$('newsC'); if(c) c.textContent=nw.items.filter(x=>!x.soon).length||'';
@@ -5292,7 +5337,7 @@ function sqRow(title,list,go){ if(!list.length) return ''; const tall=go==='game
 function sceneCats(){ if(!nw.items.length) return ''; const live=nw.items.filter(x=>!x.soon), n=k=>live.filter(x=>x.cat===k).length;
   const cats=[['games','Ports nativos','gamepad','#3a8ef0'],['emulators','Emuladores','joystick','#45c3dc'],['apps','Aplicaciones','grid','#4fc9a4'],['tools','Herramientas','tools','#e0a24a']];
   return `<div class="sc-cats">${cats.map(([k,l,ic,c])=>`<button type="button" class="sc-cat" data-ncat="${k}" style="--c:${c}"><span class="sci">${ico(ic)}</span><b>${esc(tr(l))}</b><i>${n(k)}</i></button>`).join('')}</div>` }
-// dos carruseles de la scene repartidos por Inicio: los ports tras los emuladores, y lo popular (o lo siguiente más nuevo) antes de las apps
+// dos carruseles de la scene repartidos por Inicio: los ports arriba, encima de «Nuevo esta semana», y lo popular (o lo siguiente más nuevo) antes de las apps
 // recién llegados: por fecha de alta si el catálogo la trae; si no, lo que PS5 Directo ha visto aparecer y, de base,
 // lo último del catálogo (la lista de «newer» primero y, dentro de cada lista, lo añadido al final)
 function arrivals(live){ const srcW=k=>/newer|new|v2/i.test(k||'')?1:0;

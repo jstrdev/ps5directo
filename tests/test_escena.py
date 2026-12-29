@@ -40,6 +40,10 @@ REPOS = [
     repo("lst/hidden", "A classic, native on PlayStation 5: recompiled", 4, 12, rel=2),
     repo("lst/win-only", "Recomp for Windows", 40, 12, rel=2),
     repo("shop/asked-ps5-port", "Native PS5 port", 3, 12, rel=2),
+    repo("bad/ps5-emulator-pc", "PS5 Emulator PC 2026 - Run PS5 games and homebrew on your PC with a fast PS5 emulator for Windows", 83, 20,
+         rel=1, topics=["ps5-homebrew"]),
+    repo("bad/ps5-tool", "PS5 homebrew tool", 40, 20, rel=1, topics=["ps5-homebrew"]),
+    repo("bad/ps5-empty", "PS5 homebrew thing", 60, 20, topics=["ps5-homebrew"], lang=None),
     repo("instore/second-ps5-thing", "A second thing for PS5", 2, 9, rel=2),
 ]
 
@@ -67,6 +71,8 @@ class GH(http.server.BaseHTTPRequestHandler):
                    (("README: thanks", 0), ("Version 01.09: meshes are prepared once", 1), ("Version 01.08: x", 3))] if "GoW" in u.path else []
         elif u.path.endswith("/readme"):
             md = b"![b](https://img.shields.io/x.png)\n<img src='docs/images/banner.png' width=9>"
+            if "bad/ps5-tool" in u.path:
+                md = b"[Download](https://www.mediafire.com/file/x/Software.zip/file)\nArchive password: 2026"
             out = {"content": base64.b64encode(md).decode()}
         elif u.path in ["/repos/" + r["full_name"] for r in REPOS]:
             out = next(r for r in REPOS if u.path == "/repos/" + r["full_name"])
@@ -115,6 +121,7 @@ def test_finds_ports_and_recomps(tmp_path):
     assert {"a/oot-ps5", "b/PS5_Wind", "c/new-ps5-recomp", "instore/second-ps5-thing"} <= got
     assert {"src/GoW-PS5", "lst/hidden", "shop/asked-ps5-port"} <= got
     assert not got & {"src/few-ps5-recomp", "src/old-ps5-recomp", "src/ps5-notes", "lst/win-only"}
+    assert not {x for x in got if x.startswith("bad/")}
     gow = next(x for x in json.load(open(out, encoding="utf-8"))["items"] if x["repo"] == "src/GoW-PS5")
     assert gow["src"] is True and gow["tag"] == "01.09" and gow["notes"] == "meshes are prepared once"
     assert gow["img"] == "https://raw.githubusercontent.com/src/GoW-PS5/HEAD/docs/images/banner.png"
@@ -148,3 +155,23 @@ def test_weekly_summary_once_a_week():
     text = S.week_text(items, t(sunday))
     assert "GoW 01.09 (hay que construirlo)" in text and "Viejo" not in text
     assert S.week_text([], t(sunday)) == ""
+
+
+def test_fake_pc_emulators_never_show():
+    bad = ("ps5-emulator-pc. Run PS5 games", "PS-5-Emulator. Experience PlayStation 5 Pro emulation on your PC.", "x. PS5 emulator for Windows",
+           "PS5-Emulator. Play PS5 games on PC, the best PS5 emulator for PC")
+    good = ("PS5SX3. Unofficial port of the RPCS3 PS3 emulator to a jailbroken PS5", "PS5_Mariachii. Independent NX2 emulator built from scratch for PS5.",
+            "TrinityXSX. Play Xbox Series X S and DRM-free PC/GOG games on PlayStation 5", "PS5VR. A VR video player", "RetroArch-PS5. Emulators for PS5",
+            "Ghost-VR. PS4 PS VR, PC VR, flat PC and Quest games on PS VR2, on a jailbroken PS5", "x. PS2 emulator for PS5, build it on your PC")
+    assert all(S.PC_EMU.search(t) for t in bad) and not [t for t in good if S.PC_EMU.search(t)]
+
+
+def test_icon_when_readme_has_no_picture(monkeypatch):
+    tree = [{"type": "blob", "path": p, "size": n} for p, n in (("samples/neon/assets/cover.png", 9000), ("docs/logo.png", 9000),
+            ("assets/sce_sys/icon0.png", 9000), ("ui/icons/L1.png", 9000), ("banner.png", 100))]
+    monkeypatch.setattr(S, "gh", lambda u: {"tree": tree})
+    assert S.icon("a/b") == "https://raw.githubusercontent.com/a/b/HEAD/assets/sce_sys/icon0.png"
+    tree[2]["path"] = "x/readme.png"
+    assert S.icon("a/b").endswith("/docs/logo.png")
+    monkeypatch.setattr(S, "gh", lambda u: {})
+    assert S.icon("a/b") == ""

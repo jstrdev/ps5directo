@@ -60,6 +60,14 @@ OWN_COPY = re.compile(r"(?i)\b(your|user.supplied|legal(ly)?|own(ed)?|bring)\b[^
 SKIP_NOT_PORT = re.compile(r"(?i)pc.?port|reverse.?engineering|\bresearch\b(?! (and|or|purposes?|use|only))")
 # «Recomp Store lo prepara», «en la Play Store»: nombra una tienda, no es una
 STORE_NAMES = re.compile(r"(?i)\b(recomp|play|app|prospero|epic|micro.?soft)[ -]?store\b(?=.*(set|install|from|via|through|on\b|in\b))")
+# «emulador de PS5 para PC»: no es para la consola y casi siempre es un cebo con un virus dentro
+PC_EMU = re.compile(r"(?i)(ps.?5|playstation.?5)\W*(pro\W*)?emulat\w*\W*(for|on|to|in)?\W*(your\W*|a\W*|the\W*)?(pc|windows|laptop|computer)\b"
+                    r"|(ps.?5|playstation.?5)[^.;]*\b(on|to) (your|a|the) (pc|computer|laptop|windows)\b[^.;]*emulat"
+                    r"|(ps.?5|playstation.?5)\W*(pro\W*)?emulat[^.;]*\b(on|for|to) (your |a |the )?(pc|windows|computer|laptop)\b")
+# descarga fuera de GitHub y con contraseña: así se le esconde al antivirus lo que lleva dentro
+BAIT_HOST = re.compile(r"(?i)https?://(www\.)?(mediafire\.com|mega\.(nz|io)|dropbox\.com|gofile\.io|pixeldrain\.com|1fichier\.com"
+                       r"|anonfiles?\.\w+|workupload\.com|krakenfiles\.com|drive\.google\.com|bit\.ly|tinyurl\.com|t\.me)/")
+BAIT_PASS = re.compile(r"(?i)(archive|zip|rar|file|extract\w*|unpack\w*)\W{0,3}(the |archive )?_?(password|pass)\b|\b(password|pass)\s*[:=-]\s*\W*\w+")
 PORT = re.compile(r"(?i)recomp|\bports?\b|ported|decomp")
 PS5 = re.compile(r"(?i)ps5|playstation.?5|prospero|ppsa\d{5}")
 PORT_MIN_STARS = 4      # recomps y ports: salen antes de hacerse conocidos
@@ -193,13 +201,30 @@ def source_version(repo):
     return "", "", ""
 
 
-def picture(repo, branch="HEAD"):
-    """La primera imagen grande de su README (la portada que pone el autor), o ''. Las chapas de estado no valen."""
+def readme(repo):
     import base64
     try:
-        md = base64.b64decode((gh("/repos/%s/readme" % repo) or {}).get("content") or "").decode("utf-8", "replace")[:12000]
+        return base64.b64decode((gh("/repos/%s/readme" % repo) or {}).get("content") or "").decode("utf-8", "replace")
     except Exception:
         return ""
+
+
+def bait(r, rel):
+    """Por qué parece un cebo (un proyecto falso para colar un virus), o ''."""
+    if PC_EMU.search("%s. %s" % (r.get("name") or "", r.get("description") or "")):
+        return "emulador de PS5 para PC"
+    pkg = any(re.search(r"(?i)\.(pkg|ffpkg|ffpfsc?|exfat)$", a.get("name") or "") for a in (rel or {}).get("assets") or [])
+    if not r.get("language") and not pkg and not installable(rel or {})[0]:
+        return "no tiene código ni nada para la consola"
+    md = readme(r.get("full_name") or "")
+    if BAIT_HOST.search(md) and BAIT_PASS.search(md):
+        return "descarga fuera de GitHub y con contraseña"
+    return ""
+
+
+def picture(repo, branch="HEAD"):
+    """La primera imagen grande de su README (la portada que pone el autor), o ''. Las chapas de estado no valen."""
+    md = readme(repo)[:12000]
     for u in re.findall(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img[^>]+src=[\"']([^\"']+)", md):
         u = u[0] or u[1]
         if not re.search(r"(?i)\.(png|jpe?g|webp)(\?|$)", u) or re.search(r"(?i)badge|shields\.io|logo.?small|button", u):
@@ -210,6 +235,25 @@ def picture(repo, branch="HEAD"):
         if u.startswith(("https://raw.githubusercontent.com/", "https://user-images.githubusercontent.com/")):
             return u
     return ""
+
+
+ICON_RX = re.compile(r"(?i)(^|/)(icon0|pic0|pic1|cover|banner|hero|project-logo|logo|app[-_]?icon|[\w-]*[-_]icon|icon)\.(png|jpe?g|webp)$")
+ICON_ORDER = ("sce_sys/icon0", "icon0", "banner", "cover", "hero", "pic0", "pic1", "project-logo", "logo", "icon")
+
+
+def icon(repo, branch="HEAD"):
+    """Sin portada en el README: el icono con el que se instala (icon0.png) u otro del proyecto, o ''."""
+    try:
+        tree = (gh("/repos/%s/git/trees/%s?recursive=1" % (repo, branch)) or {}).get("tree") or []
+    except Exception:
+        return ""
+    l = [t["path"] for t in tree if t.get("type") == "blob" and ICON_RX.search(t.get("path") or "") and 1500 < int(t.get("size") or 0) < 6000000
+         and not re.search(r"(?i)(^|/)(samples?|examples?|third.?party|vendor|deps|external|node_modules)/", t["path"])]
+    if not l:
+        return ""
+    low = lambda p: p.lower()                                                                  # noqa: E731
+    l.sort(key=lambda p: (next((i for i, k in enumerate(ICON_ORDER) if k in low(p)), 99), p.count("/"), len(p)))
+    return "https://raw.githubusercontent.com/%s/%s/%s" % (repo, branch, urllib.parse.quote(l[0]))
 
 
 def week_items(items, now, days=7):
@@ -651,6 +695,10 @@ def main(out, props_out=""):
                        "html_url": r.get("html_url") or "", "assets": []}
                 if rel["published_at"] < since:
                     continue
+            why = bait(r, rel)
+            if why:
+                print("descartado (%s): %s" % (why, full))
+                continue
             kind, asset = installable(rel)
             items.append({"id": "%s@%s" % (full, rel.get("tag_name")), "kind": "new", "repo": full, "cid": "",
                           "name": r.get("name") or full, "tag": rel.get("tag_name") or "", "pre": bool(rel.get("prerelease")),
@@ -678,7 +726,11 @@ def main(out, props_out=""):
         if low not in first:
             first[low] = stamp if old.get("first") else (x.get("_created") or x["date"])
         x["first"] = first[low]
-        x["img"] = was[low]["img"] if "img" in was.get(low, {}) else picture(x["repo"])
+        # la que se encontró se guarda; si no había, se vuelve a mirar cuando saca versión nueva
+        w = was.get(low, {})
+        same = "ico" in w and w.get("tag") == x["tag"]
+        x["img"] = w["img"] if w.get("img") or same else picture(x["repo"])
+        x["ico"] = "" if x["img"] else w["ico"] if w.get("ico") or same else icon(x["repo"])
     live = {x["repo"].lower() for x in items}
     first = {k: v for k, v in first.items() if k in live or v >= (now - dt.timedelta(days=180)).strftime("%Y-%m-%d")}
     owners = {(c.get("repo") or "").split("/")[0].lower() for c in F.CATALOG if c.get("repo")}
@@ -692,6 +744,7 @@ def main(out, props_out=""):
     hist = {k: v for k, v in hist.items() if v and v[-1][0] >= (now - dt.timedelta(days=10)).strftime("%Y-%m-%d")}
     # portada: lo que ya estaba sigue su semana; se completa con lo de más nota (de la última semana)
     hot = [h for h in old.get("hot") or [] if str(h.get("from") or "") >= (now - dt.timedelta(days=HOT_DAYS)).strftime("%Y-%m-%d")]
+    hot = [h for h in hot if not PC_EMU.search("%s. %s" % (h.get("name") or "", h.get("text") or ""))]
     have = {h["repo"].lower() for h in hot}
     for x in sorted(items, key=lambda x: -x["score"]):
         if len(hot) >= HOT_MAX or x["score"] < HOT_MIN:

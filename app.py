@@ -2371,6 +2371,8 @@ def fm_api(p, b):
         save_settings()
         return {"roots": roots}
     if p == "/api/media/list":
+        if b.get("saved"):                         # al momento, lo de la última vez; la app pide luego la de verdad
+            return {"items": media_saved()}
         return {"items": media_list()}
     if p == "/api/media/tools":
         return {"ffmpeg": bool(ffmpeg_path()), "can_install": os.name == "nt",
@@ -2380,8 +2382,10 @@ def fm_api(p, b):
         paths = [x for x in paths if x.startswith(MEDIA_ROOT + "/") and re.search(r"(?i)\.(webm|mp4|mkv|mov)$", x)]
         if not paths:
             raise E.PipeError("Elige algún vídeo")
-        media_convert(paths, best=b.get("q") == "max")
+        media_convert(paths, best=b.get("q") == "max", keep=b.get("q") == "hdr")
         return {}
+    if p == "/api/media/sdrview":
+        return sdr_view(fm_clean(str(b.get("path") or "")), first=bool(b.get("first")), install=bool(b.get("install")))
     if p == "/api/media/download":
         paths = [fm_clean(str(x)) for x in (b.get("paths") or [])]
         paths = [x for x in paths if x.startswith(MEDIA_ROOT + "/")]
@@ -2893,6 +2897,7 @@ COVER_DIR = os.path.join(DATA_DIR, "covers")
 E.DIAG_DIR = os.path.join(DATA_DIR, "diagnostico")
 E.DIAG_VERSION = VERSION
 MEDIA_DIR = os.path.join(DATA_DIR, "media")
+MEDIA_LIST_FILE = os.path.join(DATA_DIR, "media_list.json")
 MEDIA_ROOT = "/user/av_contents"
 MEDIA_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
                ".jxr": "image/vnd.ms-photo",   # capturas con la pantalla en HDR
@@ -3705,7 +3710,7 @@ def media_list():
     /user/av_contents/{photo,video}/NPXS40087/<Title ID>/<carpeta>/<fecha>.jpg|jxr|webm."""
     cfg = cfg_snapshot()
     out = []
-    files = E.Ftp(cfg).call(lambda f: _ftp_walk_sizes(f, MEDIA_ROOT, [], threading.Event()))
+    files = E.Ftp(cfg).call(lambda f: _ftp_walk_sizes(f, MEDIA_ROOT, [], threading.Event(), skip=("content_tmp",)))
     titles = lib_load().get("titles") or {}
     # la consola guarda una miniatura de cada una: thumbnails/video/…/X.webm.jxr, thumbnails/photo/…/X.jpg.jpeg
     thumbs = {}
@@ -3740,7 +3745,134 @@ def media_list():
         else:
             keep.append(x)
     keep.sort(key=lambda x: (x["when"] or "", x["name"]), reverse=True)
-    return keep[:3000]
+    keep = keep[:3000]
+    try:
+        _save_json(MEDIA_LIST_FILE, {"ip": cfg.get("ps5_ip") or "", "items": keep})
+    except Exception:
+        pass
+    return keep
+
+
+def media_saved():
+    """La lista de capturas de la última vez, si es de esta consola (para enseñarla al momento)."""
+    try:
+        with open(MEDIA_LIST_FILE, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d["items"] if d.get("ip") == (cfg_snapshot().get("ps5_ip") or "") else []
+    except Exception:
+        return []
+
+
+# Un solo PowerShell abierto que va convirtiendo las .jxr que se le piden: arrancar uno por miniatura (casi un segundo cada
+# vez) era lo que hacía que la galería tardara tanto la primera vez. Se cierra solo tras un rato sin usarse.
+_JXR_PS = (
+    "Add-Type -AssemblyName PresentationCore;"
+    "$u=[Text.Encoding]::UTF8;"
+    "while($null -ne ($l=[Console]::In.ReadLine())){ try{"
+    " $p=$l.Split('|'); $a=$u.GetString([Convert]::FromBase64String($p[0])); $b=$u.GetString([Convert]::FromBase64String($p[1]));"
+    " $s=[IO.File]::OpenRead($a);"
+    " try{ $d=[System.Windows.Media.Imaging.BitmapDecoder]::Create($s,"
+    " [System.Windows.Media.Imaging.BitmapCreateOptions]::None,"
+    " [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) } finally { $s.Close() };"
+    " $c=New-Object System.Windows.Media.Imaging.FormatConvertedBitmap($d.Frames[0],"
+    " [System.Windows.Media.PixelFormats]::Bgr24, $null, 0);"
+    " $e=New-Object System.Windows.Media.Imaging.JpegBitmapEncoder; $e.QualityLevel=90;"
+    " $e.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($c));"
+    " $o=[IO.File]::Create($b); try{ $e.Save($o) } finally { $o.Close() };"
+    " [Console]::Out.WriteLine('OK') } catch { [Console]::Out.WriteLine('NO') }; [Console]::Out.Flush() }")
+
+
+class _JxrWorker:
+    broken = False              # este PC no se lleva bien con esto: se convierte como siempre, de una en una
+
+    def __init__(self):
+        self.p, self.timer = None, None
+
+    def _open(self):
+        import queue
+        import subprocess
+        self.p = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", _JXR_PS],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.q = queue.Queue()
+
+        def reader(p=self.p, q=self.q):
+            for ln in p.stdout:
+                q.put(ln.strip())
+            q.put("")
+        threading.Thread(target=reader, daemon=True).start()
+
+    def close(self):
+        p, self.p = self.p, None
+        if p:
+            for fn in (p.stdin.close, p.kill):
+                try:
+                    fn()
+                except Exception:
+                    pass
+
+    def run(self, src, dst, timeout=30):
+        """True si ha dejado la imagen hecha."""
+        import base64
+        if self.timer:
+            self.timer.cancel()
+        try:
+            if not self.p or self.p.poll() is not None:
+                self._open()
+            e = lambda t: base64.b64encode(t.encode("utf-8")).decode("ascii")
+            self.p.stdin.write(e(src) + "|" + e(dst) + "\n")
+            self.p.stdin.flush()
+            ok = self.q.get(timeout=timeout) == "OK" and os.path.isfile(dst) and os.path.getsize(dst) > 0
+        except Exception:
+            ok = False
+        if not ok:
+            self.close()                     # por si se ha quedado a medias: la siguiente empieza de limpio
+        return ok
+
+
+_JXR_IDLE = [_JxrWorker(), _JxrWorker()]
+
+
+def _jxr_view(src, dst):
+    """La vista en JPG de una .jxr. Se escribe con otro nombre y se cambia al acabar: nunca se sirve una a medias."""
+    tmp = "%s.%d.tmp.jpg" % (dst[:-4], threading.get_ident())
+    ok = False
+    try:
+        if os.name == "nt" and not _JxrWorker.broken:
+            with LOCK:
+                w = _JXR_IDLE.pop() if _JXR_IDLE else _JxrWorker()
+            ok = w.run(src, tmp)
+            with LOCK:
+                if len(_JXR_IDLE) < 2:
+                    _JXR_IDLE.append(w)
+                    w.timer = threading.Timer(60, lambda: _jxr_rest(w))
+                    w.timer.daemon = True
+                    w.timer.start()
+                    w = None
+            if w:
+                w.close()
+        if not ok:
+            ok = _jxr_to_jpg(src, tmp)
+            if ok and os.name == "nt":
+                _JxrWorker.broken = True
+        if ok:
+            os.replace(tmp, dst)
+        return ok
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+def _jxr_rest(w):
+    with LOCK:
+        if w not in _JXR_IDLE:
+            return                           # justo se está usando
+        _JXR_IDLE.remove(w)
+    w.close()
+    with LOCK:
+        _JXR_IDLE.insert(0, _JxrWorker())
 
 
 def _jxr_to_jpg(src, dst):
@@ -3773,7 +3905,7 @@ def _jxr_to_jpg(src, dst):
 
 
 MEDIA_GET = {}          # lo que se está bajando de la consola: ruta -> {"part", "got", "ev", "err"}
-_JXR_SLOTS = threading.BoundedSemaphore(2)      # cada vista de un .jxr abre un PowerShell: de dos en dos
+_JXR_SLOTS = threading.BoundedSemaphore(2)      # las vistas de las .jxr se convierten de dos en dos
 
 
 def _media_fp(path):
@@ -3877,7 +4009,7 @@ def media_cached(path, preview=False):
     if preview and ext == ".jxr":
         jpg = fp[:-4] + "_vista.jpg"
         with _JXR_SLOTS:
-            if os.path.isfile(jpg) or _jxr_to_jpg(fp, jpg):
+            if os.path.isfile(jpg) or _jxr_view(fp, jpg):
                 return jpg, "image/jpeg"
     return fp, MEDIA_TYPES[ext]
 FMT_LABEL = {"plain": "carpeta normal", "ffpkg": "imagen .ffpkg", "exfat": "imagen .exfat", "ffpfs": "imagen .ffpfs",
@@ -8707,7 +8839,7 @@ def backup_dir(cfg=None):
     return d or os.path.join(os.path.expanduser("~"), "Documents", "PS5 Directo", "Copias")
 
 
-def _ftp_walk_sizes(f, root, out, cancel, limit=None):
+def _ftp_walk_sizes(f, root, out, cancel, limit=None, skip=()):
     """[(ruta, tamano)] de todos los archivos bajo root (vacio si no existe). Si se corta la conexión, da error: una
     lista a medias daría una copia de seguridad incompleta que parece buena."""
     try:
@@ -8719,7 +8851,8 @@ def _ftp_walk_sizes(f, root, out, cancel, limit=None):
             raise E.Cancelled()
         p = root.rstrip("/") + "/" + n
         if v["type"] == "dir":
-            _ftp_walk_sizes(f, p, out, cancel, limit)
+            if n not in skip:
+                _ftp_walk_sizes(f, p, out, cancel, limit, skip)
         elif v["type"] == "file" and (limit is None or (v.get("size") or 0) <= limit):
             out.append((p, v.get("size") or 0))
     return out
@@ -14432,47 +14565,215 @@ def _ff_probe(ff, src):
     m = re.search(r"Duration:\s*(\d+):(\d+):([\d.]+)", txt)
     dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0
     vline = next((ln for ln in txt.splitlines() if "Video:" in ln), "")
-    hdr = bool(re.search(r"smpte2084|arib-std-b67|bt2020", vline))
+    hdr = "pq" if "smpte2084" in vline else bool(re.search(r"arib-std-b67|bt2020", vline))
     h = re.search(r"\b\d{2,5}x(\d{2,5})\b", vline)
     return dur, hdr, int(h.group(1)) if h else 0, "Audio:" in txt
 
 
-def _ff_convert(ff, src, dst, dur, hdr, height, audio, best=False):
+# Lo oscuro del HDR en un monitor normal: el negro del juego (0,15 nits) baja a negro de verdad, se pasa a la curva de un
+# monitor de PC (2.2; sin esto lo oscuro se queda gris y el video parece lavado) y se da algo de contraste. El blanco no cambia
+SDR_LUT = ("lutrgb=" + ":".join(
+    "%s='st(0,pow(max(pow(val/maxval,2.4)-0.00074,0)/0.99926,0.4545));"
+    "maxval*if(lt(ld(0),0.45),0.45*pow(ld(0)/0.45,1.25),1-0.55*pow((1-min(ld(0),1))/0.55,1.25))'" % c for c in "rgb"))
+
+
+# 203 nits = el blanco normal del HDR. Con «hable» y 100 salía apagado: los blancos se quedaban en gris
+SDR_TONE = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0:peak=5,"
+            "zscale=t=bt709:r=pc,format=gbrp10le," + SDR_LUT)
+SDR_CUBE_LOCK = threading.Lock()
+
+
+def _sdr_cube(ff):
+    """Esa misma cuenta, hecha una vez para todos los colores y guardada en una tabla: aplicarla a un vídeo va el doble
+    de rápido o más. Devuelve la carpeta y el nombre (ffmpeg se lía con los «:» de las rutas de Windows), o None."""
+    import array
     import subprocess
-    vf = []
-    if height > 1080 and not best:
-        vf.append("scale=-2:1080")
-    if hdr:
-        # 203 nits = el blanco normal del HDR. Con «hable» y 100 salía apagado: los blancos se quedaban en gris
-        vf.append("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0:peak=5,"
-                  "zscale=t=bt709:m=bt709:r=tv")
-    vf.append("format=yuv420p")
-    cmd = [ff, "-hide_banner", "-nostdin", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-vf", ",".join(vf),
-           "-c:v", "libx264", "-preset", "fast" if best else "veryfast", "-crf", "17" if best else "20", "-color_primaries", "bt709",
-           "-color_trc", "bt709", "-colorspace", "bt709"]
-    cmd += ["-c:a", "aac", "-b:a", "192k"] if audio else []
-    cmd += ["-movflags", "+faststart", "-f", "mp4", "-progress", "pipe:1", "-nostats", dst]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    d, name = os.path.join(DATA_DIR, "tools"), "hdr-sdr-1.cube"
+    fp = os.path.join(d, name)
+    with SDR_CUBE_LOCK:
+        if os.path.isfile(fp):
+            return d, name
+        try:
+            os.makedirs(d, exist_ok=True)
+            r = subprocess.run([ff, "-hide_banner", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "haldclutsrc=8", "-vf",
+                                "format=gbrp16le,setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=gbr:range=pc,"
+                                + SDR_TONE + ",format=rgb48le", "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True,
+                               timeout=60, **({"creationflags": 0x08000000} if os.name == "nt" else {}))
+            a = array.array("H")
+            a.frombytes(r.stdout)
+            if sys.byteorder == "big":
+                a.byteswap()
+            if len(a) != 64 ** 3 * 3 or max(a[:3]) > 2000 or min(a[-3:]) < 60000:
+                raise ValueError("tabla rara")
+            with open(fp + ".tmp", "w", encoding="ascii") as fh:
+                fh.write("LUT_3D_SIZE 64\n")
+                fh.write("\n".join("%.5f %.5f %.5f" % (a[i] / 65535, a[i + 1] / 65535, a[i + 2] / 65535) for i in range(0, len(a), 3)))
+            os.replace(fp + ".tmp", fp)
+            return d, name
+        except Exception as e:
+            print("HDR: sin tabla de colores (%s)" % e)
+            return None
+
+
+def _sdr_vf(ff, hdr, small):
+    """(filtros, carpeta desde la que lanzar ffmpeg) para dejar un clip en colores normales; small = alto al que reducirlo."""
+    cube = _sdr_cube(ff) if hdr == "pq" else None
+    size = "w=-2:h=%d:" % small if small else ""
+    if cube:
+        vf = ("zscale=%smin=2020_ncl:rin=tv:m=gbr:r=pc,format=gbrpf32le,lut3d=%s:interp=tetrahedral,"
+              "zscale=m=bt709:r=tv" % (size, cube[1]))
+    else:
+        vf = ("scale=-2:%d," % small if small else "") + (SDR_TONE + ",zscale=m=bt709:r=tv" if hdr else "")
+    vf = vf.rstrip(",")
+    return (vf + "," if vf else "") + "format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv", \
+        cube[0] if cube else None
+
+
+BT709 = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+
+
+def _ff_run(cmd, dur, cancel, prog, cwd=None):
+    import subprocess
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd,
                          **({"creationflags": 0x08000000} if os.name == "nt" else {}))
     err = []
-    threading.Thread(target=lambda: err.extend(p.stderr.read().decode("utf-8", "replace").splitlines()[-8:]),
-                     daemon=True).start()
+    t = threading.Thread(target=lambda: err.extend(p.stderr.read().decode("utf-8", "replace").splitlines()[-8:]), daemon=True)
+    t.start()
     for ln in p.stdout:
-        if CONV_CANCEL.is_set():
+        if cancel.is_set():
             p.kill()
             break
         m = re.match(rb"out_time_(?:us|ms)=(\d+)", ln)
         if m and dur:
-            with LOCK:
-                CONV["pct"] = max(0, min(99, int(int(m.group(1)) / 1e6 * 100 / dur)))
+            prog(max(0, min(99, int(int(m.group(1)) / 1e6 * 100 / dur))))
     rc = p.wait()
-    if CONV_CANCEL.is_set():
+    t.join(5)
+    if cancel.is_set():
         raise E.Cancelled()
     if rc != 0:
         raise E.PipeError("FFmpeg falló: " + (" ".join(err[-2:]) or "código %d" % rc))
 
 
-def media_convert(paths, best=False):
+def _conv_pct(n):
+    with LOCK:
+        CONV["pct"] = n
+
+
+def _ff_convert(ff, src, dst, dur, hdr, height, audio, best=False):
+    vf, cwd = _sdr_vf(ff, hdr, 1080 if height > 1080 and not best else 0)
+    cmd = [ff, "-hide_banner", "-nostdin", "-y", "-i", os.path.abspath(src), "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
+           "-c:v", "libx264", "-preset", "fast" if best else "veryfast", "-crf", "17" if best else "20"] + BT709
+    cmd += ["-c:a", "aac", "-b:a", "192k"] if audio else []
+    cmd += ["-movflags", "+faststart", "-f", "mp4", "-progress", "pipe:1", "-nostats", os.path.abspath(dst)]
+    _ff_run(cmd, dur, CONV_CANCEL, _conv_pct, cwd)
+
+
+def _ff_keep(ff, src, dst, dur, audio):
+    """A MP4 sin tocar la imagen: el vídeo pasa tal cual (misma calidad y con su HDR); solo se cambia el sonido, a AAC."""
+    cmd = [ff, "-hide_banner", "-nostdin", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy"]
+    cmd += ["-c:a", "aac", "-b:a", "256k"] if audio else []
+    cmd += ["-movflags", "+faststart", "-f", "mp4", "-progress", "pipe:1", "-nostats", dst]
+    _ff_run(cmd, dur, CONV_CANCEL, _conv_pct)
+
+
+# --- ver un clip HDR en una pantalla que no lo es. Cada navegador y cada gráfica lo adapta a su manera (y muchas lo dejan muy
+# oscuro, con las sombras en negro): se adapta aquí, y se puede ir viendo mientras se hace. El clip no se toca.
+SDRV = {}               # ruta -> {"state": prep|conv|sdr|long|err, "pct", "part", "cancel", "end"}
+SDR_VIEW_MAX_S = 900    # más largo que esto no se adapta solo
+
+
+def _sdr_fp(path):
+    return os.path.splitext(_media_fp(path))[0] + "_sdr1.mp4"
+
+
+def sdr_view(path, first=False, install=False):
+    if not path.startswith(MEDIA_ROOT + "/") or not path.lower().endswith((".webm", ".mkv")):
+        raise E.PipeError("Ruta no permitida")
+    if os.path.isfile(_sdr_fp(path)):
+        return {"state": "ready", "pct": 100}
+    if not ffmpeg_path() and not (install and os.name == "nt") and path not in SDRV:
+        return {"state": "noff", "pct": 0}
+    with LOCK:
+        j = SDRV.get(path)
+        if j is None or (j["end"] and first and j["state"] != "sdr"):
+            for k in [k for k in SDRV if k != path and SDRV[k]["state"] != "sdr"]:
+                SDRV[k]["cancel"].set()            # solo se mira un clip a la vez
+                if SDRV[k]["end"]:
+                    del SDRV[k]
+            j = SDRV[path] = {"state": "prep", "pct": 0, "cancel": threading.Event(), "end": False,
+                              "part": "%s.%x.part" % (_sdr_fp(path), time.time_ns())}
+            threading.Thread(target=_sdr_run, args=(path, j), daemon=True).start()
+        return {"state": j["state"], "pct": j["pct"]}
+
+
+def _sdr_run(path, j):
+    out = _sdr_fp(path)
+    tmp = j["part"] + ".mp4"
+    try:
+        ff = ffmpeg_path() or ffmpeg_install()
+        src = _media_fp(path)
+        if not os.path.isfile(src):
+            g = media_fetch(path)
+            while not g["ev"].wait(0.05) and g["got"] < 2 * 1024 * 1024:       # con el principio ya se sabe si es HDR
+                if j["cancel"].is_set():
+                    raise E.Cancelled()
+            if not g["ev"].is_set():
+                dur, hdr, _, _ = _ff_probe(ff, g["part"])
+                if dur and not hdr:
+                    j["state"] = "sdr"
+                    return
+            while not g["ev"].wait(0.2):
+                if j["cancel"].is_set():
+                    raise E.Cancelled()
+            if g["err"]:
+                raise g["err"]
+        dur, hdr, height, audio = _ff_probe(ff, src)
+        if not hdr:
+            j["state"] = "sdr"
+            return
+        if dur > SDR_VIEW_MAX_S:
+            j["state"] = "long"
+            return
+        big = 720 if (os.cpu_count() or 2) <= 4 else 1080        # en un PC justito, a 720p: se hace en la mitad de tiempo
+        vf, cwd = _sdr_vf(ff, hdr, big if height > big else 0)
+        cmd = [ff, "-hide_banner", "-nostdin", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf, "-c:v", "libx264",
+               "-preset", "ultrafast", "-crf", "19", "-g", "60"] + BT709
+        cmd += ["-c:a", "aac", "-b:a", "192k"] if audio else []
+        cmd += ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "-progress", "pipe:1", "-nostats", j["part"]]
+
+        t0 = time.monotonic()
+
+        def prog(n):
+            j["pct"] = n
+            # se empieza a ver cuando ya no va a pararse: lo que falta por hacer tarda menos que lo que dura el clip
+            spent = time.monotonic() - t0
+            if j["state"] == "prep" and n and spent > 1 and spent * (100 - n) / n < dur * 0.85:
+                if os.path.isfile(j["part"]) and os.path.getsize(j["part"]) > 100000:
+                    j["state"] = "conv"
+        _ff_run(cmd, dur, j["cancel"], prog, cwd)
+        # entero y con su índice, para poder adelantarlo
+        _ff_run([ff, "-hide_banner", "-nostdin", "-y", "-i", j["part"], "-c", "copy", "-movflags", "+faststart", "-f", "mp4", tmp],
+                0, j["cancel"], lambda n: None)
+        os.replace(tmp, out)
+        j.update(state="ready", pct=100)
+    except E.Cancelled:
+        j["state"] = "err"
+    except Exception as e:
+        print("Clip HDR en pantalla normal: %s" % conn_error_text(e))
+        j["state"] = "err"
+    finally:
+        j["end"] = True
+        for i in range(40):                       # en Windows no se borra mientras alguien lo lee
+            try:
+                for x in (tmp, j["part"]):
+                    if os.path.isfile(x):
+                        os.remove(x)
+                break
+            except OSError:
+                time.sleep(0.5)
+
+
+def media_convert(paths, best=False, keep=False):
     with LOCK:
         if CONV["busy"]:
             raise E.PipeError("Ya se está convirtiendo")
@@ -14496,15 +14797,21 @@ def media_convert(paths, best=False):
                     CONV.update(i=k, current=name, pct=0, phase="Bajando de la consola")
                 try:
                     src, _ = media_cached(path)
-                    dst = os.path.join(out_dir, stem + ".mp4")
+                    dst = os.path.join(out_dir, stem + (" HDR.mp4" if keep else ".mp4"))
                     with LOCK:
                         CONV.update(phase="Convirtiendo a MP4")
                     dur, hdr, height, audio = _ff_probe(ff, src)
-                    if hdr:
+                    if keep:
+                        with LOCK:
+                            CONV.update(phase="Pasando a MP4 sin tocar la imagen")
+                    elif hdr:
                         with LOCK:
                             CONV.update(phase="Convirtiendo a MP4 y quitando el HDR (tarda un poco más)")
                     tmp = os.path.join(out_dir, stem + ".convirtiendo.mp4")
-                    _ff_convert(ff, src, tmp, dur, hdr, height, audio, best)
+                    if keep:
+                        _ff_keep(ff, src, tmp, dur, audio)
+                    else:
+                        _ff_convert(ff, src, tmp, dur, hdr, height, audio, best)
                     os.replace(tmp, dst)
                     with LOCK:
                         CONV["done"].append(os.path.basename(dst))
@@ -15379,6 +15686,38 @@ class Handler(BaseHTTPRequestHandler):
             if name and ctype == "image/jpeg" and not name.lower().endswith((".jpg", ".jpeg")):
                 name = os.path.splitext(name)[0] + ".jpg"
             return self._send_file(fp, ctype, name)
+        if self.path.startswith("/api/media/sdr?"):
+            # un clip HDR adaptado a una pantalla normal: si aún se está haciendo, se va mandando según sale
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            if not token_ok((q.get("t") or [""])[0]):
+                return self._send(403, {"ok": False})
+            path = fm_clean((q.get("p") or [""])[0])
+            if path.startswith(MEDIA_ROOT + "/") and os.path.isfile(_sdr_fp(path)):
+                return self._send_file(_sdr_fp(path), "video/mp4")
+            j = SDRV.get(path)
+            try:
+                fh = open(j["part"], "rb")
+            except (OSError, TypeError):
+                return self._send(404, {"ok": False})
+            self.close_connection = True
+            with fh:
+                self.send_response(200)
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                try:
+                    while True:
+                        end = j["pct"] >= 100 or j["end"]
+                        data = fh.read(256 * 1024)
+                        if data:
+                            self.wfile.write(data)
+                        elif end:
+                            return
+                        else:
+                            time.sleep(0.05)
+                except OSError:
+                    return
         if self.path.startswith("/api/media/mp4?"):
             # el MP4 ya convertido de un clip (para verlo o guardarlo en el movil)
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -17934,7 +18273,8 @@ def _escena_read(local=False):
                     "url": u if u.startswith("https://github.com/") else "https://github.com/" + x["repo"],
                     # src = solo da el código (se construye con tu copia); first = cuándo lo vio el robot; img = su portada
                     "src": bool(x.get("src")), "first": str(x.get("first") or "")[:25],
-                    "img": str(x.get("img") or "")[:400] if str(x.get("img") or "").startswith("https://") else ""})
+                    "img": str(x.get("img") or "")[:400] if str(x.get("img") or "").startswith("https://") else "",
+                    "ico": str(x.get("ico") or "")[:400] if str(x.get("ico") or "").startswith("https://") else ""})
     hot = []
     for h in ((j or {}).get("hot") or []) if isinstance(j, dict) else []:
         if isinstance(h, dict) and re.match(r"^[\w.-]+/[\w.-]+$", str(h.get("repo") or "")) and not F.scene_skip(
@@ -18503,7 +18843,7 @@ def extra_api(h, p, b):
             return {"ok": True, "items": its, "recomp_error": rerr, "pro_n": pro_n, "covers": fix, "error": err, "updated": upd, "ok_t": ok_t,
                     "source": "recompstore.com", "feat": FEAT["d"] if slow[1] else featured(),
                     "scene": ESC["d"] if slow[2] else escena(), "hot": ESC["hot"], "pop": ESC["pop"],
-                    "rel": {k: v[1] for k, v in ESC["rel"].items()}}
+                    "rel": {k: v[1] for k, v in ESC["rel"].items()}, "scene_more": bool(ESC.get("busy"))}
         if p == "/api/wiki":
             return dict(ok=True, **wiki_summary(b.get("title"), b.get("lang")))
         if p == "/api/pld/updates":
