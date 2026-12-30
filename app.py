@@ -62,7 +62,7 @@ import pldsafe as PS  # noqa: E402
 import nanodns as ND  # noqa: E402
 import netdoctor as ND2  # noqa: E402
 
-VERSION = "3.0.3"
+VERSION = "3.0.4"
 # Repositorio de GitHub donde se publican las versiones (usuario/nombre). Si lo rellenas,
 # todas las copias buscan actualizaciones ahi sin tener que configurar nada.
 DEFAULT_REPO = "jstrdev/ps5directo"
